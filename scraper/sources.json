@@ -1,28 +1,5 @@
 [
   {
-    "name": "Chefkoch",
-    "lang": "de",
-    "api": "chefkoch",
-    "queries": [
-      "proteinreich",
-      "eiweißreich",
-      "high protein",
-      "meal prep",
-      "fitness",
-      "hähnchen reis",
-      "putenbrust",
-      "rinderhack",
-      "lachs",
-      "linsen",
-      "chili con carne",
-      "hähnchen curry",
-      "geschnetzeltes",
-      "kichererbsen",
-      "thunfisch pasta",
-      "gyros"
-    ]
-  },
-  {
     "name": "EatSmarter",
     "lang": "de",
     "pattern": "^https://eatsmarter\\.de/rezepte/[a-z0-9-]+$",
@@ -62,29 +39,11 @@
     "sitemaps": true
   },
   {
-    "name": "Kitchen Stories",
-    "lang": "de",
-    "pattern": "^https://www\\.kitchenstories\\.com/de/rezepte/[a-z0-9-]+$",
-    "seeds": [
-      "https://www.kitchenstories.com/de/kategorien/high-protein"
-    ],
-    "sitemaps": true
-  },
-  {
     "name": "Lecker",
     "lang": "de",
     "pattern": "^https://www\\.lecker\\.de/[a-z0-9-]+-\\d+\\.html$",
     "seeds": [
       "https://www.lecker.de/eiweissreiche-rezepte"
-    ],
-    "sitemaps": true
-  },
-  {
-    "name": "Einfach Kochen",
-    "lang": "de",
-    "pattern": "^https://www\\.einfachkochen\\.de/rezepte/[a-z0-9-]+$",
-    "seeds": [
-      "https://www.einfachkochen.de/rezepte/high-protein"
     ],
     "sitemaps": true
   }
