@@ -1,0 +1,296 @@
+"""Sammelt Rezepte von den Seiten in sources.json und schreibt sie nach data/recipes.json.
+
+Laeuft woechentlich ueber GitHub Actions. Jeder Lauf probiert pro Quelle eine begrenzte
+Zahl neuer Rezept-Links aus und ergaenzt die bestehende Datenbank. Rezepte ohne
+Naehrwerte oder offensichtliche Nicht-Hauptgerichte (Kuchen, Drinks ...) werden verworfen.
+"""
+
+import hashlib
+import json
+import os
+import random
+import re
+import sys
+import time
+from datetime import date
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+
+import requests
+from recipe_scrapers import scrape_html
+
+sys.path.insert(0, str(Path(__file__).parent))
+from ingredients import parse_ingredient  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data" / "recipes.json"
+SEEN = ROOT / "data" / "seen.json"
+SOURCES = Path(__file__).parent / "sources.json"
+
+MAX_PER_SOURCE = int(os.environ.get("MAX_PER_SOURCE", "60"))
+MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "4000"))
+DELAY = float(os.environ.get("DELAY", "1.5"))
+ONLY = [s.strip().lower() for s in os.environ.get("ONLY_SOURCES", "").split(",") if s.strip()]
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
+}
+
+EXCLUDE = re.compile(
+    r"\b(dessert|kuchen|torte|tarte|cake|cupcake|cookie|cookies|keks|kekse|plätzchen|muffin|muffins|"
+    r"brownie|brownies|smoothie|shake|drink|drinks|cocktail|getränk|eiscreme|ice cream|pudding|"
+    r"marmelade|konfitüre|jam|brot backen|bread|brötchen|waffel|waffles|pancake|pancakes|granola|"
+    r"müsli|porridge|overnight oats|dip|dressing|sauce selber|frosting|fudge|candy|bonbon)\b",
+    re.I,
+)
+
+session = requests.Session()
+session.headers.update(HEADERS)
+_last_request = {}
+
+
+def fetch(url):
+    host = urlparse(url).netloc
+    wait = DELAY - (time.time() - _last_request.get(host, 0))
+    if wait > 0:
+        time.sleep(wait)
+    _last_request[host] = time.time()
+    r = session.get(url, timeout=25)
+    r.raise_for_status()
+    return r.text
+
+
+def load_json(path, default):
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return default
+
+
+def num(value):
+    if value is None:
+        return None
+    m = re.search(r"\d+(?:[.,]\d+)?", str(value))
+    return round(float(m.group(0).replace(",", ".")), 1) if m else None
+
+
+def safe(fn, default=None):
+    try:
+        v = fn()
+        return default if v in (None, "", []) else v
+    except Exception:
+        return default
+
+
+# ---------------------------------------------------------------- Link-Suche
+
+def links_from_page(url, pattern):
+    try:
+        html = fetch(url)
+    except Exception as e:
+        print(f"    Seite nicht ladbar: {url} ({e})")
+        return []
+    found = []
+    for href in re.findall(r'href=["\']([^"\'#]+)["\']', html):
+        full = urljoin(url, href).split("?")[0]
+        if pattern.match(full) and full not in found:
+            found.append(full)
+    print(f"    {len(found):4d} Links auf {url}")
+    return found
+
+
+def sitemap_urls(base, pattern, limit_files=40, limit_urls=6000):
+    try:
+        robots = fetch(urljoin(base, "/robots.txt"))
+        queue = re.findall(r"(?im)^sitemap:\s*(\S+)", robots)
+    except Exception:
+        queue = []
+    if not queue:
+        queue = [urljoin(base, "/sitemap.xml"), urljoin(base, "/sitemap_index.xml")]
+    seen_maps, urls, files = set(), [], 0
+    while queue and files < limit_files and len(urls) < limit_urls:
+        # Rezept- und Beitrags-Sitemaps zuerst
+        queue.sort(key=lambda u: 0 if re.search(r"recipe|rezept|post", u, re.I) else 1)
+        sm = queue.pop(0)
+        if sm in seen_maps:
+            continue
+        seen_maps.add(sm)
+        try:
+            xml = fetch(sm)
+        except Exception:
+            continue
+        files += 1
+        for loc in re.findall(r"<loc>\s*(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?\s*</loc>", xml):
+            loc = loc.strip()
+            if loc.endswith(".xml") or ".xml?" in loc or "sitemap" in loc.lower():
+                if not re.search(r"image|video|tag|author|category|page-sitemap", loc, re.I):
+                    queue.append(loc)
+            elif pattern.match(loc):
+                urls.append(loc)
+    print(f"    {len(urls):4d} Links aus {files} Sitemaps")
+    return urls
+
+
+def discover(source):
+    pattern = re.compile(source["pattern"])
+    seeds = []
+    for s in source.get("seeds", []):
+        seeds += links_from_page(s, pattern)
+    extra = []
+    if source.get("sitemaps"):
+        base = "https://" + urlparse(source["seeds"][0]).netloc
+        extra = sitemap_urls(base, pattern)
+        random.shuffle(extra)
+    out, have = [], set()
+    for u in seeds + extra:
+        if u not in have:
+            have.add(u)
+            out.append(u)
+    return out
+
+
+# ---------------------------------------------------------------- Rezept lesen
+
+def minutes(s):
+    t = safe(s.total_time)
+    if not t:
+        t = (safe(s.prep_time, 0) or 0) + (safe(s.cook_time, 0) or 0)
+    try:
+        return int(t) if t else None
+    except (TypeError, ValueError):
+        return None
+
+
+def complexity(n_ing, n_steps, time_min):
+    score = n_ing / 6 + n_steps / 4 + (time_min or 30) / 45
+    return 1 if score < 4 else (2 if score < 6.5 else 3)
+
+
+def health(kcal, p, fib, sug, satf, sodium):
+    h = 3.0
+    if kcal and p:
+        dens = p / kcal * 100
+        h += 0.5 if dens >= 8 else (-0.5 if dens < 4 else 0)
+    if fib is not None:
+        h += 0.75 if fib >= 6 else (-0.5 if fib < 2 else 0)
+    if sug is not None:
+        h -= 0.75 if sug > 20 else 0
+    if satf is not None:
+        h -= 0.75 if satf > 12 else (0.25 * -1 if satf > 8 else 0)
+    if sodium is not None:
+        h -= 0.5 if sodium > 2000 else 0
+    return max(1, min(5, round(h)))
+
+
+def build_record(url, source, html):
+    s = scrape_html(html, org_url=url, supported_only=False)
+    title = safe(s.title)
+    ings = safe(s.ingredients, [])
+    if not title or not ings:
+        return None, "kein Rezept"
+    nut = safe(s.nutrients, {}) or {}
+    kcal = num(nut.get("calories"))
+    p = num(nut.get("proteinContent"))
+    if not kcal or not p:
+        return None, "keine Nährwerte"
+    yields_txt = safe(s.yields, "")
+    servings = num(yields_txt) or 4
+    servings = max(1, min(int(servings), 16))
+    cat = safe(s.category, "") or ""
+    kw = safe(s.keywords, []) or []
+    if isinstance(kw, str):
+        kw = [k.strip() for k in kw.split(",")]
+    text = " ".join([title, str(cat), " ".join(kw[:15])])
+    if EXCLUDE.search(text):
+        return None, "kein Hauptgericht"
+    if kcal < 250 or kcal > 1800:
+        return None, "kcal unplausibel"
+    steps = safe(s.instructions_list, []) or []
+    t = minutes(s)
+    fib = num(nut.get("fiberContent"))
+    sug = num(nut.get("sugarContent"))
+    satf = num(nut.get("saturatedFatContent"))
+    sodium = num(nut.get("sodiumContent"))
+    rating = safe(s.ratings)
+    try:
+        rating = round(float(rating), 2) if rating is not None else None
+    except (TypeError, ValueError):
+        rating = None
+    rec = {
+        "id": hashlib.sha1(url.encode()).hexdigest()[:10],
+        "url": url,
+        "src": source["name"],
+        "lang": source["lang"],
+        "title": title.strip(),
+        "img": safe(s.image),
+        "servings": servings,
+        "time": t,
+        "kcal": kcal,
+        "p": p,
+        "c": num(nut.get("carbohydrateContent")),
+        "f": num(nut.get("fatContent")),
+        "fib": fib,
+        "rating": rating,
+        "ratingCount": safe(s.ratings_count),
+        "cat": cat if isinstance(cat, str) else ", ".join(cat),
+        "kw": kw[:12],
+        "ing": [parse_ingredient(i) for i in ings],
+        "steps": [st.strip() for st in steps if st and st.strip()],
+        "cx": complexity(len(ings), len(steps), t),
+        "health": health(kcal, p, fib, sug, satf, sodium),
+        "added": date.today().isoformat(),
+    }
+    return rec, "ok"
+
+
+# ---------------------------------------------------------------- Hauptprogramm
+
+def main():
+    db = load_json(DATA, {"recipes": []})
+    seen = load_json(SEEN, {})
+    recipes = {r["url"]: r for r in db.get("recipes", [])}
+    sources = json.loads(SOURCES.read_text(encoding="utf-8"))
+    summary = []
+    for src in sources:
+        if ONLY and src["name"].lower() not in ONLY:
+            continue
+        print(f"\n== {src['name']}")
+        candidates = [u for u in discover(src) if u not in seen and u not in recipes]
+        print(f"    {len(candidates)} neue Kandidaten, probiere bis zu {MAX_PER_SOURCE}")
+        stats = {}
+        for url in candidates[:MAX_PER_SOURCE]:
+            try:
+                html = fetch(url)
+                rec, status = build_record(url, src, html)
+            except requests.HTTPError as e:
+                rec, status = None, f"HTTP {e.response.status_code}"
+            except Exception as e:
+                rec, status = None, "Fehler: " + type(e).__name__
+            stats[status] = stats.get(status, 0) + 1
+            seen[url] = status if status != "ok" else "ok"
+            if rec:
+                recipes[url] = rec
+        print(f"    Ergebnis: {stats}")
+        summary.append((src["name"], stats))
+
+    all_recipes = sorted(recipes.values(), key=lambda r: r["added"], reverse=True)[:MAX_TOTAL]
+    DATA.parent.mkdir(parents=True, exist_ok=True)
+    DATA.write_text(json.dumps({
+        "generated": date.today().isoformat(),
+        "count": len(all_recipes),
+        "recipes": all_recipes,
+    }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    SEEN.write_text(json.dumps(seen, ensure_ascii=False, indent=0), encoding="utf-8")
+
+    print("\n== Zusammenfassung")
+    for name, stats in summary:
+        print(f"  {name:14s} {stats}")
+    by_src = {}
+    for r in all_recipes:
+        by_src[r["src"]] = by_src.get(r["src"], 0) + 1
+    print(f"  Datenbank: {len(all_recipes)} Rezepte {by_src}")
+
+
+if __name__ == "__main__":
+    main()

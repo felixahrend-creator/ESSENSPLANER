@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Essensplaner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Essensplaner</h1>
+    <nav>
+      <button data-tab="vorschlaege" class="active">Vorschläge</button>
+      <button data-tab="plan">Wochenplan</button>
+      <button data-tab="einkauf">Einkauf</button>
+      <button data-tab="einstellungen">Einstellungen</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-vorschlaege" class="tab active">
+      <details class="filters" open>
+        <summary>Filter &amp; Sortierung</summary>
+        <div class="filter-grid">
+          <label>Eiweiß pro Mahlzeit (deine Portion) ≥ <b><span data-out="minP"></span> g</b>
+            <input type="range" min="0" max="120" step="5" data-filter="minP"></label>
+          <label>Eiweiß pro 100 kcal ≥ <b><span data-out="minDens"></span> g</b>
+            <input type="range" min="0" max="15" step="0.5" data-filter="minDens"></label>
+          <label>Zubereitungszeit ≤ <b><span data-out="maxTime"></span></b>
+            <input type="range" min="0" max="120" step="5" data-filter="maxTime"></label>
+          <label>Komplexität höchstens
+            <select data-filter="maxCx"><option value="1">einfach</option><option value="2">mittel</option><option value="3">alle</option></select></label>
+          <label>Bewertung der Seite ≥ <b><span data-out="minRating"></span></b>
+            <input type="range" min="0" max="5" step="0.5" data-filter="minRating"></label>
+          <label>Gesundheit ≥ <b><span data-out="minHealth"></span> / 5</b>
+            <input type="range" min="1" max="5" step="1" data-filter="minHealth"></label>
+          <label>Sprache
+            <select data-filter="lang"><option value="all">alle</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></label>
+          <label>Quelle
+            <select data-filter="src"><option value="all">alle</option></select></label>
+          <label>Suche
+            <input type="search" placeholder="z.B. Hähnchen, Curry …" data-filter="q"></label>
+          <label>Sortieren nach
+            <select data-filter="sort">
+              <option value="p">Eiweiß pro Mahlzeit</option>
+              <option value="dens">Eiweiß pro 100 kcal</option>
+              <option value="time">Zubereitungszeit</option>
+              <option value="rating">Bewertung</option>
+              <option value="health">Gesundheit</option>
+              <option value="cx">Komplexität</option>
+              <option value="new">Neueste</option>
+            </select></label>
+        </div>
+        <button class="link" id="reset-filters">Filter zurücksetzen</button>
+      </details>
+      <p class="meta" id="result-info"></p>
+      <div id="cards" class="cards"></div>
+      <button id="more" class="secondary hidden">Mehr anzeigen</button>
+    </section>
+
+    <section id="tab-plan" class="tab">
+      <div class="plan-head">
+        <label>Woche ab <input type="date" id="week-start"></label>
+        <label>Zwischeneinkauf am <select id="shop-day"></select></label>
+        <button id="autoplan">Woche automatisch füllen</button>
+        <button id="clear-plan" class="secondary">Plan leeren</button>
+      </div>
+      <p class="hint">Abends wird für 2 Mahlzeiten gekocht, die Reste gibt es am nächsten Tag mittags. Die Filter aus „Vorschläge“ gelten auch hier, die Kochzeit kommt aus den Einstellungen pro Wochentag.</p>
+      <div id="plan-grid" class="plan-grid"></div>
+      <div id="freezer"></div>
+    </section>
+
+    <section id="tab-einkauf" class="tab">
+      <div class="plan-head">
+        <button id="make-list">Einkaufsliste erstellen</button>
+        <button id="copy-list" class="secondary">Als Text kopieren</button>
+      </div>
+      <div id="shopping"></div>
+    </section>
+
+    <section id="tab-einstellungen" class="tab">
+      <h2>Deine Portion</h2>
+      <p class="hint">Rezeptportionen sind meist zu klein. Hier stellst du ein, wie viel eine Mahlzeit für dich ist.</p>
+      <div class="settings-grid">
+        <label><input type="radio" name="pmode" value="factor"> Faktor: <input type="number" id="factor" min="0.5" max="4" step="0.1"> × Rezeptportion</label>
+        <label><input type="radio" name="pmode" value="kcal"> Kalorienziel: <input type="number" id="kcal-meal" min="300" max="2500" step="50"> kcal pro Mahlzeit</label>
+        <label>Eiweißziel pro Tag: <input type="number" id="protein-day" min="0" max="400" step="5"> g</label>
+      </div>
+      <h2>Kochzeit pro Wochentag</h2>
+      <p class="hint">Maximale Zeit fürs Abendessen in Minuten (0 = egal). Gilt beim automatischen Planen.</p>
+      <div id="times" class="times"></div>
+      <h2>Vorrat</h2>
+      <p class="hint">Diese Zutaten hast du immer zu Hause, sie landen nie auf der Einkaufsliste.</p>
+      <div id="always-list"></div>
+      <h2>Daten</h2>
+      <p class="meta" id="data-info"></p>
+      <button id="export" class="secondary">Meine Daten exportieren</button>
+      <label class="secondary filebtn">Daten importieren <input type="file" id="import" accept="application/json"></label>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <button class="close" id="modal-close" aria-label="Schließen">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

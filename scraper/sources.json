@@ -1,0 +1,64 @@
+[
+  {
+    "name": "Chefkoch",
+    "lang": "de",
+    "pattern": "^https://www\\.chefkoch\\.de/rezepte/\\d+/[^\"'#?\\s]+\\.html$",
+    "seeds": [
+      "https://www.chefkoch.de/rs/s0/proteinreich/Rezepte.html",
+      "https://www.chefkoch.de/rs/s30/proteinreich/Rezepte.html",
+      "https://www.chefkoch.de/rs/s60/proteinreich/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/eiwei%C3%9Freich/Rezepte.html",
+      "https://www.chefkoch.de/rs/s30/eiwei%C3%9Freich/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/high+protein/Rezepte.html",
+      "https://www.chefkoch.de/rs/s30/high+protein/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/meal+prep/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/h%C3%A4hnchen+reis/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/putenbrust+pfanne/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/rinderhack+pfanne/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/lachs+ofen/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/linsen+curry/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/chili+con+carne/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/fitness/Rezepte.html",
+      "https://www.chefkoch.de/rs/s0/low+carb+h%C3%A4hnchen/Rezepte.html"
+    ]
+  },
+  {
+    "name": "EatSmarter",
+    "lang": "de",
+    "pattern": "^https://eatsmarter\\.de/rezepte/[a-z0-9-]+$",
+    "seeds": [
+      "https://eatsmarter.de/rezepte/ernaehrung/eiweissreiche-rezepte",
+      "https://eatsmarter.de/rezepte/ernaehrung/high-protein-rezepte",
+      "https://eatsmarter.de/rezepte/zubereitung/meal-prep-rezepte"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Fit Men Cook",
+    "lang": "en",
+    "pattern": "^https://(www\\.)?fitmencook\\.com/(recipes/)?[a-z0-9-]+/?$",
+    "seeds": ["https://fitmencook.com/recipes/"],
+    "sitemaps": true
+  },
+  {
+    "name": "Skinnytaste",
+    "lang": "en",
+    "pattern": "^https://www\\.skinnytaste\\.com/[a-z0-9-]+/?$",
+    "seeds": ["https://www.skinnytaste.com/recipes/high-protein/"],
+    "sitemaps": true
+  },
+  {
+    "name": "Budget Bytes",
+    "lang": "en",
+    "pattern": "^https://www\\.budgetbytes\\.com/[a-z0-9-]+/?$",
+    "seeds": ["https://www.budgetbytes.com/category/recipes/high-protein/"],
+    "sitemaps": true
+  },
+  {
+    "name": "EatingWell",
+    "lang": "en",
+    "pattern": "^https://www\\.eatingwell\\.com/(recipe/\\d+/[a-z0-9-]+/?|[a-z0-9-]+-recipe-\\d+)$",
+    "seeds": ["https://www.eatingwell.com/high-protein-dinner-recipes-8401226"],
+    "sitemaps": true
+  }
+]
