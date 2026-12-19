@@ -30,6 +30,8 @@ SOURCES = Path(__file__).parent / "sources.json"
 MAX_PER_SOURCE = int(os.environ.get("MAX_PER_SOURCE", "60"))
 MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "4000"))
 DELAY = float(os.environ.get("DELAY", "1.5"))
+MIN_PROTEIN = float(os.environ.get("MIN_PROTEIN", "15"))   # g pro Rezeptportion
+MIN_DENSITY = float(os.environ.get("MIN_DENSITY", "4"))    # g Eiweiß pro 100 kcal
 ONLY = [s.strip().lower() for s in os.environ.get("ONLY_SOURCES", "").split(",") if s.strip()]
 
 HEADERS = {
@@ -71,7 +73,13 @@ def load_json(path, default):
 def num(value):
     if value is None:
         return None
-    m = re.search(r"\d+(?:[.,]\d+)?", str(value))
+    if isinstance(value, (int, float)):
+        return round(float(value), 1)
+    txt = str(value)
+    m = re.search(r"\d{1,3}(?:\.\d{3})+(?!\d)", txt)   # 1.234 kcal (Tausenderpunkt)
+    if m:
+        return float(m.group(0).replace(".", ""))
+    m = re.search(r"\d+(?:[.,]\d+)?", txt)
     return round(float(m.group(0).replace(",", ".")), 1) if m else None
 
 
@@ -206,6 +214,8 @@ def build_record(url, source, html):
         return None, "kein Hauptgericht"
     if kcal < 250 or kcal > 1800:
         return None, "kcal unplausibel"
+    if p < MIN_PROTEIN or p / kcal * 100 < MIN_DENSITY:
+        return None, "zu wenig Eiweiß"
     steps = safe(s.instructions_list, []) or []
     t = minutes(s)
     fib = num(nut.get("fiberContent"))
@@ -244,6 +254,104 @@ def build_record(url, source, html):
     return rec, "ok"
 
 
+# ---------------------------------------------------------------- Chefkoch (App-Schnittstelle)
+
+CK_API = "https://api.chefkoch.de/v2"
+
+
+def chefkoch_candidates(src):
+    ids = []
+    for q in src.get("queries", []):
+        for offset in (0, 50):
+            try:
+                r = session.get(f"{CK_API}/recipes", params={"query": q, "limit": 50, "offset": offset}, timeout=25)
+                r.raise_for_status()
+                res = r.json().get("results", [])
+            except Exception as e:
+                print(f"    Suche '{q}' fehlgeschlagen: {e}")
+                break
+            for item in res:
+                rid = (item.get("recipe") or item).get("id")
+                if rid and rid not in ids:
+                    ids.append(str(rid))
+            time.sleep(DELAY)
+            if len(res) < 50:
+                break
+    print(f"    {len(ids)} Rezept-IDs über die Suche")
+    return ids
+
+
+def chefkoch_record(rid, src, debug=False):
+    r = session.get(f"{CK_API}/recipes/{rid}", timeout=25)
+    r.raise_for_status()
+    d = r.json()
+    if debug:
+        print("    Beispiel-Felder:", sorted(d.keys())[:40], "nutrition:", d.get("nutrition"))
+    title = d.get("title")
+    url = d.get("siteUrl") or f"https://www.chefkoch.de/rezepte/{rid}/"
+    nut = d.get("nutrition") or {}
+    kcal = num(nut.get("kCalories") or d.get("kCalories"))
+    p = num(nut.get("proteinContent"))
+    if not title or not kcal or not p:
+        return None, "keine Nährwerte", url
+    servings = max(1, min(int(d.get("servings") or 4), 16))
+    ings = []
+    for g in d.get("ingredientGroups") or []:
+        for i in g.get("ingredients") or []:
+            amount = i.get("amount") or 0
+            unit = (i.get("unit") or "").strip()
+            text = " ".join(x for x in [(f"{amount:g}" if amount else ""), unit, i.get("name") or "", i.get("usageInfo") or ""] if x).strip()
+            ings.append(parse_ingredient(text))
+    if not ings:
+        return None, "kein Rezept", url
+    if EXCLUDE.search(title) or kcal < 250 or kcal > 1800:
+        return None, "kein Hauptgericht", url
+    if p < MIN_PROTEIN or p / kcal * 100 < MIN_DENSITY:
+        return None, "zu wenig Eiweiß", url
+    steps = [x.strip() for x in re.split(r"\n\s*\n|\r\n\r\n", d.get("instructions") or "") if x.strip()]
+    t = d.get("totalTime") or ((d.get("preparationTime") or 0) + (d.get("cookingTime") or 0)) or None
+    img = None
+    tpl = d.get("previewImageUrlTemplate")
+    if tpl:
+        img = tpl.replace("<format>", "crop-420x280")
+    rating = (d.get("rating") or {}).get("rating")
+    fib = None
+    rec = {
+        "id": hashlib.sha1(url.encode()).hexdigest()[:10], "url": url, "src": src["name"], "lang": "de",
+        "title": title.strip(), "img": img, "servings": servings, "time": int(t) if t else None,
+        "kcal": kcal, "p": p, "c": num(nut.get("carbohydrateContent")), "f": num(nut.get("fatContent")), "fib": fib,
+        "rating": round(float(rating), 2) if rating else None,
+        "ratingCount": (d.get("rating") or {}).get("numVotes"),
+        "cat": "", "kw": [t_.get("name") if isinstance(t_, dict) else str(t_) for t_ in (d.get("tags") or [])][:12],
+        "ing": ings, "steps": steps,
+        "cx": complexity(len(ings), len(steps), t),
+        "health": health(kcal, p, fib, None, None, None),
+        "added": date.today().isoformat(),
+    }
+    return rec, "ok", url
+
+
+def run_chefkoch(src, seen, recipes):
+    stats = {}
+    known = {u.rstrip("/").split("/rezepte/")[-1].split("/")[0] for u in list(seen) + list(recipes) if "chefkoch.de/rezepte/" in u}
+    ids = [i for i in chefkoch_candidates(src) if i not in known]
+    print(f"    {len(ids)} neue Kandidaten, probiere bis zu {MAX_PER_SOURCE}")
+    for n, rid in enumerate(ids[:MAX_PER_SOURCE]):
+        time.sleep(DELAY)
+        url = f"https://www.chefkoch.de/rezepte/{rid}/"
+        try:
+            rec, status, url = chefkoch_record(rid, src, debug=(n == 0))
+        except requests.HTTPError as e:
+            rec, status = None, f"HTTP {e.response.status_code}"
+        except Exception as e:
+            rec, status = None, "Fehler: " + type(e).__name__
+        stats[status] = stats.get(status, 0) + 1
+        seen[f"https://www.chefkoch.de/rezepte/{rid}/"] = status
+        if rec:
+            recipes[rec["url"]] = rec
+    return stats
+
+
 # ---------------------------------------------------------------- Hauptprogramm
 
 def main():
@@ -256,6 +364,11 @@ def main():
         if ONLY and src["name"].lower() not in ONLY:
             continue
         print(f"\n== {src['name']}")
+        if src.get("api") == "chefkoch":
+            stats = run_chefkoch(src, seen, recipes)
+            print(f"    Ergebnis: {stats}")
+            summary.append((src["name"], stats))
+            continue
         candidates = [u for u in discover(src) if u not in seen and u not in recipes]
         print(f"    {len(candidates)} neue Kandidaten, probiere bis zu {MAX_PER_SOURCE}")
         stats = {}
@@ -274,6 +387,7 @@ def main():
         print(f"    Ergebnis: {stats}")
         summary.append((src["name"], stats))
 
+    recipes = {u: r for u, r in recipes.items() if r["p"] >= MIN_PROTEIN and r["p"] / r["kcal"] * 100 >= MIN_DENSITY}
     all_recipes = sorted(recipes.values(), key=lambda r: r["added"], reverse=True)[:MAX_TOTAL]
     DATA.parent.mkdir(parents=True, exist_ok=True)
     DATA.write_text(json.dumps({

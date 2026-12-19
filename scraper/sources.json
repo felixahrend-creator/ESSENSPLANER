@@ -2,24 +2,24 @@
   {
     "name": "Chefkoch",
     "lang": "de",
-    "pattern": "^https://www\\.chefkoch\\.de/rezepte/\\d+/[^\"'#?\\s]+\\.html$",
-    "seeds": [
-      "https://www.chefkoch.de/rs/s0/proteinreich/Rezepte.html",
-      "https://www.chefkoch.de/rs/s30/proteinreich/Rezepte.html",
-      "https://www.chefkoch.de/rs/s60/proteinreich/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/eiwei%C3%9Freich/Rezepte.html",
-      "https://www.chefkoch.de/rs/s30/eiwei%C3%9Freich/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/high+protein/Rezepte.html",
-      "https://www.chefkoch.de/rs/s30/high+protein/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/meal+prep/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/h%C3%A4hnchen+reis/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/putenbrust+pfanne/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/rinderhack+pfanne/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/lachs+ofen/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/linsen+curry/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/chili+con+carne/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/fitness/Rezepte.html",
-      "https://www.chefkoch.de/rs/s0/low+carb+h%C3%A4hnchen/Rezepte.html"
+    "api": "chefkoch",
+    "queries": [
+      "proteinreich",
+      "eiweißreich",
+      "high protein",
+      "meal prep",
+      "fitness",
+      "hähnchen reis",
+      "putenbrust",
+      "rinderhack",
+      "lachs",
+      "linsen",
+      "chili con carne",
+      "hähnchen curry",
+      "geschnetzeltes",
+      "kichererbsen",
+      "thunfisch pasta",
+      "gyros"
     ]
   },
   {
@@ -37,28 +37,55 @@
     "name": "Fit Men Cook",
     "lang": "en",
     "pattern": "^https://(www\\.)?fitmencook\\.com/(recipes/)?[a-z0-9-]+/?$",
-    "seeds": ["https://fitmencook.com/recipes/"],
+    "seeds": [
+      "https://fitmencook.com/recipes/"
+    ],
     "sitemaps": true
   },
   {
     "name": "Skinnytaste",
     "lang": "en",
     "pattern": "^https://www\\.skinnytaste\\.com/[a-z0-9-]+/?$",
-    "seeds": ["https://www.skinnytaste.com/recipes/high-protein/"],
+    "seeds": [
+      "https://www.skinnytaste.com/recipes/high-protein/"
+    ],
     "sitemaps": true
   },
   {
-    "name": "Budget Bytes",
-    "lang": "en",
-    "pattern": "^https://www\\.budgetbytes\\.com/[a-z0-9-]+/?$",
-    "seeds": ["https://www.budgetbytes.com/category/recipes/high-protein/"],
+    "name": "HelloFresh",
+    "lang": "de",
+    "pattern": "^https://www\\.hellofresh\\.de/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
+    "seeds": [
+      "https://www.hellofresh.de/recipes/high-protein-rezepte",
+      "https://www.hellofresh.de/recipes/fitness-rezepte"
+    ],
     "sitemaps": true
   },
   {
-    "name": "EatingWell",
-    "lang": "en",
-    "pattern": "^https://www\\.eatingwell\\.com/(recipe/\\d+/[a-z0-9-]+/?|[a-z0-9-]+-recipe-\\d+)$",
-    "seeds": ["https://www.eatingwell.com/high-protein-dinner-recipes-8401226"],
+    "name": "Kitchen Stories",
+    "lang": "de",
+    "pattern": "^https://www\\.kitchenstories\\.com/de/rezepte/[a-z0-9-]+$",
+    "seeds": [
+      "https://www.kitchenstories.com/de/kategorien/high-protein"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Lecker",
+    "lang": "de",
+    "pattern": "^https://www\\.lecker\\.de/[a-z0-9-]+-\\d+\\.html$",
+    "seeds": [
+      "https://www.lecker.de/eiweissreiche-rezepte"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Einfach Kochen",
+    "lang": "de",
+    "pattern": "^https://www\\.einfachkochen\\.de/rezepte/[a-z0-9-]+$",
+    "seeds": [
+      "https://www.einfachkochen.de/rezepte/high-protein"
+    ],
     "sitemaps": true
   }
 ]

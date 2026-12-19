@@ -8,7 +8,7 @@ const PAGE = 36;
 
 const DEFAULTS = {
   settings: { mode: "factor", factor: 1.5, kcalMeal: 900, proteinDay: 150 },
-  filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, lang: "all", src: "all", q: "", sort: "p" },
+  filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, lang: "all", src: "all", q: "", sort: "p", warm: true },
   week: { start: "", shopDay: 3, times: [30, 30, 30, 30, 30, 60, 60] },
   plan: { cooks: {}, slots: {} },
   pantry: { always: [], have: [] },
@@ -88,7 +88,10 @@ async function loadData() {
 
 // ------------------------------------------------------------------ Filter
 
+const COLD = /\b(salat|salad|sandwich|bagel|carpaccio|tatar|tartare|sushi|ceviche|no[ -]cook|overnight|wrap mit rohkost)\b/i;
+
 function passes(r, f, maxTimeOverride) {
+  if (f.warm && COLD.test(r.title)) return false;
   if (myP(r) < f.minP) return false;
   if (f.minDens && dens(r) < f.minDens) return false;
   const maxT = maxTimeOverride != null ? maxTimeOverride : f.maxTime;
@@ -127,8 +130,9 @@ function filtered(maxTimeOverride) {
 function bindFilters() {
   $all("[data-filter]").forEach(el => {
     const key = el.dataset.filter;
-    el.value = state.filters[key];
+    if (el.type === "checkbox") el.checked = !!state.filters[key]; else el.value = state.filters[key];
     el.addEventListener("input", () => {
+      if (el.type === "checkbox") { state.filters[key] = el.checked; save(); shown = PAGE; renderCards(); return; }
       const v = el.type === "range" || el.tagName === "SELECT" && key === "maxCx" ? Number(el.value) : el.value;
       state.filters[key] = v;
       save(); shown = PAGE; renderOutputs(); renderCards();
@@ -136,7 +140,7 @@ function bindFilters() {
   });
   $("#reset-filters").addEventListener("click", () => {
     state.filters = JSON.parse(JSON.stringify(DEFAULTS.filters));
-    save(); $all("[data-filter]").forEach(el => { el.value = state.filters[el.dataset.filter]; });
+    save(); $all("[data-filter]").forEach(el => { if (el.type === "checkbox") el.checked = !!state.filters[el.dataset.filter]; else el.value = state.filters[el.dataset.filter]; });
     shown = PAGE; renderOutputs(); renderCards();
   });
 }
