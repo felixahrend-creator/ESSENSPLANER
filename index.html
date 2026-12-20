@@ -2,8 +2,15 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f7d4f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Essensplaner">
   <title>Essensplaner</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -95,8 +102,19 @@
       <div id="always-list"></div>
       <h2>Daten</h2>
       <p class="meta" id="data-info"></p>
-      <button id="export" class="secondary">Meine Daten exportieren</button>
-      <label class="secondary filebtn">Daten importieren <input type="file" id="import" accept="application/json"></label>
+      <p class="hint">Plan, Einstellungen und Vorrat sind nur auf diesem Gerät gespeichert. Um sie z.B. vom Laptop aufs Handy zu bringen: hier exportieren und auf dem anderen Gerät importieren. Der Import ersetzt die Daten dort.</p>
+      <div class="data-actions">
+        <button id="share-data" class="secondary hidden">Daten senden (z.B. per Mail an dich)</button>
+        <button id="export" class="secondary">Als Datei speichern</button>
+        <label class="secondary filebtn">Datei importieren <input type="file" id="import" accept="application/json,.json"></label>
+        <button id="copy-data" class="secondary">Als Text kopieren</button>
+        <button id="paste-data" class="secondary">Text einfügen</button>
+      </div>
+      <div id="install-box" class="hidden">
+        <h2>Als App installieren</h2>
+        <p class="hint">Dann startet der Essensplaner wie eine App, ohne Browserleiste, und funktioniert auch ohne Internet.</p>
+        <button id="install">App installieren</button>
+      </div>
     </section>
   </main>
 
@@ -108,5 +126,10 @@
   </div>
 
   <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    }
+  </script>
 </body>
 </html>

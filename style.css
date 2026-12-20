@@ -74,3 +74,8 @@ ul.ing { padding-left: 18px; }
   .plan-grid .totals { grid-column: 1 / -1; padding-top: 0; }
   main { padding: 10px; }
 }
+
+.data-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+/* Als installierte App: Platz für Statusleiste/Notch lassen */
+.top { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+main { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
