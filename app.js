@@ -82,6 +82,8 @@ async function loadData() {
     if (!res.ok) throw new Error(res.status);
     const db = await res.json();
     WEB = (db.recipes || []).filter(r => r && r.kcal && r.p && r.servings);
+    // Klammer-Mengen und Eiweiß prüfen (macht auch scraper/pruefen.js; hier für ältere Daten)
+    WEB.forEach(r => { r.ing = (r.ing || []).map(normalizeIng); checkProtein(r); });
     rebuildIndex();
     $("#data-info").textContent = WEB.length + " Rezepte aus dem Netz, Stand " + (db.generated || "?");
     const srcs = Array.from(new Set(RECIPES.map(r => r.src))).sort();
@@ -166,7 +168,7 @@ function renderOutputs() {
 
 function chips(r) {
   return `<div class="chips">
-    <span class="chip p">${fmt(myP(r))} g Eiweiß</span>
+    <span class="chip p" title="Eine Mahlzeit in deiner Portionsgröße">${fmt(myP(r))} g Eiweiß pro Mahlzeit</span>
     <span class="chip">${fmt(myKcal(r))} kcal</span>
     <span class="chip">${r.time ? r.time + " Min" : "Zeit ?"}</span>
     <span class="chip">${CX[r.cx]}</span>
@@ -249,6 +251,15 @@ function fmtAmount(q, u) {
   return fmt(v, 2) + (u ? " " + u : "");
 }
 
+// Zutatenzeile: Stückzahl zuerst, wenn das Rezept so angegeben ist ("3 Hähnchenfilet (ca. 600 g)")
+function ingLine(i, sc) {
+  if (i.q == null) return esc(i.t);
+  if (i.pcs != null) {
+    return `<b>${esc(fmtAmount(i.pcs * sc, i.pu))}</b> ${esc(i.n)} <span class="meta">(ca. ${esc(fmtAmount(i.q * sc, i.u))})</span>`;
+  }
+  return `<b>${esc(fmtAmount(i.q * sc, i.u))}</b> ${esc(i.n)}`;
+}
+
 function recipeDetail(id, meals) {
   const r = BY_ID[id]; if (!r) return;
   meals = meals || 2;
@@ -262,7 +273,7 @@ function recipeDetail(id, meals) {
     ${img ? `<img class="hero" src="${esc(img)}" alt="" referrerpolicy="no-referrer">` : ""}
     <span class="kicker">${kicker(r)}</span>
     <h2>${esc(r.title)}</h2>
-    <p class="meta">Rezept für ${fmt(r.servings, 1)} Portionen = ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten${url ? ` ·
+    <p class="meta">Rezept für ${fmt(r.servings, 1)} ${r.servings === 1 ? "Portion" : "Portionen"} = ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten${url ? ` ·
       <a href="${esc(url)}" target="_blank" rel="noopener">Original öffnen</a>` : ""}</p>
     ${chips(r)}
     <p class="meta">Pro Mahlzeit (deine Portion): ${fmt(myKcal(r))} kcal · ${fmt(myP(r))} g Eiweiß · ${fmt(r.c != null ? r.c * factorFor(r) : null)} g KH · ${fmt(r.f != null ? r.f * factorFor(r) : null)} g Fett ·
@@ -271,9 +282,12 @@ function recipeDetail(id, meals) {
       ${rt.s ? `<span class="stars-txt">${stars(rt.s)}</span>` : ""}
       ${(rt.cooked || []).length ? `<span class="meta">${rt.cooked.length}× gekocht, zuletzt ${fmtDay(rt.cooked[rt.cooked.length - 1])}</span>` : ""}
       ${rt.note ? `<p>${esc(rt.note)}</p>` : ""}</div>` : ""}
+    ${r.pSrc != null ? `<p class="check-note">Die Quelle gibt ${fmt(r.pSrc)} g Eiweiß pro Portion an. Nach den Zutaten sind es eher ${fmt(r.p)} g, deshalb rechnet die App mit ${fmt(r.p)} g.</p>` : ""}
+    ${r.servSrc != null ? `<p class="check-note">Die Quelle sagt ${fmt(r.servSrc)} Portionen, ihre Nährwerte passen aber zu ${fmt(r.servings)} ${r.servings === 1 ? "Portion" : "Portionen"} (nach den Zutaten nachgerechnet). Die App rechnet mit ${fmt(r.servings)}.</p>` : ""}
     <h3>Zutaten für <select id="detail-meals">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
       <small class="meta">(Faktor ${fmt(sc, 2)} aufs Rezept)</small></h3>
-    <ul class="ing">${r.ing.map(i => `<li>${i.q != null ? `<b>${esc(fmtAmount(i.q * sc, i.u))}</b> ${esc(i.n)}` : esc(i.t)}</li>`).join("")}</ul>
+    <p class="meta">Alle ${meals} Mahlzeiten zusammen: ${fmt(myP(r) * meals)} g Eiweiß, ${fmt(myKcal(r) * meals)} kcal${r.pEst != null && r.pSrc == null ? ". Eiweiß mit den Zutaten gegengeprüft" : ""}.</p>
+    <ul class="ing">${r.ing.map(i => `<li>${ingLine(i, sc)}</li>`).join("")}</ul>
     ${r.steps && r.steps.length ? `<h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     <p class="form-actions">
       <button data-plan="${esc(r.id)}">Einplanen</button>
@@ -526,8 +540,9 @@ function shoppingItems() {
       const fresh = FRESH.test(key) && !canned && !BASICS.test(key);
       const trip = late && fresh ? "zwischen" : "haupt";
       const id = trip + "|" + key + "|" + (i.q == null ? "-" : i.u);
-      if (!items[id]) items[id] = { id, trip, key, name: i.n.replace(/\s*\(.*?\)\s*/g, " ").trim(), u: i.u, q: i.q == null ? null : 0, basic: BASICS.test(key) || i.q == null, uses: [], eur: 0, guessed: false };
+      if (!items[id]) items[id] = { id, trip, key, name: i.n.replace(/\s*\(.*?\)\s*/g, " ").trim(), u: i.u, q: i.q == null ? null : 0, basic: BASICS.test(key) || i.q == null, uses: [], eur: 0, guessed: false, pcs: 0, pu: i.pu, pcsOk: true };
       if (i.q != null && items[id].q != null) {
+        if (i.pcs != null && i.pu === items[id].pu) items[id].pcs += i.pcs * sc; else items[id].pcsOk = false;
         items[id].q += i.q * sc;
         const pr = ingredientPrice(key, i.q * sc, i.u);
         items[id].eur += pr.eur; if (!pr.known) items[id].guessed = true;
@@ -584,7 +599,7 @@ function renderShopping() {
       ${list.map(i => `<label class="shop-item ${state.checked[i.id] ? "done" : ""}">
         <input type="checkbox" data-check="${esc(i.id)}" ${state.checked[i.id] ? "checked" : ""}>
         <span class="amt">${esc(fmtAmount(i.q, i.u))}</span>
-        <span class="name">${esc(i.name)} <small class="meta" title="${esc(i.uses.join(", "))}">(${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])})</small></span>
+        <span class="name">${esc(i.name)}${i.pcsOk && i.pcs ? ` <span class="meta">(${esc(fmtAmount(i.pcs, i.pu))}${i.pu ? "" : " Stück"})</span>` : ""} <small class="meta" title="${esc(i.uses.join(", "))}">(${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])})</small></span>
         ${i.q != null ? `<button class="link small price" data-price="${esc(i.key)}" data-pname="${esc(i.name)}" title="Preis ändern">${state.prices[i.key] ? "" : "ca. "}${fmtEur(i.eur)}${i.guessed ? "?" : ""}</button>` : ""}</label>`).join("")}
     </div>`;
   }).join("");

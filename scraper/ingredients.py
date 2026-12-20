@@ -38,13 +38,16 @@ UNITS = {
     "msp": ("Msp", 1), "schuss": ("Schuss", 1), "spritzer": ("Schuss", 1), "dash": ("Schuss", 1),
 }
 
-NUM = r"(?:\d+[.,]\d+|\d+\s*/\s*\d+|\d+(?:\s+[½⅓⅔¼¾⅕⅛⅜⅝⅞])?|[½⅓⅔¼¾⅕⅛⅜⅝⅞])"
+NUM = r"(?:\d+\s+\d+/\d+|\d+[.,]\d+|\d+\s*/\s*\d+|\d+(?:\s+[½⅓⅔¼¾⅕⅛⅜⅝⅞])?|[½⅓⅔¼¾⅕⅛⅜⅝⅞])"
 QTY_RE = re.compile(r"^\s*(" + NUM + r")(?:\s*(?:-|–|bis|to)\s*(" + NUM + r"))?\s*")
 FL_OZ_RE = re.compile(r"^fl\.?\s*oz\.?\s+", re.I)
 
 
 def _num(s):
     s = s.strip().replace(",", ".")
+    m = re.match(r"^(\d+)\s+(\d+)/(\d+)$", s)
+    if m and int(m.group(3)):
+        return int(m.group(1)) + int(m.group(2)) / int(m.group(3))
     m = re.match(r"^(\d+)\s+([½⅓⅔¼¾⅕⅛⅜⅝⅞])$", s)
     if m:
         return int(m.group(1)) + FRACTIONS[m.group(2)]
