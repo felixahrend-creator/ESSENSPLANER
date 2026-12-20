@@ -32,6 +32,7 @@ MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "4000"))
 DELAY = float(os.environ.get("DELAY", "1.5"))
 MIN_PROTEIN = float(os.environ.get("MIN_PROTEIN", "15"))   # g pro Rezeptportion
 MIN_DENSITY = float(os.environ.get("MIN_DENSITY", "4"))    # g Eiweiß pro 100 kcal
+VERBOSE = os.environ.get("VERBOSE") == "1"
 ONLY = [s.strip().lower() for s in os.environ.get("ONLY_SOURCES", "").split(",") if s.strip()]
 
 HEADERS = {
@@ -216,6 +217,8 @@ def build_record(url, source, html):
     kcal = num(nut.get("calories"))
     p = num(nut.get("proteinContent"))
     if not kcal or not p:
+        if VERBOSE:
+            print(f"      Nährwerte gelesen: {nut}")
         return None, "keine Nährwerte"
     yields_txt = safe(s.yields, "")
     servings = num(yields_txt) or 4
@@ -396,6 +399,8 @@ def main():
             except Exception as e:
                 rec, status = None, "Fehler: " + type(e).__name__
             stats[status] = stats.get(status, 0) + 1
+            if VERBOSE:
+                print(f"      {status:18s} {url}")
             seen[url] = status if status != "ok" else "ok"
             if rec:
                 recipes[url] = rec
