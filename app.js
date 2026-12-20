@@ -176,8 +176,9 @@ function renderCards() {
     return `<article class="card">
       ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="noimg"></div>'}
       <div class="body">
+        <span class="kicker">${esc(r.src)}</span>
         <h3 data-open="${esc(r.id)}">${esc(r.title)}</h3>
-        <span class="meta">${esc(r.src)} · reicht für ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten</span>
+        <span class="meta">Reicht für ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten</span>
         ${chips(r)}
         <div class="actions">
           <button class="small" data-plan="${esc(r.id)}">Einplanen</button>

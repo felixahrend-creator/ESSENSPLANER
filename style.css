@@ -1,6 +1,7 @@
 :root {
-  --bg: #f6f5f1; --card: #fff; --ink: #1f2421; --muted: #6b716d; --line: #e2e0d8;
-  --accent: #2f7d4f; --accent-soft: #e3f1e8; --warn: #b5651d; --radius: 10px;
+  --bg: #faf7f2; --card: #fff; --ink: #222; --muted: #7a7068; --line: #e6dfd3;
+  --accent: #b5452a; --accent-soft: #f6e9e2; --green: #5a7d4f; --warn: #b5651d; --radius: 3px;
+  --serif: Georgia, "Noto Serif", "Droid Serif", "Times New Roman", serif;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
@@ -82,3 +83,80 @@ main { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .card .actions .hide-btn { margin-left: auto; color: var(--muted); font-size: 13px; }
 .undo-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 20; background: var(--ink); color: #fff; border-radius: 10px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; max-width: calc(100% - 24px); box-shadow: 0 4px 16px rgba(0,0,0,.2); font-size: 14px; }
 .undo-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Design: Online-Kochbuch ---------- */
+body { -webkit-font-smoothing: antialiased; }
+h1, h2, .card h3, .shop-group h3, .modal-box h2, .modal-box h3, .plan-grid .day { font-family: var(--serif); font-weight: 400; }
+h1 { font-size: 26px; letter-spacing: -.2px; }
+h2 { font-size: 22px; margin-top: 32px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.top { background: var(--bg); border-bottom: 1px solid var(--ink); }
+nav button { color: var(--ink); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; border-radius: 0; padding: 8px 10px; border-bottom: 2px solid transparent; }
+nav button.active { background: none; color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+nav svg { display: none; }
+button, button.secondary, .secondary { border-radius: var(--radius); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; padding: 10px 16px; }
+button.secondary, .secondary { background: transparent; color: var(--ink); border-color: var(--ink); }
+button.small { font-size: 12px; padding: 7px 12px; }
+button.link { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 14px; color: var(--muted); }
+.close { color: var(--ink); text-transform: none; font-weight: 400; }
+input, select { border-radius: var(--radius); padding: 8px 10px; border-color: #d6ccbd; background: #fff; }
+input[type=range], input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+.hint, .meta { color: var(--muted); }
+
+.filters { background: transparent; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 0; }
+.filters summary { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+#result-info { font-style: italic; font-family: var(--serif); }
+
+.cards { gap: 28px 22px; }
+.card { background: transparent; border: 0; border-radius: 0; overflow: visible; }
+.card img, .card .noimg { height: 200px; border-radius: 2px; background: #eee6da; }
+.card .body { padding: 12px 0 0; gap: 6px; }
+.card .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); font-weight: 600; }
+.card h3 { font-size: 21px; line-height: 1.22; }
+.card h3:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.card .actions { padding-top: 6px; align-items: center; flex-wrap: wrap; }
+
+.chips { gap: 2px 14px; font-size: 13px; color: var(--muted); }
+.chip { background: none; border-radius: 0; padding: 0; font-size: 13px; color: var(--muted); }
+.chip.p { background: none; color: var(--ink); font-weight: 700; }
+
+.plan-head label { font-size: 14px; }
+.plan-grid { gap: 8px; }
+.plan-grid .h { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 600; }
+.plan-grid .day { font-size: 20px; }
+.slot { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.slot.filled { border-style: solid; }
+.slot:not(.filled):not(.off) { border-style: dashed; border-color: #d6ccbd; background: transparent; color: var(--muted); }
+.slot.cook { border-left: 3px solid var(--accent); }
+.slot.rest { border-left: 3px solid #c9a98f; }
+.slot.frozen { border-left: 3px solid #7d98b3; }
+.slot .tag { font-size: 12px; margin-top: 2px; }
+.slot .tag:first-child { text-transform: uppercase; letter-spacing: .08em; font-size: 10px; font-weight: 600; margin: 0 0 2px; }
+.slot.off { background: transparent; border: 0; }
+.totals.ok b { color: var(--green); }
+
+.shop-group { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; }
+.shop-group h3 { font-size: 21px; }
+.shop-item { padding: 6px 0; border-bottom: 1px dotted var(--line); }
+.shop-item:last-child { border-bottom: 0; }
+
+.modal { background: rgba(34,28,22,.55); }
+.modal-box { border-radius: var(--radius); padding: 24px; }
+.modal-box img.hero { border-radius: 2px; }
+.modal-box h3 { font-size: 20px; }
+.modal-box h3 small, .modal-box h3 select { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; }
+.pick-list { border-radius: var(--radius); }
+.undo-bar { border-radius: var(--radius); }
+
+/* Handy: Tab-Leiste unten, mit dem Daumen erreichbar */
+@media (max-width: 700px) {
+  .top { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 12px; justify-content: center; }
+  h1 { font-size: 28px; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+        padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
+  nav button { font-size: 10px; padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); border-bottom: 0; }
+  nav button.active { color: var(--accent); }
+  nav svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  main { padding: 14px 16px calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .undo-bar { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .plan-grid .day { border-top: 1px solid var(--line); padding-top: 14px; }
+}
