@@ -15,18 +15,22 @@ const ING_UNITS = {
   el: ["EL", 1], essl: ["EL", 1], "esslöffel": ["EL", 1], tbsp: ["EL", 1], tablespoon: ["EL", 1], tablespoons: ["EL", 1],
   tl: ["TL", 1], teel: ["TL", 1], "teelöffel": ["TL", 1], tsp: ["TL", 1], teaspoon: ["TL", 1], teaspoons: ["TL", 1],
   cup: ["ml", 240], cups: ["ml", 240], tasse: ["ml", 240], tassen: ["ml", 240],
-  oz: ["g", 28.35], lb: ["g", 453.6], lbs: ["g", 453.6],
+  oz: ["g", 28.35], ounce: ["g", 28.35], ounces: ["g", 28.35], lb: ["g", 453.6], lbs: ["g", 453.6], pound: ["g", 453.6], pounds: ["g", 453.6], tbs: ["EL", 1],
+  piece: ["Stk", 1], pieces: ["Stk", 1], cans: ["Dose", 1], tin: ["Dose", 1], pkg: ["Pck", 1], package: ["Pck", 1], packages: ["Pck", 1],
+  bunch: ["Bund", 1], clove: ["Zehe", 1], cloves: ["Zehe", 1], pinch: ["Prise", 1], slice: ["Scheibe", 1], slices: ["Scheibe", 1], jar: ["Glas", 1], handful: ["Handvoll", 1], dash: ["Schuss", 1],
   stk: ["Stk", 1], "stück": ["Stk", 1], st: ["Stk", 1],
   dose: ["Dose", 1], dosen: ["Dose", 1], can: ["Dose", 1], pck: ["Pck", 1], "päckchen": ["Pck", 1], packung: ["Pck", 1],
   bund: ["Bund", 1], zehe: ["Zehe", 1], zehen: ["Zehe", 1], prise: ["Prise", 1], prisen: ["Prise", 1],
   scheibe: ["Scheibe", 1], scheiben: ["Scheibe", 1], becher: ["Becher", 1], glas: ["Glas", 1],
   handvoll: ["Handvoll", 1], msp: ["Msp", 1], schuss: ["Schuss", 1], spritzer: ["Schuss", 1],
 };
-const NUM_RE = "(?:\\d+[.,]\\d+|\\d+\\s*/\\s*\\d+|\\d+(?:\\s+[½⅓⅔¼¾⅕⅛⅜⅝⅞])?|[½⅓⅔¼¾⅕⅛⅜⅝⅞])";
+const NUM_RE = "(?:\\d+\\s+\\d+/\\d+|\\d+[.,]\\d+|\\d+\\s*/\\s*\\d+|\\d+(?:\\s+[½⅓⅔¼¾⅕⅛⅜⅝⅞])?|[½⅓⅔¼¾⅕⅛⅜⅝⅞])";
 const QTY_RE = new RegExp("^\\s*(" + NUM_RE + ")(?:\\s*(?:-|–|bis|to)\\s*(" + NUM_RE + "))?\\s*");
 
 function parseNum(s) {
   s = s.trim().replace(",", ".");
+  const mf = s.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  if (mf && Number(mf[3])) return Number(mf[1]) + Number(mf[2]) / Number(mf[3]);
   const m = s.match(/^(\d+)\s+([½⅓⅔¼¾⅕⅛⅜⅝⅞])$/);
   if (m) return Number(m[1]) + FRACTIONS[m[2]];
   if (FRACTIONS[s] != null) return FRACTIONS[s];
@@ -78,6 +82,7 @@ function rebuildIndex() {
   // eigene Rezepte und gemerkte, die es online nicht mehr gibt (Kopie aus der Bibliothek)
   for (const id of Object.keys(lib)) {
     const l = lib[id];
+    if (l && l.r && l.r.ing) l.r.ing = l.r.ing.map(normalizeIng);
     if (!webIds.has(id) && l && l.r && l.r.kcal && l.r.p && l.r.servings) RECIPES.push(l.r);
   }
   BY_ID = {};
@@ -240,7 +245,7 @@ function editDialog(id) {
     const time = num("#ed-time");
     const rid = id || "eigen-" + Date.now().toString(36) + uid().slice(0, 3);
     const rec = Object.assign({}, base || {}, {
-      id: rid, title, servings, time: time || null, kcal, p,
+      id: rid, title, servings, time: time || null, kcal, p, pManual: true, pSrc: undefined, servSrc: undefined, pEst: undefined,
       c: perServing(num("#ed-c")), f: perServing(num("#ed-f")),
       ing, steps, cx: complexityOf(ing.length, steps.length, time),
     });

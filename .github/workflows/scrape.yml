@@ -36,6 +36,8 @@ jobs:
           MAX_PER_SOURCE: ${{ github.event.inputs.max_per_source || '60' }}
           ONLY_SOURCES: ${{ github.event.inputs.only_sources || '' }}
         run: python scraper/scrape.py
+      - name: Rezepte prüfen (Klammer-Mengen, Eiweiß gegenrechnen)
+        run: node scraper/pruefen.js
       - name: Ergebnis speichern
         run: |
           git config user.name "rezept-bot"
