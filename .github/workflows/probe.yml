@@ -1,0 +1,17 @@
+name: Quellen testen
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["scraper/probe*"]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r scraper/requirements.txt
+      - run: python scraper/probe.py
+        env: {DELAY: "1.0"}
