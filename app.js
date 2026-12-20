@@ -1,5 +1,6 @@
 /* Essensplaner – läuft komplett im Browser. Rezepte kommen aus data/recipes.json,
-   alle persönlichen Daten (Plan, Einstellungen, Vorrat) liegen im localStorage. */
+   alle persönlichen Daten (Plan, Einstellungen, Vorrat, Bibliothek, Bewertungen, Preise) liegen im localStorage.
+   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js */
 "use strict";
 
 const STORE_KEY = "essensplaner.v1";
@@ -8,12 +9,15 @@ const PAGE = 36;
 
 const DEFAULTS = {
   settings: { mode: "factor", factor: 1.5, kcalMeal: 900, proteinDay: 150 },
-  filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, lang: "all", src: "all", q: "", sort: "p", warm: true },
+  filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, maxPrice: 0, lang: "all", src: "all", q: "", sort: "p", warm: true, onlyLib: false },
   week: { start: "", shopDay: 3, times: [30, 30, 30, 30, 30, 60, 60] },
   plan: { cooks: {}, slots: {} },
   pantry: { always: [], have: [] },
   checked: {},
   hidden: {}, // rausgeworfene Rezepte: id -> Titel (bleiben auch nach neuen Scrapes weg)
+  lib: {},     // Bibliothek: gemerkte, eigene und angepasste Rezepte (library.js)
+  ratings: {}, // eigene Bewertungen, Notizen, Koch-Daten (library.js)
+  prices: {},  // eigene Zutatenpreise (prices.js)
 };
 
 let state = load();
@@ -77,15 +81,14 @@ async function loadData() {
     const res = await fetch("data/recipes.json", { cache: "no-cache" });
     if (!res.ok) throw new Error(res.status);
     const db = await res.json();
-    RECIPES = (db.recipes || []).filter(r => r && r.kcal && r.p && r.servings);
-    BY_ID = {};
-    RECIPES.forEach(r => { BY_ID[r.id] = r; });
-    $("#data-info").textContent = RECIPES.length + " Rezepte, Stand " + (db.generated || "?");
+    WEB = (db.recipes || []).filter(r => r && r.kcal && r.p && r.servings);
+    rebuildIndex();
+    $("#data-info").textContent = WEB.length + " Rezepte aus dem Netz, Stand " + (db.generated || "?");
     const srcs = Array.from(new Set(RECIPES.map(r => r.src))).sort();
     const sel = $('[data-filter="src"]');
     sel.innerHTML = '<option value="all">alle</option>' + srcs.map(s => `<option>${esc(s)}</option>`).join("");
   } catch (e) {
-    RECIPES = [];
+    WEB = []; rebuildIndex();
     $("#data-info").textContent = "Rezeptdatenbank konnte nicht geladen werden.";
   }
 }
@@ -103,6 +106,8 @@ function passes(r, f, maxTimeOverride) {
   if (r.cx > Number(f.maxCx)) return false;
   if (f.minRating && (r.rating == null || r.rating < f.minRating)) return false;
   if (r.health < f.minHealth) return false;
+  if (f.onlyLib && !inLib(r.id)) return false;
+  if (f.maxPrice && mealPrice(r) > f.maxPrice) return false;
   if (f.lang !== "all" && r.lang !== f.lang) return false;
   if (f.src !== "all" && r.src !== f.src) return false;
   if (f.q) {
@@ -123,6 +128,8 @@ function sorted(list) {
     health: (a, b) => b.health - a.health,
     cx: (a, b) => a.cx - b.cx,
     new: (a, b) => (b.added || "").localeCompare(a.added || ""),
+    price: (a, b) => mealPrice(a) - mealPrice(b),
+    mine: (a, b) => myRating(b.id) - myRating(a.id) || myP(b) - myP(a),
   }[k] || ((a, b) => 0);
   return list.slice().sort(by);
 }
@@ -151,7 +158,7 @@ function bindFilters() {
 
 function renderOutputs() {
   const f = state.filters;
-  const out = { minP: f.minP, minDens: f.minDens, maxTime: f.maxTime ? f.maxTime + " Min" : "egal", minRating: f.minRating || "egal", minHealth: f.minHealth };
+  const out = { minP: f.minP, minDens: f.minDens, maxTime: f.maxTime ? f.maxTime + " Min" : "egal", minRating: f.minRating || "egal", minHealth: f.minHealth, maxPrice: f.maxPrice ? fmtEur(f.maxPrice) : "egal" };
   $all("[data-out]").forEach(el => { el.textContent = out[el.dataset.out]; });
 }
 
@@ -163,9 +170,34 @@ function chips(r) {
     <span class="chip">${fmt(myKcal(r))} kcal</span>
     <span class="chip">${r.time ? r.time + " Min" : "Zeit ?"}</span>
     <span class="chip">${CX[r.cx]}</span>
-    ${r.rating ? `<span class="chip">★ ${fmt(r.rating, 1)}</span>` : ""}
+    <span class="chip">ca. ${fmtEur(mealPrice(r))}</span>
+    ${myRating(r.id) ? `<span class="chip mine" title="Deine Bewertung">Du: ${stars(myRating(r.id))}</span>` : r.rating ? `<span class="chip">★ ${fmt(r.rating, 1)}</span>` : ""}
     <span class="chip">Gesundheit ${r.health}/5</span>
   </div>`;
+}
+
+function kicker(r) {
+  const extra = isOwn(r.id) ? "" : isEdited(r.id) ? " · von dir angepasst" : inLib(r.id) ? " · gemerkt" : "";
+  return esc(r.src) + extra;
+}
+
+function cardHtml(r) {
+  const img = safeUrl(r.img);
+  const own = isOwn(r.id);
+  return `<article class="card">
+      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg${own ? " own" : ""}" data-open="${esc(r.id)}">${own ? `<span>${esc(r.title)}</span>` : ""}</div>`}
+      <div class="body">
+        <span class="kicker">${kicker(r)}</span>
+        <h3 data-open="${esc(r.id)}">${esc(r.title)}</h3>
+        <span class="meta">Reicht für ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten</span>
+        ${chips(r)}
+        <div class="actions">
+          <button class="small" data-plan="${esc(r.id)}">Einplanen</button>
+          <button class="small secondary" data-open="${esc(r.id)}">Details</button>
+          ${own ? "" : `<button class="small link save-btn${inLib(r.id) ? " on" : ""}" data-lib="${esc(r.id)}" title="${inLib(r.id) ? "Aus der Bibliothek entfernen" : "In der Bibliothek speichern"}">${inLib(r.id) ? "Gemerkt" : "Merken"}</button>`}
+          ${own ? "" : `<button class="small link hide-btn" data-hide="${esc(r.id)}" title="Rezept nicht mehr vorschlagen">Rauswerfen</button>`}
+        </div>
+      </div></article>`;
 }
 
 function renderCards() {
@@ -174,30 +206,15 @@ function renderCards() {
   $("#result-info").textContent = RECIPES.length
     ? `${list.length} von ${RECIPES.length} Rezepten passen${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
     : "Noch keine Rezepte geladen.";
-  $("#cards").innerHTML = list.slice(0, shown).map(r => {
-    const img = safeUrl(r.img);
-    return `<article class="card">
-      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="noimg"></div>'}
-      <div class="body">
-        <span class="kicker">${esc(r.src)}</span>
-        <h3 data-open="${esc(r.id)}">${esc(r.title)}</h3>
-        <span class="meta">Reicht für ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten</span>
-        ${chips(r)}
-        <div class="actions">
-          <button class="small" data-plan="${esc(r.id)}">Einplanen</button>
-          <button class="small secondary" data-open="${esc(r.id)}">Details</button>
-          <button class="small link hide-btn" data-hide="${esc(r.id)}" title="Rezept nicht mehr vorschlagen">Rauswerfen</button>
-        </div>
-      </div></article>`;
-  }).join("");
+  $("#cards").innerHTML = list.slice(0, shown).map(cardHtml).join("");
   $("#more").classList.toggle("hidden", list.length <= shown);
 }
 
 function hideRecipe(id) {
-  const r = BY_ID[id]; if (!r) return;
+  const r = BY_ID[id]; if (!r || isOwn(id)) return;
   state.hidden[id] = r.title; save();
-  closeModal(); renderCards();
-  showUndo(`„${r.title}“ rausgeworfen.`, () => { delete state.hidden[id]; save(); renderCards(); });
+  closeModal(); refreshLibViews();
+  showUndo(`„${r.title}“ rausgeworfen.`, () => { delete state.hidden[id]; save(); refreshLibViews(); });
 }
 
 let undoTimer = null;
@@ -237,20 +254,37 @@ function recipeDetail(id, meals) {
   meals = meals || 2;
   const sc = scaleFor(r, meals);
   const img = safeUrl(r.img);
+  const own = isOwn(id);
+  const url = safeUrl(r.url);
+  const rt = state.ratings[id];
+  const pr = recipePrice(r);
   openModal(`
     ${img ? `<img class="hero" src="${esc(img)}" alt="" referrerpolicy="no-referrer">` : ""}
+    <span class="kicker">${kicker(r)}</span>
     <h2>${esc(r.title)}</h2>
-    <p class="meta">${esc(r.src)} · Rezept für ${r.servings} Portionen = ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten ·
-      <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">Original öffnen</a></p>
+    <p class="meta">Rezept für ${fmt(r.servings, 1)} Portionen = ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten${url ? ` ·
+      <a href="${esc(url)}" target="_blank" rel="noopener">Original öffnen</a>` : ""}</p>
     ${chips(r)}
-    <p class="meta">Pro Mahlzeit (deine Portion): ${fmt(myKcal(r))} kcal · ${fmt(myP(r))} g Eiweiß · ${fmt(r.c != null ? r.c * factorFor(r) : null)} g KH · ${fmt(r.f != null ? r.f * factorFor(r) : null)} g Fett</p>
+    <p class="meta">Pro Mahlzeit (deine Portion): ${fmt(myKcal(r))} kcal · ${fmt(myP(r))} g Eiweiß · ${fmt(r.c != null ? r.c * factorFor(r) : null)} g KH · ${fmt(r.f != null ? r.f * factorFor(r) : null)} g Fett ·
+      ca. ${fmtEur(mealPrice(r))}${pr.unknown ? ` <span title="Für ${pr.unknown} Zutaten gibt es keinen Preis in der Tabelle, sie sind mit einem Durchschnittspreis geschätzt.">(${pr.unknown} Zutaten geschätzt)</span>` : ""}</p>
+    ${rt && (rt.s || rt.note || (rt.cooked || []).length) ? `<div class="my-note">
+      ${rt.s ? `<span class="stars-txt">${stars(rt.s)}</span>` : ""}
+      ${(rt.cooked || []).length ? `<span class="meta">${rt.cooked.length}× gekocht, zuletzt ${fmtDay(rt.cooked[rt.cooked.length - 1])}</span>` : ""}
+      ${rt.note ? `<p>${esc(rt.note)}</p>` : ""}</div>` : ""}
     <h3>Zutaten für <select id="detail-meals">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
       <small class="meta">(Faktor ${fmt(sc, 2)} aufs Rezept)</small></h3>
     <ul class="ing">${r.ing.map(i => `<li>${i.q != null ? `<b>${esc(fmtAmount(i.q * sc, i.u))}</b> ${esc(i.n)}` : esc(i.t)}</li>`).join("")}</ul>
     ${r.steps && r.steps.length ? `<h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
-    <button data-plan="${esc(r.id)}">Einplanen</button>
-    <button class="secondary" data-hide="${esc(r.id)}">Rauswerfen</button>
+    <p class="form-actions">
+      <button data-plan="${esc(r.id)}">Einplanen</button>
+      <button class="secondary" id="dt-rate">Gekocht? Bewerten</button>
+      ${own ? "" : `<button class="secondary" data-lib="${esc(r.id)}">${inLib(id) ? "Gemerkt" : "Merken"}</button>`}
+      <button class="secondary" id="dt-edit">${own ? "Bearbeiten" : "Anpassen"}</button>
+      ${own ? "" : `<button class="secondary" data-hide="${esc(r.id)}">Rauswerfen</button>`}
+    </p>
   `);
+  $("#dt-rate").addEventListener("click", () => rateDialog(id));
+  $("#dt-edit").addEventListener("click", () => editDialog(id));
   $("#detail-meals").addEventListener("change", e => recipeDetail(id, Number(e.target.value)));
 }
 
@@ -322,6 +356,7 @@ function renderPlan() {
   }
   $("#plan-grid").innerHTML = html;
   renderFreezer();
+  renderPlanCost();
 }
 
 function slotHtml(d, t) {
@@ -344,16 +379,28 @@ function slotHtml(d, t) {
 }
 
 function totalsHtml(d) {
-  let p = 0, k = 0;
+  let p = 0, k = 0, eur = 0;
   for (const t of ["L", "A"]) {
     const cid = state.plan.slots[d + t];
     const c = cid && state.plan.cooks[cid];
     const r = c && BY_ID[c.rid];
-    if (r) { p += myP(r); k += myKcal(r); }
+    if (r) { p += myP(r); k += myKcal(r); eur += mealPrice(r); }
   }
   if (!k) return '<div class="totals"></div>';
   const goal = state.settings.proteinDay;
-  return `<div class="totals"><b>${fmt(p)} g</b> Eiweiß aus Mittag + Abend<br>${fmt(k)} kcal${goal ? `<br>Rest bis ${goal} g: ${fmt(Math.max(0, goal - p))} g` : ""}</div>`;
+  return `<div class="totals"><b>${fmt(p)} g</b> Eiweiß aus Mittag + Abend<br>${fmt(k)} kcal · ca. ${fmtEur(eur)}${goal ? `<br>Rest bis ${goal} g: ${fmt(Math.max(0, goal - p))} g` : ""}</div>`;
+}
+
+// Kosten aller gekochten Mahlzeiten (auch der eingefrorenen), nach verbrauchter Menge
+function renderPlanCost() {
+  let eur = 0, meals = 0;
+  for (const cid of Object.keys(state.plan.cooks)) {
+    const c = state.plan.cooks[cid]; const r = BY_ID[c.rid];
+    if (r && c.meals) { eur += mealPrice(r) * c.meals; meals += c.meals; }
+  }
+  $("#plan-cost").textContent = meals
+    ? `Geschätzte Kosten: ca. ${fmtEur(eur)} für ${meals} Mahlzeiten, im Schnitt ${fmtEur(eur / meals)} pro Mahlzeit. Gerechnet nach verbrauchter Menge, auch für Eingefrorenes.`
+    : "";
 }
 
 function renderFreezer() {
@@ -374,6 +421,7 @@ function slotDialog(key) {
       <span class="hint">(eingeplant: ${cookSlots(cid).length}, eingefroren: ${frozenLeft(cid)})</span></p>
       <p style="display:flex;gap:8px;flex-wrap:wrap">
         ${r ? `<button class="secondary" id="sd-open">Rezept ansehen</button>` : ""}
+        ${r ? `<button class="secondary" id="sd-rate">Gekocht? Bewerten</button>` : ""}
         <button class="secondary" id="sd-swap">Anderes Gericht</button>
         <button class="secondary" id="sd-remove-one">Nur diese Mahlzeit entfernen</button>
         <button class="secondary" id="sd-remove-all">Ganzes Gericht entfernen</button>
@@ -386,6 +434,7 @@ function slotDialog(key) {
       save(); renderPlan(); slotDialog(key);
     });
     if (r) $("#sd-open").addEventListener("click", () => recipeDetail(r.id, c.meals));
+    if (r) $("#sd-rate").addEventListener("click", () => rateDialog(r.id));
     $("#sd-swap").addEventListener("click", () => {
       for (const k of cookSlots(cid)) delete state.plan.slots[k];
       delete state.plan.cooks[cid];
@@ -421,7 +470,7 @@ function pickDialog(key) {
   const draw = () => {
     const q = $("#pick-q").value.toLowerCase();
     $("#pick-list").innerHTML = list.filter(r => !q || r.title.toLowerCase().includes(q)).slice(0, 150)
-      .map(r => `<div data-pick="${esc(r.id)}">${esc(r.title)} <span class="meta">· ${fmt(myP(r))} g Eiweiß · ${r.time || "?"} Min · ${esc(r.src)}</span></div>`).join("")
+      .map(r => `<div data-pick="${esc(r.id)}">${esc(r.title)} <span class="meta">· ${fmt(myP(r))} g Eiweiß · ${r.time || "?"} Min · ca. ${fmtEur(mealPrice(r))}${myRating(r.id) ? " · " + stars(myRating(r.id)) : ""} · ${esc(r.src)}</span></div>`).join("")
       || '<div class="meta">Nichts gefunden. Lockere die Filter unter „Vorschläge“.</div>';
   };
   $("#pick-q").addEventListener("input", draw);
@@ -477,8 +526,12 @@ function shoppingItems() {
       const fresh = FRESH.test(key) && !canned && !BASICS.test(key);
       const trip = late && fresh ? "zwischen" : "haupt";
       const id = trip + "|" + key + "|" + (i.q == null ? "-" : i.u);
-      if (!items[id]) items[id] = { id, trip, key, name: i.n.replace(/\s*\(.*?\)\s*/g, " ").trim(), u: i.u, q: i.q == null ? null : 0, basic: BASICS.test(key) || i.q == null, uses: [] };
-      if (i.q != null && items[id].q != null) items[id].q += i.q * sc;
+      if (!items[id]) items[id] = { id, trip, key, name: i.n.replace(/\s*\(.*?\)\s*/g, " ").trim(), u: i.u, q: i.q == null ? null : 0, basic: BASICS.test(key) || i.q == null, uses: [], eur: 0, guessed: false };
+      if (i.q != null && items[id].q != null) {
+        items[id].q += i.q * sc;
+        const pr = ingredientPrice(key, i.q * sc, i.u);
+        items[id].eur += pr.eur; if (!pr.known) items[id].guessed = true;
+      }
       if (!items[id].uses.includes(r.title)) items[id].uses.push(r.title);
     }
   }
@@ -520,16 +573,25 @@ function renderShopping() {
     ["haupt", "Haupteinkauf · " + dayLabel(0) + " (vorher)", "Alles für die ersten Tage plus haltbare Zutaten für die ganze Woche."],
     ["zwischen", "Zwischeneinkauf · " + dayLabel(state.week.shopDay), "Frisches für die Gerichte ab diesem Tag. Fleisch und Fisch kannst du alternativ schon im Haupteinkauf kaufen und einfrieren."],
   ];
-  $("#shopping").innerHTML = groups.map(([trip, title, hint]) => {
+  const sum = l => l.reduce((a, i) => a + i.eur, 0);
+  const total = sum(items);
+  const listed = new Set(items.map(i => i.id));
+  const skipped = shoppingItems().filter(i => !listed.has(i.id) && i.q != null);
+  const html = groups.map(([trip, title, hint]) => {
     const list = items.filter(i => i.trip === trip).sort((a, b) => a.name.localeCompare(b.name));
     if (!list.length) return "";
-    return `<div class="shop-group"><h3>${esc(title)}</h3><p class="hint">${esc(hint)}</p>
+    return `<div class="shop-group"><h3>${esc(title)} <small class="meta">ca. ${fmtEur(sum(list))}</small></h3><p class="hint">${esc(hint)}</p>
       ${list.map(i => `<label class="shop-item ${state.checked[i.id] ? "done" : ""}">
         <input type="checkbox" data-check="${esc(i.id)}" ${state.checked[i.id] ? "checked" : ""}>
         <span class="amt">${esc(fmtAmount(i.q, i.u))}</span>
-        <span>${esc(i.name)} <small class="meta" title="${esc(i.uses.join(", "))}">(${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])})</small></span></label>`).join("")}
+        <span class="name">${esc(i.name)} <small class="meta" title="${esc(i.uses.join(", "))}">(${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])})</small></span>
+        ${i.q != null ? `<button class="link small price" data-price="${esc(i.key)}" data-pname="${esc(i.name)}" title="Preis ändern">${state.prices[i.key] ? "" : "ca. "}${fmtEur(i.eur)}${i.guessed ? "?" : ""}</button>` : ""}</label>`).join("")}
     </div>`;
-  }).join("") || '<p class="hint">Alles da, nichts einzukaufen.</p>';
+  }).join("");
+  $("#shopping").innerHTML = html
+    ? `<p class="shop-total">Geschätzt ca. <b>${fmtEur(total)}</b>${skipped.length ? `, ohne ${skipped.length} ${skipped.length === 1 ? "Zutat" : "Zutaten"} aus dem Vorrat` : ""}.</p>
+       <p class="hint">Nach verbrauchter Menge gerechnet; ganze Packungen können mehr kosten, der Rest bleibt dann im Vorrat. Tipp auf einen Preis, um ihn zu ändern. Ein ? heißt: nicht in der Preistabelle, grob geschätzt.</p>` + html
+    : '<p class="hint">Alles da, nichts einzukaufen.</p>';
 }
 
 function listAsText() {
@@ -537,7 +599,7 @@ function listAsText() {
   return ["haupt", "zwischen"].map(trip => {
     const l = items.filter(i => i.trip === trip).sort((a, b) => a.name.localeCompare(b.name));
     if (!l.length) return "";
-    return (trip === "haupt" ? "HAUPTEINKAUF" : "ZWISCHENEINKAUF " + dayLabel(state.week.shopDay)) + "\n" +
+    return (trip === "haupt" ? "HAUPTEINKAUF" : "ZWISCHENEINKAUF " + dayLabel(state.week.shopDay)) + " (ca. " + fmtEur(l.reduce((a, i) => a + i.eur, 0)) + ")\n" +
       l.map(i => "- " + (i.q != null ? fmtAmount(i.q, i.u) + " " : "") + i.name).join("\n");
   }).filter(Boolean).join("\n\n");
 }
@@ -556,6 +618,10 @@ function renderSettings() {
   $("#hidden-list").innerHTML = hid.length
     ? hid.map(id => `<span class="chip">${esc(state.hidden[id])} <button class="link small" data-unhide="${esc(id)}" title="Wieder vorschlagen">×</button></span>`).join(" ")
     : '<p class="hint">Keine. Bei einem Rezept auf „Rauswerfen“ tippen, dann wird es nicht mehr vorgeschlagen.</p>';
+  const pk = Object.keys(state.prices).sort();
+  $("#price-list").innerHTML = pk.length
+    ? pk.map(k => { const x = state.prices[k]; return `<span class="chip"><button class="link small" data-price="${esc(k)}" data-pname="${esc(x.name || k)}">${esc(x.name || k)}: ${fmtEur(x.e)} pro ${x.per === "Stk" ? "Stück" : "kg"}</button> <button class="link small" data-unprice="${esc(k)}" title="Wieder schätzen">×</button></span>`; }).join(" ")
+    : '<p class="hint">Keine. In der Einkaufsliste auf einen Preis tippen, um ihn zu ändern.</p>';
 }
 
 function bindSettings() {
@@ -568,9 +634,13 @@ function bindSettings() {
     const b = e.target.closest("[data-unalways]");
     if (b) { state.pantry.always = state.pantry.always.filter(k => k !== b.dataset.unalways); save(); renderSettings(); }
   });
+  $("#price-list").addEventListener("click", e => {
+    const b = e.target.closest("[data-unprice]");
+    if (b) { delete state.prices[b.dataset.unprice]; save(); clearPriceCache(); renderSettings(); refreshAll(); }
+  });
   $("#hidden-list").addEventListener("click", e => {
     const b = e.target.closest("[data-unhide]");
-    if (b) { delete state.hidden[b.dataset.unhide]; save(); renderSettings(); renderCards(); }
+    if (b) { delete state.hidden[b.dataset.unhide]; save(); renderSettings(); refreshLibViews(); }
   });
   bindData();
 }
@@ -591,7 +661,7 @@ function importText(txt) {
   if (!obj || typeof obj !== "object" || !known.some(k => obj[k] && typeof obj[k] === "object")) {
     alertBox("Das sind keine Essensplaner-Daten."); return;
   }
-  openModal('<p>Die Daten auf diesem Gerät (Plan, Einstellungen, Vorrat) werden durch die importierten ersetzt. Fortfahren?</p><button id="im-yes">Ja, importieren</button> <button class="secondary" id="im-no">Abbrechen</button>');
+  openModal('<p>Die Daten auf diesem Gerät (Plan, Einstellungen, Vorrat, Bibliothek, Bewertungen, Preise) werden durch die importierten ersetzt. Fortfahren?</p><button id="im-yes">Ja, importieren</button> <button class="secondary" id="im-no">Abbrechen</button>');
   $("#im-yes").addEventListener("click", () => {
     localStorage.setItem(STORE_KEY, JSON.stringify(obj));
     state = load(); save(); refreshAll(); renderSettings(); alertBox("Daten importiert.");
@@ -661,9 +731,14 @@ function switchTab(name) {
   if (name === "plan") renderPlan();
   if (name === "einkauf") renderShopping();
   if (name === "einstellungen") renderSettings();
+  if (name === "bibliothek") renderLibrary();
 }
 
-function refreshAll() { renderOutputs(); renderCards(); renderPlan(); }
+function refreshAll() {
+  rebuildIndex(); renderOutputs(); renderCards(); renderPlan();
+  const active = document.querySelector(".tab.active");
+  if (active && active.id === "tab-bibliothek") renderLibrary();
+}
 
 function bindGlobal() {
   $all("nav button").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
@@ -673,11 +748,32 @@ function bindGlobal() {
   document.addEventListener("click", e => {
     const h = e.target.closest("[data-hide]");
     if (h) { hideRecipe(h.dataset.hide); return; }
+    const lb = e.target.closest("[data-lib]");
+    if (lb) {
+      const id = lb.dataset.lib; const inModal = !!lb.closest("#modal");
+      toggleLib(id);
+      if (inModal && BY_ID[id]) recipeDetail(id);
+      return;
+    }
+    const pb = e.target.closest("[data-price]");
+    if (pb) {
+      e.preventDefault();
+      priceDialog(pb.dataset.price, pb.dataset.pname, () => {
+        renderPlan(); renderCards();
+        const a = document.querySelector(".tab.active");
+        if (a && a.id === "tab-einkauf") renderShopping();
+        if (a && a.id === "tab-einstellungen") renderSettings();
+      });
+      return;
+    }
     const o = e.target.closest("[data-open]"); const p = e.target.closest("[data-plan]");
     if (o) recipeDetail(o.dataset.open);
     if (p) planDialog(p.dataset.plan);
   });
   $("#more").addEventListener("click", () => { shown += PAGE; renderCards(); });
+  $("#new-recipe").addEventListener("click", () => editDialog(null));
+  $("#lib-view").addEventListener("change", renderLibrary);
+  $("#lib-sort").addEventListener("change", renderLibrary);
   $("#plan-grid").addEventListener("click", e => { const s = e.target.closest("[data-slot]"); if (s) slotDialog(s.dataset.slot); });
   $("#week-start").addEventListener("change", e => { if (e.target.value) { state.week.start = e.target.value; save(); renderPlan(); } });
   $("#shop-day").addEventListener("change", e => { state.week.shopDay = Number(e.target.value); save(); });
