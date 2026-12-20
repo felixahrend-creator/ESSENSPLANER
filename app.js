@@ -539,14 +539,84 @@ function bindSettings() {
     const b = e.target.closest("[data-unalways]");
     if (b) { state.pantry.always = state.pantry.always.filter(k => k !== b.dataset.unalways); save(); renderSettings(); }
   });
-  $("#export").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(state, null, 1)], { type: "application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "essensplaner-daten.json"; a.click();
+  bindData();
+}
+
+// ------------------------------------------------------------------ Daten übertragen (Export/Import)
+
+function exportText() {
+  return JSON.stringify({ app: "essensplaner", version: 1, exported: new Date().toISOString(), data: state });
+}
+function exportName() { return "essensplaner-daten-" + isoDate(new Date()) + ".json"; }
+
+// Akzeptiert das neue Format ({app, data}) und alte Exporte (nur der Zustand)
+function importText(txt) {
+  let obj;
+  try { obj = JSON.parse(String(txt).trim()); } catch (e) { obj = null; }
+  if (obj && obj.app === "essensplaner" && obj.data) obj = obj.data;
+  const known = Object.keys(DEFAULTS);
+  if (!obj || typeof obj !== "object" || !known.some(k => obj[k] && typeof obj[k] === "object")) {
+    alertBox("Das sind keine Essensplaner-Daten."); return;
+  }
+  openModal('<p>Die Daten auf diesem Gerät (Plan, Einstellungen, Vorrat) werden durch die importierten ersetzt. Fortfahren?</p><button id="im-yes">Ja, importieren</button> <button class="secondary" id="im-no">Abbrechen</button>');
+  $("#im-yes").addEventListener("click", () => {
+    localStorage.setItem(STORE_KEY, JSON.stringify(obj));
+    state = load(); save(); refreshAll(); renderSettings(); alertBox("Daten importiert.");
   });
+  $("#im-no").addEventListener("click", closeModal);
+}
+
+function downloadExport() {
+  const blob = new Blob([exportText()], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = exportName();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+function canShareFile() {
+  try {
+    const f = new File(["{}"], "x.json", { type: "application/json" });
+    return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
+  } catch (e) { return false; }
+}
+
+let installPrompt = null;
+
+function bindData() {
+  if (canShareFile()) $("#share-data").classList.remove("hidden");
+  $("#share-data").addEventListener("click", async () => {
+    const file = new File([exportText()], exportName(), { type: "application/json" });
+    try { await navigator.share({ files: [file], title: "Essensplaner-Daten" }); }
+    catch (e) { if (e && e.name !== "AbortError") downloadExport(); }
+  });
+  $("#export").addEventListener("click", downloadExport);
   $("#import").addEventListener("change", async e => {
-    const f = e.target.files[0]; if (!f) return;
-    try { const data = JSON.parse(await f.text()); localStorage.setItem(STORE_KEY, JSON.stringify(data)); state = load(); refreshAll(); renderSettings(); alertBox("Daten importiert."); }
-    catch (err) { alertBox("Die Datei konnte nicht gelesen werden."); }
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try { importText(await f.text()); } catch (err) { alertBox("Die Datei konnte nicht gelesen werden."); }
+  });
+  $("#copy-data").addEventListener("click", async () => {
+    const txt = exportText();
+    try { await navigator.clipboard.writeText(txt); alertBox("Daten kopiert. Auf dem anderen Gerät unter Einstellungen → „Text einfügen“ einfügen."); }
+    catch (e) {
+      openModal('<p>Diesen Text markieren und kopieren:</p><textarea id="cd-txt" style="width:100%;height:200px" readonly></textarea>');
+      const ta = $("#cd-txt"); ta.value = txt; ta.focus(); ta.select();
+    }
+  });
+  $("#paste-data").addEventListener("click", () => {
+    openModal('<p>Exportierten Text hier einfügen:</p><textarea id="pd-txt" style="width:100%;height:200px"></textarea><p><button id="pd-ok">Importieren</button></p>');
+    $("#pd-ok").addEventListener("click", () => { const t = $("#pd-txt").value; if (t.trim()) importText(t); });
+  });
+
+  // Installations-Knopf (Chrome/Android bietet das an, Firefox auf dem Laptop nicht)
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); installPrompt = e; $("#install-box").classList.remove("hidden");
+  });
+  window.addEventListener("appinstalled", () => { installPrompt = null; $("#install-box").classList.add("hidden"); });
+  $("#install").addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    try { await installPrompt.userChoice; } catch (e) {}
+    installPrompt = null; $("#install-box").classList.add("hidden");
   });
 }
 
