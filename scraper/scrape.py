@@ -32,6 +32,7 @@ MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "4000"))
 DELAY = float(os.environ.get("DELAY", "1.5"))
 MIN_PROTEIN = float(os.environ.get("MIN_PROTEIN", "15"))   # g pro Rezeptportion
 MIN_DENSITY = float(os.environ.get("MIN_DENSITY", "4"))    # g Eiweiß pro 100 kcal
+VERBOSE = os.environ.get("VERBOSE") == "1"
 ONLY = [s.strip().lower() for s in os.environ.get("ONLY_SOURCES", "").split(",") if s.strip()]
 
 HEADERS = {
@@ -45,6 +46,14 @@ EXCLUDE = re.compile(
     r"brownie|brownies|smoothie|shake|drink|drinks|cocktail|getränk|eiscreme|ice cream|pudding|"
     r"marmelade|konfitüre|jam|brot backen|bread|brötchen|waffel|waffles|pancake|pancakes|granola|"
     r"müsli|porridge|overnight oats|dip|dressing|sauce selber|frosting|fudge|candy|bonbon)\b",
+    re.I,
+)
+
+PROTEIN_HINT = re.compile(
+    r"(chicken|hähnchen|haehnchen|huhn|hühnchen|huehnchen|pute|puten|turkey|beef|rind|steak|hack|"
+    r"mince|ground|pork|schwein|lamm|lamb|lachs|salmon|thunfisch|tuna|fisch|fish|garnelen|shrimp|prawn|"
+    r"cod|kabeljau|tofu|tempeh|linsen|lentil|kichererbsen|chickpea|bohnen|bean|quark|skyr|egg|eier|"
+    r"protein|eiweiß|eiweiss|meal prep|chili|curry|bowl)",
     re.I,
 )
 
@@ -147,15 +156,22 @@ def discover(source):
         seeds += links_from_page(s, pattern)
     extra = []
     if source.get("sitemaps"):
-        base = "https://" + urlparse(source["seeds"][0]).netloc
+        base = source.get("base") or "https://" + urlparse(source["seeds"][0]).netloc
         extra = sitemap_urls(base, pattern)
         random.shuffle(extra)
+    # Sitemap-Links: Süßes/Drinks schon am Link aussortieren, eiweißreiche Zutaten zuerst
+    extra = [u for u in extra if not EXCLUDE.search(slug_words(u))]
+    extra.sort(key=lambda u: 0 if PROTEIN_HINT.search(slug_words(u)) else 1)
     out, have = [], set()
     for u in seeds + extra:
         if u not in have:
             have.add(u)
             out.append(u)
     return out
+
+
+def slug_words(url):
+    return re.sub(r"[-_/]+", " ", urlparse(url).path)
 
 
 # ---------------------------------------------------------------- Rezept lesen
@@ -201,6 +217,8 @@ def build_record(url, source, html):
     kcal = num(nut.get("calories"))
     p = num(nut.get("proteinContent"))
     if not kcal or not p:
+        if VERBOSE:
+            print(f"      Nährwerte gelesen: {nut}")
         return None, "keine Nährwerte"
     yields_txt = safe(s.yields, "")
     servings = num(yields_txt) or 4
@@ -381,6 +399,8 @@ def main():
             except Exception as e:
                 rec, status = None, "Fehler: " + type(e).__name__
             stats[status] = stats.get(status, 0) + 1
+            if VERBOSE:
+                print(f"      {status:18s} {url}")
             seen[url] = status if status != "ok" else "ok"
             if rec:
                 recipes[url] = rec

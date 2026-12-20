@@ -46,5 +46,90 @@
       "https://www.lecker.de/eiweissreiche-rezepte"
     ],
     "sitemaps": true
+  },
+  {
+    "name": "Lidl Kochen",
+    "lang": "de",
+    "pattern": "^https://rezepte\\.lidl\\.de/rezepte/[a-z0-9-]+$",
+    "seeds": [],
+    "sitemaps": true,
+    "base": "https://rezepte.lidl.de"
+  },
+  {
+    "name": "Marley Spoon",
+    "lang": "de",
+    "pattern": "^https://marleyspoon\\.de/menu/\\d+-(?!void)[a-z0-9-]+$",
+    "seeds": [
+      "https://marleyspoon.de/menu"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Foodboom",
+    "lang": "de",
+    "pattern": "^https://www\\.foodboom\\.de/rezept/[a-z0-9-]+$",
+    "seeds": [],
+    "sitemaps": true,
+    "base": "https://www.foodboom.de"
+  },
+  {
+    "name": "Jamie Oliver",
+    "lang": "en",
+    "pattern": "^https://www\\.jamieoliver\\.com/recipes/(?!course/|dishtype/|special-diets/|books/|family-favourites/|occasion/|collections?/|cuisine/|budget|healthy|vegetarian-recipes/)[a-z0-9-]+/[a-z0-9-]+/?$",
+    "seeds": [],
+    "sitemaps": true,
+    "base": "https://www.jamieoliver.com"
+  },
+  {
+    "name": "HelloFresh US",
+    "lang": "en",
+    "pattern": "^https://www\\.hellofresh\\.com/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
+    "seeds": [
+      "https://www.hellofresh.com/recipes/high-protein-recipes"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "BBC Good Food",
+    "lang": "en",
+    "pattern": "^https://www\\.bbcgoodfood\\.com/(us/)?recipes/(?!collection/)[a-z0-9-]+$",
+    "seeds": [
+      "https://www.bbcgoodfood.com/recipes/collection/high-protein-recipes",
+      "https://www.bbcgoodfood.com/recipes/collection/high-protein-dinner-recipes"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Olive Magazine",
+    "lang": "en",
+    "pattern": "^https://www\\.olivemagazine\\.com/recipes/(?!collection/|baking-and-desserts/|cocktails-and-drinks/)[a-z0-9-]+/[a-z0-9-]+/?$",
+    "seeds": [
+      "https://www.olivemagazine.com/recipes/collection/high-protein-recipes/"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Cafe Delites",
+    "lang": "en",
+    "pattern": "^https://cafedelites\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-recipe|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "sitemaps": true,
+    "base": "https://cafedelites.com"
+  },
+  {
+    "name": "Primavera Kitchen",
+    "lang": "en",
+    "pattern": "^https://www\\.primaverakitchen\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-recipe|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "sitemaps": true,
+    "base": "https://www.primaverakitchen.com"
+  },
+  {
+    "name": "RecipeTin Eats",
+    "lang": "en",
+    "pattern": "^https://www\\.recipetineats\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-recipe|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "sitemaps": true,
+    "base": "https://www.recipetineats.com"
   }
 ]
