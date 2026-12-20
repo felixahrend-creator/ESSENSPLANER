@@ -48,6 +48,14 @@ EXCLUDE = re.compile(
     re.I,
 )
 
+PROTEIN_HINT = re.compile(
+    r"(chicken|hähnchen|haehnchen|huhn|hühnchen|huehnchen|pute|puten|turkey|beef|rind|steak|hack|"
+    r"mince|ground|pork|schwein|lamm|lamb|lachs|salmon|thunfisch|tuna|fisch|fish|garnelen|shrimp|prawn|"
+    r"cod|kabeljau|tofu|tempeh|linsen|lentil|kichererbsen|chickpea|bohnen|bean|quark|skyr|egg|eier|"
+    r"protein|eiweiß|eiweiss|meal prep|chili|curry|bowl)",
+    re.I,
+)
+
 session = requests.Session()
 session.headers.update(HEADERS)
 _last_request = {}
@@ -150,12 +158,19 @@ def discover(source):
         base = "https://" + urlparse(source["seeds"][0]).netloc
         extra = sitemap_urls(base, pattern)
         random.shuffle(extra)
+    # Sitemap-Links: Süßes/Drinks schon am Link aussortieren, eiweißreiche Zutaten zuerst
+    extra = [u for u in extra if not EXCLUDE.search(slug_words(u))]
+    extra.sort(key=lambda u: 0 if PROTEIN_HINT.search(slug_words(u)) else 1)
     out, have = [], set()
     for u in seeds + extra:
         if u not in have:
             have.add(u)
             out.append(u)
     return out
+
+
+def slug_words(url):
+    return re.sub(r"[-_/]+", " ", urlparse(url).path)
 
 
 # ---------------------------------------------------------------- Rezept lesen

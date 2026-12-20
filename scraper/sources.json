@@ -46,5 +46,116 @@
       "https://www.lecker.de/eiweissreiche-rezepte"
     ],
     "sitemaps": true
+  },
+  {
+    "name": "Lidl Kochen",
+    "lang": "de",
+    "pattern": "^https://rezepte\\.lidl\\.de/rezepte/[a-z0-9-]+$",
+    "seeds": [
+      "https://rezepte.lidl.de/alle-rezepte"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Marley Spoon",
+    "lang": "de",
+    "pattern": "^https://marleyspoon\\.de/menu/\\d+-(?!void)[a-z0-9-]+$",
+    "seeds": [
+      "https://marleyspoon.de/menu"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Foodboom",
+    "lang": "de",
+    "pattern": "^https://www\\.foodboom\\.de/rezept/[a-z0-9-]+$",
+    "seeds": [
+      "https://www.foodboom.de/rezepte"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Küchengötter",
+    "lang": "de",
+    "pattern": "^https://www\\.kuechengoetter\\.de/rezepte/[a-z0-9-]+-\\d+$",
+    "seeds": [
+      "https://www.kuechengoetter.de/rezepte"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Jamie Oliver",
+    "lang": "en",
+    "pattern": "^https://www\\.jamieoliver\\.com/recipes/[a-z0-9-]+/[a-z0-9-]+/?$",
+    "seeds": [
+      "https://www.jamieoliver.com/recipes/chicken/",
+      "https://www.jamieoliver.com/recipes/beef/",
+      "https://www.jamieoliver.com/recipes/fish/"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "HelloFresh US",
+    "lang": "en",
+    "pattern": "^https://www\\.hellofresh\\.com/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
+    "seeds": [
+      "https://www.hellofresh.com/recipes/high-protein-recipes"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "BBC Good Food",
+    "lang": "en",
+    "pattern": "^https://www\\.bbcgoodfood\\.com/(us/)?recipes/(?!collection/)[a-z0-9-]+$",
+    "seeds": [
+      "https://www.bbcgoodfood.com/recipes/collection/high-protein-recipes",
+      "https://www.bbcgoodfood.com/recipes/collection/high-protein-dinner-recipes"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Olive Magazine",
+    "lang": "en",
+    "pattern": "^https://www\\.olivemagazine\\.com/recipes/(?!collection/|baking-and-desserts/|cocktails-and-drinks/)[a-z0-9-]+/[a-z0-9-]+/?$",
+    "seeds": [
+      "https://www.olivemagazine.com/recipes/collection/high-protein-recipes/"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Cafe Delites",
+    "lang": "en",
+    "pattern": "^https://cafedelites\\.com/[a-z0-9-]+/$",
+    "seeds": [
+      "https://cafedelites.com/"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Primavera Kitchen",
+    "lang": "en",
+    "pattern": "^https://www\\.primaverakitchen\\.com/[a-z0-9-]+/$",
+    "seeds": [
+      "https://www.primaverakitchen.com/"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "RecipeTin Eats",
+    "lang": "en",
+    "pattern": "^https://www\\.recipetineats\\.com/[a-z0-9-]+/$",
+    "seeds": [
+      "https://www.recipetineats.com/category/main-dishes/"
+    ],
+    "sitemaps": true
+  },
+  {
+    "name": "Cooking Classy",
+    "lang": "en",
+    "pattern": "^https://www\\.cookingclassy\\.com/[a-z0-9-]+/$",
+    "seeds": [
+      "https://www.cookingclassy.com/"
+    ],
+    "sitemaps": true
   }
 ]
