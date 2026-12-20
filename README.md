@@ -9,3 +9,7 @@ Eiweißreiche Rezeptvorschläge, Wochenplan (Mittag + Abend, Meal-Prep) und Eink
 ## Als App aufs Handy
 
 Die Seite ist eine installierbare Web-App (PWA): In Chrome auf Android die Seite öffnen und „App installieren“ bzw. ⋮ → „Zum Startbildschirm hinzufügen“ wählen. Sie startet dann ohne Browserleiste und funktioniert auch offline (`sw.js`). Persönliche Daten liegen pro Gerät; übertragen lassen sie sich unter Einstellungen → Daten (senden, als Datei, oder als Text kopieren/einfügen).
+
+## Automatische Sicherung (GitHub-Gist)
+
+Unter Einstellungen → „Automatische Sicherung“ lässt sich ein GitHub-Token (nur Recht `gist`) eintragen. Die App legt dann einen privaten Gist `essensplaner-daten.json` an, lädt Änderungen nach ein paar Sekunden hoch und holt beim Öffnen den neuesten Stand (`sync.js`). Haben zwei Geräte gleichzeitig Änderungen, gewinnt die zuletzt geänderte. Das Token liegt nur im Browser des Geräts und ist nicht Teil des Exports.

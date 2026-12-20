@@ -3,12 +3,13 @@
    bei fehlendem/langsamem Netz die zuletzt gespeicherte Version nehmen. */
 "use strict";
 
-const CACHE = "essensplaner-v2";
+const CACHE = "essensplaner-v3";
 const CORE = [
   "./",
   "index.html",
   "style.css",
   "app.js",
+  "sync.js",
   "manifest.webmanifest",
   "data/recipes.json",
   "icons/icon-192.png",
