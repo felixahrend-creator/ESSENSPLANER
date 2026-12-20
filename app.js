@@ -32,7 +32,10 @@ function load() {
   }
   return out;
 }
-function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  if (typeof Sync !== "undefined") Sync.changed(); // automatische Sicherung (sync.js)
+}
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -701,4 +704,5 @@ function bindGlobal() {
   await loadData();
   ensureWeek();
   refreshAll();
+  if (typeof Sync !== "undefined") Sync.init();
 })();

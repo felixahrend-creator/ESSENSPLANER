@@ -103,9 +103,11 @@
       <h2>Rausgeworfene Rezepte</h2>
       <p class="hint">Diese Rezepte werden nicht mehr vorgeschlagen, auch nicht nach dem nächsten Rezept-Update. Mit × holst du eins zurück.</p>
       <div id="hidden-list"></div>
+      <h2>Automatische Sicherung (GitHub)</h2>
+      <div id="sync-box"></div>
       <h2>Daten</h2>
       <p class="meta" id="data-info"></p>
-      <p class="hint">Plan, Einstellungen und Vorrat sind nur auf diesem Gerät gespeichert. Um sie z.B. vom Laptop aufs Handy zu bringen: hier exportieren und auf dem anderen Gerät importieren. Der Import ersetzt die Daten dort.</p>
+      <p class="hint">Ohne automatische Sicherung sind Plan, Einstellungen und Vorrat nur auf diesem Gerät gespeichert. Um sie z.B. vom Laptop aufs Handy zu bringen: hier exportieren und auf dem anderen Gerät importieren. Der Import ersetzt die Daten dort.</p>
       <div class="data-actions">
         <button id="share-data" class="secondary hidden">Daten senden (z.B. per Mail an dich)</button>
         <button id="export" class="secondary">Als Datei speichern</button>
@@ -131,6 +133,7 @@
   </div>
 
   <script src="app.js"></script>
+  <script src="sync.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
