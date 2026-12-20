@@ -128,9 +128,8 @@
     "name": "RecipeTin Eats",
     "lang": "en",
     "pattern": "^https://www\\.recipetineats\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-recipe|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [
-      "https://www.recipetineats.com/category/main-dishes/"
-    ],
-    "sitemaps": true
+    "seeds": [],
+    "sitemaps": true,
+    "base": "https://www.recipetineats.com"
   }
 ]
