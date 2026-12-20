@@ -147,13 +147,47 @@ input[type=range], input[type=checkbox], input[type=radio] { accent-color: var(-
 .pick-list { border-radius: var(--radius); }
 .undo-bar { border-radius: var(--radius); }
 
+/* ---------- Bibliothek, Bewerten, Rezept-Formular, Preise ---------- */
+.kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); font-weight: 600; }
+.modal-box > .kicker { display: block; margin-top: 14px; }
+.modal-box > .kicker + h2 { margin-top: 4px; }
+.chip.mine { color: var(--accent); letter-spacing: .05em; }
+.card .noimg.own { display: flex; align-items: flex-end; padding: 14px; cursor: pointer; background: #efe7da; border-top: 3px solid var(--accent); }
+.card .noimg.own span { font-family: var(--serif); font-size: 22px; line-height: 1.15; color: #6b5d4f; font-style: italic; }
+.card .actions .save-btn { color: var(--ink); }
+.card .actions .save-btn.on { color: var(--accent); font-weight: 600; }
+.my-note { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin: 12px 0; }
+.my-note p { margin: 4px 0 0; font-family: var(--serif); font-style: italic; }
+.stars-txt { color: var(--accent); letter-spacing: .08em; margin-right: 10px; }
+.stars { display: flex; align-items: center; gap: 2px; margin: 10px 0 14px; }
+.stars .star { background: none; border: 0; color: #d6ccbd; font-size: 34px; line-height: 1; padding: 0 2px; letter-spacing: 0; text-transform: none; }
+.stars .star.on { color: var(--accent); }
+.stars .meta { margin-left: 10px; font-style: italic; font-family: var(--serif); font-size: 15px; }
+textarea { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid #d6ccbd; border-radius: var(--radius); background: #fff; resize: vertical; }
+label.block { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin: 12px 0 0; }
+label.block input[type=text], label.block input[type=url] { width: 100%; }
+label.row { display: flex; gap: 8px; align-items: baseline; margin: 8px 0; }
+.form-row { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 12px 0 0; }
+.form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.form-row input[type=number] { width: 110px; }
+.form fieldset { border: 0; border-top: 1px solid var(--line); margin: 18px 0 0; padding: 8px 0 0; }
+.form legend { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; padding-right: 8px; }
+.form legend select { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.form-error { color: var(--accent); font-weight: 600; }
+.shop-total { font-family: var(--serif); font-size: 18px; margin: 4px 0; }
+.shop-item .name { flex: 1; }
+.shop-item .price { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; text-decoration: none; padding: 0; }
+#plan-cost { font-style: italic; font-family: var(--serif); font-size: 14px; }
+#price-list .chip, #always-list .chip, #hidden-list .chip { display: inline-block; margin: 2px 12px 2px 0; }
+
 /* Handy: Tab-Leiste unten, mit dem Daumen erreichbar */
 @media (max-width: 700px) {
   .top { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 12px; justify-content: center; }
   h1 { font-size: 28px; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
         padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
-  nav button { font-size: 10px; padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); border-bottom: 0; }
+  nav button { font-size: 9.5px; letter-spacing: .04em; padding: 6px 1px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); border-bottom: 0; }
   nav button.active { color: var(--accent); }
   nav svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   main { padding: 14px 16px calc(84px + env(safe-area-inset-bottom, 0px)); }

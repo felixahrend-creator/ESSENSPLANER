@@ -11,13 +11,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261220b">
+  <link rel="stylesheet" href="style.css?v=20261220c">
 </head>
 <body>
   <header class="top">
     <h1>Essensplaner</h1>
     <nav>
       <button data-tab="vorschlaege" class="active"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11"/><path d="M8 8h6"/></svg>Vorschläge</button>
+      <button data-tab="bibliothek"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>Bibliothek</button>
       <button data-tab="plan"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="1"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Wochenplan</button>
       <button data-tab="einkauf"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Einkauf</button>
       <button data-tab="einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</button>
@@ -41,6 +42,8 @@
             <input type="range" min="0" max="5" step="0.5" data-filter="minRating"></label>
           <label>Gesundheit ≥ <b><span data-out="minHealth"></span> / 5</b>
             <input type="range" min="1" max="5" step="1" data-filter="minHealth"></label>
+          <label>Preis pro Mahlzeit ≤ <b><span data-out="maxPrice"></span></b>
+            <input type="range" min="0" max="15" step="0.5" data-filter="maxPrice"></label>
           <label>Sprache
             <select data-filter="lang"><option value="all">alle</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></label>
           <label>Quelle
@@ -48,6 +51,7 @@
           <label>Suche
             <input type="search" placeholder="z.B. Hähnchen, Curry …" data-filter="q"></label>
           <label class="row"><span><input type="checkbox" data-filter="warm"> nur warme Gerichte (ohne Salate, Sandwiches)</span></label>
+          <label class="row"><span><input type="checkbox" data-filter="onlyLib"> nur aus meiner Bibliothek</span></label>
           <label>Sortieren nach
             <select data-filter="sort">
               <option value="p">Eiweiß pro Mahlzeit</option>
@@ -56,6 +60,8 @@
               <option value="rating">Bewertung</option>
               <option value="health">Gesundheit</option>
               <option value="cx">Komplexität</option>
+              <option value="price">Preis (günstigste zuerst)</option>
+              <option value="mine">Meine Bewertung</option>
               <option value="new">Neueste</option>
             </select></label>
         </div>
@@ -66,6 +72,19 @@
       <button id="more" class="secondary hidden">Mehr anzeigen</button>
     </section>
 
+    <section id="tab-bibliothek" class="tab">
+      <div class="plan-head">
+        <button id="new-recipe">Eigenes Rezept anlegen</button>
+        <label>Zeigen <select id="lib-view">
+          <option value="all">alles</option><option value="saved">gemerkte</option><option value="own">eigene</option><option value="rated">bewertete</option></select></label>
+        <label>Sortieren <select id="lib-sort">
+          <option value="rating">meine Bewertung</option><option value="cooked">zuletzt gekocht</option><option value="name">Name</option><option value="p">Eiweiß</option><option value="price">Preis</option></select></label>
+      </div>
+      <p class="meta" id="lib-info"></p>
+      <p class="hint">Hier landen deine eigenen Rezepte, gemerkte Rezepte und alles, was du nach dem Kochen bewertest. Gemerkte Rezepte bleiben auch dann, wenn sie online verschwinden. Unter „Vorschläge“ kannst du mit „nur aus meiner Bibliothek“ nur daraus planen.</p>
+      <div id="lib-cards" class="cards"></div>
+    </section>
+
     <section id="tab-plan" class="tab">
       <div class="plan-head">
         <label>Woche ab <input type="date" id="week-start"></label>
@@ -74,6 +93,7 @@
         <button id="clear-plan" class="secondary">Plan leeren</button>
       </div>
       <p class="hint">Abends wird für 2 Mahlzeiten gekocht, die Reste gibt es am nächsten Tag mittags. Die Filter aus „Vorschläge“ gelten auch hier, die Kochzeit kommt aus den Einstellungen pro Wochentag.</p>
+      <p class="meta" id="plan-cost"></p>
       <div id="plan-grid" class="plan-grid"></div>
       <div id="freezer"></div>
     </section>
@@ -100,6 +120,9 @@
       <h2>Vorrat</h2>
       <p class="hint">Diese Zutaten hast du immer zu Hause, sie landen nie auf der Einkaufsliste.</p>
       <div id="always-list"></div>
+      <h2>Eigene Preise</h2>
+      <p class="hint">Die Preise sind grob geschätzt (Discounter, Ende 2026). Wo du es genauer weißt, trag deinen Preis ein, z.B. in der Einkaufsliste per Tipp auf den Preis.</p>
+      <div id="price-list"></div>
       <h2>Rausgeworfene Rezepte</h2>
       <p class="hint">Diese Rezepte werden nicht mehr vorgeschlagen, auch nicht nach dem nächsten Rezept-Update. Mit × holst du eins zurück.</p>
       <div id="hidden-list"></div>
@@ -107,7 +130,7 @@
       <div id="sync-box"></div>
       <h2>Daten</h2>
       <p class="meta" id="data-info"></p>
-      <p class="hint">Ohne automatische Sicherung sind Plan, Einstellungen und Vorrat nur auf diesem Gerät gespeichert. Um sie z.B. vom Laptop aufs Handy zu bringen: hier exportieren und auf dem anderen Gerät importieren. Der Import ersetzt die Daten dort.</p>
+      <p class="hint">Ohne automatische Sicherung sind Plan, Einstellungen, Vorrat und deine Bibliothek nur auf diesem Gerät gespeichert. Um sie z.B. vom Laptop aufs Handy zu bringen: hier exportieren und auf dem anderen Gerät importieren. Der Import ersetzt die Daten dort.</p>
       <div class="data-actions">
         <button id="share-data" class="secondary hidden">Daten senden (z.B. per Mail an dich)</button>
         <button id="export" class="secondary">Als Datei speichern</button>
@@ -132,8 +155,10 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261220b"></script>
-  <script src="sync.js?v=20261220b"></script>
+  <script src="prices.js?v=20261220c"></script>
+  <script src="library.js?v=20261220c"></script>
+  <script src="app.js?v=20261220c"></script>
+  <script src="sync.js?v=20261220c"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
