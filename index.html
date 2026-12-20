@@ -100,6 +100,9 @@
       <h2>Vorrat</h2>
       <p class="hint">Diese Zutaten hast du immer zu Hause, sie landen nie auf der Einkaufsliste.</p>
       <div id="always-list"></div>
+      <h2>Rausgeworfene Rezepte</h2>
+      <p class="hint">Diese Rezepte werden nicht mehr vorgeschlagen, auch nicht nach dem nächsten Rezept-Update. Mit × holst du eins zurück.</p>
+      <div id="hidden-list"></div>
       <h2>Daten</h2>
       <p class="meta" id="data-info"></p>
       <p class="hint">Plan, Einstellungen und Vorrat sind nur auf diesem Gerät gespeichert. Um sie z.B. vom Laptop aufs Handy zu bringen: hier exportieren und auf dem anderen Gerät importieren. Der Import ersetzt die Daten dort.</p>
@@ -117,6 +120,8 @@
       </div>
     </section>
   </main>
+
+  <div id="undo-bar" class="undo-bar hidden" role="status"></div>
 
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-box">

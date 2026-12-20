@@ -13,6 +13,7 @@ const DEFAULTS = {
   plan: { cooks: {}, slots: {} },
   pantry: { always: [], have: [] },
   checked: {},
+  hidden: {}, // rausgeworfene Rezepte: id -> Titel (bleiben auch nach neuen Scrapes weg)
 };
 
 let state = load();
@@ -124,7 +125,7 @@ function sorted(list) {
 }
 
 function filtered(maxTimeOverride) {
-  return sorted(RECIPES.filter(r => passes(r, state.filters, maxTimeOverride)));
+  return sorted(RECIPES.filter(r => !state.hidden[r.id] && passes(r, state.filters, maxTimeOverride)));
 }
 
 function bindFilters() {
@@ -166,8 +167,9 @@ function chips(r) {
 
 function renderCards() {
   const list = filtered();
+  const nHidden = Object.keys(state.hidden).length;
   $("#result-info").textContent = RECIPES.length
-    ? `${list.length} von ${RECIPES.length} Rezepten passen. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
+    ? `${list.length} von ${RECIPES.length} Rezepten passen${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
     : "Noch keine Rezepte geladen.";
   $("#cards").innerHTML = list.slice(0, shown).map(r => {
     const img = safeUrl(r.img);
@@ -180,10 +182,28 @@ function renderCards() {
         <div class="actions">
           <button class="small" data-plan="${esc(r.id)}">Einplanen</button>
           <button class="small secondary" data-open="${esc(r.id)}">Details</button>
+          <button class="small link hide-btn" data-hide="${esc(r.id)}" title="Rezept nicht mehr vorschlagen">Rauswerfen</button>
         </div>
       </div></article>`;
   }).join("");
   $("#more").classList.toggle("hidden", list.length <= shown);
+}
+
+function hideRecipe(id) {
+  const r = BY_ID[id]; if (!r) return;
+  state.hidden[id] = r.title; save();
+  closeModal(); renderCards();
+  showUndo(`„${r.title}“ rausgeworfen.`, () => { delete state.hidden[id]; save(); renderCards(); });
+}
+
+let undoTimer = null;
+function showUndo(msg, undo) {
+  const bar = $("#undo-bar");
+  bar.innerHTML = `<span>${esc(msg)}</span> <button class="small secondary" id="undo-btn">Rückgängig</button>`;
+  bar.classList.remove("hidden");
+  $("#undo-btn").addEventListener("click", () => { undo(); bar.classList.add("hidden"); });
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => bar.classList.add("hidden"), 6000);
 }
 
 // ------------------------------------------------------------------ Modal
@@ -225,6 +245,7 @@ function recipeDetail(id, meals) {
     <ul class="ing">${r.ing.map(i => `<li>${i.q != null ? `<b>${esc(fmtAmount(i.q * sc, i.u))}</b> ${esc(i.n)}` : esc(i.t)}</li>`).join("")}</ul>
     ${r.steps && r.steps.length ? `<h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     <button data-plan="${esc(r.id)}">Einplanen</button>
+    <button class="secondary" data-hide="${esc(r.id)}">Rauswerfen</button>
   `);
   $("#detail-meals").addEventListener("change", e => recipeDetail(id, Number(e.target.value)));
 }
@@ -527,6 +548,10 @@ function renderSettings() {
   $("#always-list").innerHTML = state.pantry.always.length
     ? state.pantry.always.map(k => `<span class="chip">${esc(k)} <button class="link small" data-unalways="${esc(k)}">×</button></span>`).join(" ")
     : '<p class="hint">Noch nichts markiert. Das geht bei der Vorrats-Abfrage mit ★.</p>';
+  const hid = Object.keys(state.hidden);
+  $("#hidden-list").innerHTML = hid.length
+    ? hid.map(id => `<span class="chip">${esc(state.hidden[id])} <button class="link small" data-unhide="${esc(id)}" title="Wieder vorschlagen">×</button></span>`).join(" ")
+    : '<p class="hint">Keine. Bei einem Rezept auf „Rauswerfen“ tippen, dann wird es nicht mehr vorgeschlagen.</p>';
 }
 
 function bindSettings() {
@@ -538,6 +563,10 @@ function bindSettings() {
   $("#always-list").addEventListener("click", e => {
     const b = e.target.closest("[data-unalways]");
     if (b) { state.pantry.always = state.pantry.always.filter(k => k !== b.dataset.unalways); save(); renderSettings(); }
+  });
+  $("#hidden-list").addEventListener("click", e => {
+    const b = e.target.closest("[data-unhide]");
+    if (b) { delete state.hidden[b.dataset.unhide]; save(); renderSettings(); renderCards(); }
   });
   bindData();
 }
@@ -638,6 +667,8 @@ function bindGlobal() {
   $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
   document.addEventListener("click", e => {
+    const h = e.target.closest("[data-hide]");
+    if (h) { hideRecipe(h.dataset.hide); return; }
     const o = e.target.closest("[data-open]"); const p = e.target.closest("[data-plan]");
     if (o) recipeDetail(o.dataset.open);
     if (p) planDialog(p.dataset.plan);
