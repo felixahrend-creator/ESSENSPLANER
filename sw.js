@@ -46,7 +46,8 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const key = cacheKey(req);
-    const network = fetch(req).then(res => {
+    // no-cache: immer beim Server (Revalidierung) nachfragen, nicht den HTTP-Cache des Browsers nehmen
+    const network = fetch(req.url, { cache: "no-cache" }).then(res => {
       if (res && res.ok && res.type === "basic") cache.put(key, res.clone());
       return res;
     });
