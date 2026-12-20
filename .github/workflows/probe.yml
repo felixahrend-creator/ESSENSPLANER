@@ -17,4 +17,4 @@ jobs:
           DELAY: "1.0"
           MAX_PER_SOURCE: "10"
           VERBOSE: "1"
-          ONLY_SOURCES: "Lidl Kochen,Jamie Oliver,RecipeTin Eats,Cafe Delites,Cooking Classy,Foodboom"
+          ONLY_SOURCES: "Lidl Kochen,Jamie Oliver,RecipeTin Eats,Cafe Delites,Primavera Kitchen,Foodboom"

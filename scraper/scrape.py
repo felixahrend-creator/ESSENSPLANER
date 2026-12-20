@@ -156,7 +156,7 @@ def discover(source):
         seeds += links_from_page(s, pattern)
     extra = []
     if source.get("sitemaps"):
-        base = "https://" + urlparse(source["seeds"][0]).netloc
+        base = source.get("base") or "https://" + urlparse(source["seeds"][0]).netloc
         extra = sitemap_urls(base, pattern)
         random.shuffle(extra)
     # Sitemap-Links: Süßes/Drinks schon am Link aussortieren, eiweißreiche Zutaten zuerst
