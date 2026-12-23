@@ -5,6 +5,7 @@ Eiweißreiche Rezeptvorschläge, Wochenplan (Mittag + Abend, Meal-Prep) und Eink
 - **App:** `index.html`, `app.js`, `style.css`. Läuft komplett im Browser über GitHub Pages. Plan, Einstellungen, Vorrat und Bibliothek liegen nur im Browser (localStorage).
 - **Bibliothek** (`library.js`): Rezepte merken, eigene Rezepte mit Nährwerten anlegen, Rezepte nach dem Kochen bewerten (Sterne, Notiz, Koch-Datum) und anpassen. Gemerkte Rezepte werden als Kopie gespeichert und bleiben, auch wenn sie aus `recipes.json` verschwinden.
 - **Preise** (`prices.js`): grobe Schätzung pro Mahlzeit nach verbrauchter Menge über eine Tabelle typischer Supermarktpreise; eigene Preise lassen sich in der Einkaufsliste eintragen. Vorrat zählt in der Einkaufsliste nicht mit.
+- **Lückenfüller:** Im Wochenplan markierte Mahlzeiten bekommen beim automatischen Füllen nur sehr schnelle Gerichte (Höchstzeit einstellbar, Standard 15 Min). Die übrigen Filter gelten weiter.
 - **Rezepte:** `scraper/scrape.py` sammelt jeden Sonntag per GitHub Actions (`.github/workflows/scrape.yml`) neue Rezepte von den Seiten in `scraper/sources.json` und schreibt sie nach `data/recipes.json`. Nur Rezepte mit Nährwerten werden übernommen.
 - Manuell starten: Actions → „Rezepte einsammeln“ → Run workflow.
 

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261223a">
+  <link rel="stylesheet" href="style.css?v=20261223b">
 </head>
 <body>
   <header class="top">
@@ -95,6 +95,16 @@
         <button id="clear-plan" class="secondary">Plan leeren</button>
       </div>
       <p class="hint">Abends wird für 2 Mahlzeiten gekocht, die Reste gibt es am nächsten Tag mittags. Die Filter aus „Vorschläge“ gelten auch hier, die Kochzeit kommt aus den Einstellungen pro Wochentag.</p>
+      <details class="filters" id="quick-box">
+        <summary>Lückenfüller: <span id="quick-sum"></span></summary>
+        <p class="hint">Für Mahlzeiten, bei denen es sehr schnell gehen muss. Hier ankreuzen, dann setzt „Woche automatisch füllen“ dort nur sehr schnelle Gerichte ein. Die Auswahl bleibt, auch wenn du den Plan leerst.</p>
+        <div id="quick-slots"></div>
+        <div class="form-row">
+          <label>Höchstens <select id="quick-max"><option value="10">10 Min</option><option value="15">15 Min</option><option value="20">20 Min</option><option value="25">25 Min</option></select></label>
+        </div>
+        <label class="row"><span><input type="checkbox" id="quick-cold"> auch kalte Gerichte (Salate, Sandwiches)</span></label>
+        <p class="meta" id="quick-info"></p>
+      </details>
       <p class="meta" id="plan-cost"></p>
       <div id="plan-grid" class="plan-grid"></div>
       <div id="freezer"></div>
@@ -157,10 +167,10 @@
     </div>
   </div>
 
-  <script src="prices.js?v=20261223a"></script>
-  <script src="library.js?v=20261223a"></script>
-  <script src="app.js?v=20261223a"></script>
-  <script src="sync.js?v=20261223a"></script>
+  <script src="prices.js?v=20261223b"></script>
+  <script src="library.js?v=20261223b"></script>
+  <script src="app.js?v=20261223b"></script>
+  <script src="sync.js?v=20261223b"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
