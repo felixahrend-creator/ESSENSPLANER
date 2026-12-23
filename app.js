@@ -52,6 +52,7 @@ function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
 function $(sel) { return document.querySelector(sel); }
 function $all(sel) { return Array.from(document.querySelectorAll(sel)); }
 function fmt(n, d = 0) { return n == null ? "–" : Number(n).toLocaleString("de-DE", { maximumFractionDigits: d, minimumFractionDigits: 0 }); }
+function isPhone() { return !!window.matchMedia && matchMedia("(max-width: 700px)").matches; }
 function uid() { return Math.random().toString(36).slice(2, 9); }
 
 function isoDate(d) { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); }
@@ -93,14 +94,13 @@ async function loadData() {
     const srcs = Array.from(new Set(RECIPES.map(r => r.src))).sort();
     const sel = $('[data-filter="src"]');
     sel.innerHTML = '<option value="all">egal</option>' + srcs.map(s => `<option>${esc(s)}</option>`).join("");
-    sel.value = state.filters.src;
+    showFilterValue(sel);
     const counts = {};
     RECIPES.forEach(r => { const c = cuisineOf(r); counts[c] = (counts[c] || 0) + 1; });
     const csel = $('[data-filter="cui"]');
     csel.innerHTML = '<option value="all">egal</option>' + CUISINES.map(c => c[0]).concat(["Sonstige"])
       .filter(c => counts[c]).map(c => `<option value="${esc(c)}">${esc(c)} (${counts[c]})</option>`).join("");
-    csel.value = state.filters.cui;
-    if (csel.value !== state.filters.cui) csel.value = "all";
+    showFilterValue(csel);
   } catch (e) {
     WEB = []; rebuildIndex();
     $("#data-info").textContent = "Rezeptdatenbank konnte nicht geladen werden.";
@@ -187,9 +187,13 @@ function filtered(maxTimeOverride, filters) {
   return sorted(RECIPES.filter(r => !state.hidden[r.id] && passes(r, filters || state.filters, maxTimeOverride)));
 }
 
+// Geänderte Filter liegen erst im Entwurf und gelten ab „Rezepte suchen“ (state.filters).
+let draft = null;          // null = nichts Offenes
+let filtersApplied = false; // Bestätigung über den Rezepten zeigen
+
 // Regler mit Obergrenze (data-any-at-max): ganz rechts heißt "egal", gespeichert als 0
 function showFilterValue(el) {
-  const v = state.filters[el.dataset.filter];
+  const v = (draft || state.filters)[el.dataset.filter];
   if (el.type === "checkbox") el.checked = !!v;
   else el.value = "anyAtMax" in el.dataset && !v ? el.max : v;
 }
@@ -198,20 +202,50 @@ function readFilterValue(el) {
   if ("anyAtMax" in el.dataset && el.value === el.max) return 0;
   return el.type === "range" || el.dataset.filter === "maxCx" ? Number(el.value) : el.value;
 }
+function showFilters() { $all("[data-filter]").forEach(showFilterValue); renderOutputs(); }
+
+function setDraft(f) {
+  const same = Object.keys(DEFAULTS.filters).every(k => f[k] === state.filters[k]);
+  draft = same ? null : f;
+  if (draft) { filtersApplied = false; renderFilterDone(); }
+}
+
+function applyFilters() {
+  const btn = $("#apply-filters");
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = "Suche läuft …";
+  // kurz warten, damit der Knopf sichtbar umspringt, bevor die Liste neu gerechnet wird
+  setTimeout(() => {
+    try {
+      if (draft) { state.filters = draft; draft = null; save(); }
+      filtersApplied = true; shown = PAGE;
+      renderOutputs(); renderCards();
+    } finally { btn.disabled = false; btn.textContent = "Rezepte suchen"; }
+    if (isPhone()) $("#tab-vorschlaege .filters").open = false;
+    const done = $("#filter-done");
+    done.classList.remove("flash"); void done.offsetWidth; done.classList.add("flash"); // Animation neu starten
+    done.scrollIntoView({ block: "start" });
+  }, 60);
+}
+
+function renderFilterDone(count) {
+  const el = $("#filter-done");
+  el.classList.toggle("hidden", !filtersApplied);
+  if (!filtersApplied || count == null) return;
+  const sort = $(`[data-filter="sort"] option[value="${state.filters.sort}"]`);
+  el.innerHTML = count
+    ? `<b>${fmt(count)} ${count === 1 ? "Rezept" : "Rezepte"} gefunden</b> Filter angewendet, sortiert nach: ${esc(sort ? sort.textContent : "")}`
+    : "<b>Kein Rezept gefunden</b> Die Filter sind angewendet. Stell einen davon lockerer oder auf „egal“.";
+}
 
 function bindFilters() {
-  $all("[data-filter]").forEach(el => {
-    showFilterValue(el);
-    el.addEventListener("input", () => {
-      state.filters[el.dataset.filter] = readFilterValue(el);
-      save(); shown = PAGE; renderOutputs(); renderCards();
-    });
-  });
-  $("#reset-filters").addEventListener("click", () => {
-    state.filters = JSON.parse(JSON.stringify(DEFAULTS.filters));
-    save(); $all("[data-filter]").forEach(showFilterValue);
-    shown = PAGE; renderOutputs(); renderCards();
-  });
+  showFilters();
+  $all("[data-filter]").forEach(el => el.addEventListener("input", () => {
+    setDraft(Object.assign({}, draft || state.filters, { [el.dataset.filter]: readFilterValue(el) }));
+    renderOutputs();
+  }));
+  $("#filter-form").addEventListener("submit", e => { e.preventDefault(); applyFilters(); });
+  $("#reset-filters").addEventListener("click", () => { setDraft(Object.assign({}, DEFAULTS.filters)); showFilters(); });
 }
 
 // ------------------------------------------------------------------ Allergene (Erkennung in allergens.js)
@@ -266,7 +300,7 @@ function allergenDetail(r) {
 }
 
 function renderOutputs() {
-  const f = state.filters;
+  const f = draft || state.filters;
   const out = {
     minP: f.minP ? `mind. ${fmt(f.minP)} g` : "egal",
     minDens: f.minDens ? `mind. ${fmt(f.minDens, 1)} g` : "egal",
@@ -276,8 +310,11 @@ function renderOutputs() {
     maxPrice: f.maxPrice ? `höchstens ${fmtEur(f.maxPrice)}` : "egal",
   };
   $all("[data-out]").forEach(el => { el.textContent = out[el.dataset.out]; });
-  const n = Object.keys(DEFAULTS.filters).filter(k => k !== "sort" && f[k] !== DEFAULTS.filters[k]).length;
-  const fc = $("#filter-count"); if (fc) fc.textContent = n ? `${n} geändert` : "";
+  // Zähler zeigt, was gilt; offene Änderungen stehen neben dem Such-Knopf
+  const n = Object.keys(DEFAULTS.filters).filter(k => k !== "sort" && state.filters[k] !== DEFAULTS.filters[k]).length;
+  $("#filter-count").textContent = draft ? "noch nicht angewendet" : n ? `${n} aktiv` : "";
+  $("#filter-pending").textContent = draft ? "Geändert, gilt erst nach dem Suchen" : "";
+  $("#filter-bar").classList.toggle("pending", !!draft);
 }
 
 // ------------------------------------------------------------------ Vorschläge
@@ -350,6 +387,7 @@ function renderCards() {
   const terms = leftTerms();
   const list = withLeft(fits, terms);
   renderLeftInfo(list, terms);
+  renderFilterDone(list.length);
   const nHidden = Object.keys(state.hidden).length;
   $("#result-info").textContent = RECIPES.length
     ? `${list.length} von ${RECIPES.length} Rezepten passen${terms.length ? " zu deinen Resten und Filtern" : dietInfo()}${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
@@ -545,9 +583,10 @@ function mealsFor(d, t) { return t === "A" && !isQuick((d + 1) + "L") ? 2 : 1; }
 function slotMaxTime(key) {
   const d = parseInt(key);
   const day = key.endsWith("A") && d < 7 ? state.week.times[weekdayIdx(d)] || 0 : 0;
-  if (!isQuick(key)) return day;
-  return day ? Math.min(day, state.quick.max) : state.quick.max;
+  return shortest(day, state.filters.maxTime, isQuick(key) ? state.quick.max : 0);
 }
+// kürzeste gesetzte Zeit, 0 heißt "egal"
+function shortest(...mins) { const set = mins.filter(Boolean); return set.length ? Math.min(...set) : 0; }
 
 function quickFilters() { return state.quick.cold ? Object.assign({}, state.filters, { warm: false }) : state.filters; }
 function slotRecipes(key) { return filtered(slotMaxTime(key), isQuick(key) ? quickFilters() : state.filters); }
@@ -588,12 +627,40 @@ function renderQuick() {
   $("#quick-cold").checked = state.quick.cold;
   const marked = Object.keys(state.quick.slots).sort(slotOrder);
   $("#quick-sum").textContent = marked.length ? marked.map(k => DAYS[weekdayIdx(parseInt(k))] + (k.endsWith("L") ? " Mittag" : " Abend")).join(", ") : "keine vorgesehen";
-  const n = filtered(state.quick.max, quickFilters()).length;
+  const n = filtered(shortest(state.quick.max, state.filters.maxTime), quickFilters()).length;
   $("#quick-info").textContent = n === 1 ? "1 Rezept passt zu deinen Filtern und dieser Zeit." : `${n} Rezepte passen zu deinen Filtern und dieser Zeit.`;
+}
+
+// Welche Filter beim automatischen Füllen gelten (immer die angewendeten, nicht der Entwurf)
+function filterWords(f) {
+  const optText = k => { const o = $all(`[data-filter="${k}"] option`).find(x => x.value === String(f[k])); return o ? o.textContent : f[k]; };
+  return [
+    f.minP && `mind. ${fmt(f.minP)} g Eiweiß`,
+    f.minDens && `mind. ${fmt(f.minDens, 1)} g Eiweiß pro 100 kcal`,
+    f.maxTime && `höchstens ${f.maxTime} Min`,
+    f.maxCx < 3 && (f.maxCx < 2 ? "nur einfache" : "höchstens mittlere Komplexität"),
+    f.minRating && `Bewertung mind. ${fmt(f.minRating, 1)}`,
+    f.minHealth > 1 && `Gesundheit mind. ${f.minHealth}/5`,
+    f.maxPrice && `höchstens ${fmtEur(f.maxPrice)} pro Mahlzeit`,
+    f.lang !== "all" && optText("lang"),
+    f.src !== "all" && `Quelle: ${f.src}`,
+    f.cui !== "all" && `Küche: ${f.cui}`,
+    f.q && `Suche: „${f.q}“`,
+    f.warm && "nur warme Gerichte",
+    f.onlyLib && "nur aus meiner Bibliothek",
+    `bevorzugt nach: ${optText("sort")}`,
+  ].filter(Boolean);
+}
+function renderPlanFilters() {
+  $("#plan-filter-list").innerHTML = filterWords(state.filters).map(w => `<li>${esc(w)}</li>`).join("");
+  const n = filtered().length;
+  $("#plan-filter-info").textContent = `${fmt(n)} ${n === 1 ? "Rezept passt" : "Rezepte passen"}.`
+    + (draft ? " Du hast Filter geändert, aber noch nicht auf „Rezepte suchen“ getippt. Hier gelten noch die alten." : "");
 }
 
 function renderPlan() {
   ensureWeek();
+  renderPlanFilters();
   renderQuick();
   $("#week-start").value = state.week.start;
   $("#shop-day").innerHTML = [1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === state.week.shopDay ? "selected" : ""}>${dayLabel(d)}</option>`).join("");
@@ -1044,7 +1111,7 @@ function switchTab(name) {
 }
 
 function refreshAll() {
-  rebuildIndex(); renderOutputs(); renderDiet(); renderLeft(); fillLeftOptions(); renderCards(); renderPlan();
+  rebuildIndex(); showFilters(); renderDiet(); renderLeft(); fillLeftOptions(); renderCards(); renderPlan();
   const active = document.querySelector(".tab.active");
   if (active && active.id === "tab-bibliothek") renderLibrary();
 }
@@ -1090,6 +1157,10 @@ function bindGlobal() {
   $("#week-start").addEventListener("change", e => { if (e.target.value) { state.week.start = e.target.value; save(); renderPlan(); } });
   $("#shop-day").addEventListener("change", e => { state.week.shopDay = Number(e.target.value); save(); });
   $("#autoplan").addEventListener("click", autoPlan);
+  $("#plan-filter-edit").addEventListener("click", () => {
+    switchTab("vorschlaege");
+    const box = $("#tab-vorschlaege .filters"); box.open = true; box.scrollIntoView();
+  });
   $("#quick-slots").addEventListener("change", e => { const k = e.target.dataset.quick; if (k) toggleQuick(k, e.target.checked); });
   $("#quick-max").addEventListener("change", e => { state.quick.max = Number(e.target.value); save(); renderPlan(); });
   $("#quick-cold").addEventListener("change", e => { state.quick.cold = e.target.checked; save(); renderPlan(); });
@@ -1112,8 +1183,8 @@ function bindGlobal() {
 
 (async function init() {
   bindGlobal(); bindFilters(); bindDiet(); bindLeft(); bindSettings();
-  renderOutputs(); renderDiet();
-  if (window.matchMedia && matchMedia("(max-width: 700px)").matches) $("#tab-vorschlaege .filters").open = false;
+  renderDiet();
+  if (isPhone()) $("#tab-vorschlaege .filters").open = false;
   showTab(savedTab()); // sofort anzeigen, Inhalt folgt nach dem Laden der Rezepte
   await loadData();
   ensureWeek();

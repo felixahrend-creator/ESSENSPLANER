@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261223l">
+  <link rel="stylesheet" href="style.css?v=20261223m">
 </head>
 <body>
   <header class="top">
@@ -40,6 +40,7 @@
       </form>
       <details class="filters" open>
         <summary>Filter &amp; Sortierung <span id="filter-count" class="count"></span></summary>
+        <form id="filter-form" autocomplete="off">
         <div class="filter-grid">
           <label>Eiweiß pro Mahlzeit (deine Portion): <b data-out="minP"></b>
             <input type="range" min="0" max="120" step="5" data-filter="minP"></label>
@@ -62,7 +63,7 @@
           <label>Küche
             <select data-filter="cui"><option value="all">egal</option></select></label>
           <label>Suche
-            <input type="search" placeholder="z.B. Hähnchen, Curry …" data-filter="q"></label>
+            <input type="search" placeholder="z.B. Hähnchen, Curry …" enterkeyhint="search" data-filter="q"></label>
           <label class="row"><span><input type="checkbox" data-filter="warm"> nur warme Gerichte (ohne Salate, Sandwiches)</span></label>
           <label class="row"><span><input type="checkbox" data-filter="onlyLib"> nur aus meiner Bibliothek</span></label>
           <label>Sortieren nach
@@ -79,9 +80,15 @@
               <option value="new">Neueste</option>
             </select></label>
         </div>
-        <p class="meta hidden" id="diet-line"><span id="diet-summary"></span> <button class="link" id="diet-edit">ändern</button></p>
-        <button class="link" id="reset-filters">Filter zurücksetzen</button>
+        <p class="meta hidden" id="diet-line"><span id="diet-summary"></span> <button type="button" class="link" id="diet-edit">ändern</button></p>
+        <button type="button" class="link" id="reset-filters">Filter zurücksetzen</button>
+        <div class="filter-bar" id="filter-bar">
+          <span id="filter-pending" role="status"></span>
+          <button type="submit" id="apply-filters">Rezepte suchen</button>
+        </div>
+        </form>
       </details>
+      <p id="filter-done" class="filter-done hidden" role="status"></p>
       <div id="cards" class="cards"></div>
       <button id="more" class="secondary hidden">Mehr anzeigen</button>
     </section>
@@ -107,7 +114,13 @@
         <button id="autoplan">Woche automatisch füllen</button>
         <button id="clear-plan" class="secondary">Plan leeren</button>
       </div>
-      <p class="hint">Abends wird für 2 Mahlzeiten gekocht, die Reste gibt es am nächsten Tag mittags. Die Filter aus „Vorschläge“ gelten auch hier, die Kochzeit kommt aus den Einstellungen pro Wochentag.</p>
+      <div class="plan-filters" id="plan-filters">
+        <b>Automatisch füllen nutzt deine Filter</b>
+        <ul id="plan-filter-list"></ul>
+        <p id="plan-filter-info"></p>
+        <button type="button" class="small secondary" id="plan-filter-edit">Filter ändern</button>
+      </div>
+      <p class="hint">Abends wird für 2 Mahlzeiten gekocht, die Reste gibt es am nächsten Tag mittags. Bereits geplante Gerichte bleiben beim Füllen stehen. Die Kochzeit pro Wochentag kommt aus den Einstellungen, ist im Filter eine kürzere Zeit gewählt, gilt die kürzere.</p>
       <details class="filters" id="quick-box">
         <summary>Lückenfüller: <span id="quick-sum"></span></summary>
         <p class="hint">Für Mahlzeiten, bei denen es sehr schnell gehen muss. Hier ankreuzen, dann setzt „Woche automatisch füllen“ dort nur sehr schnelle Gerichte ein. Die Auswahl bleibt, auch wenn du den Plan leerst.</p>
@@ -204,16 +217,16 @@
     </div>
   </div>
 
-  <script src="aisles.js?v=20261223l"></script>
-  <script src="prices.js?v=20261223l"></script>
-  <script src="allergens.js?v=20261223l"></script>
-  <script src="library.js?v=20261223l"></script>
-  <script src="zutaten.js?v=20261223l"></script>
-  <script src="reste.js?v=20261223l"></script>
-  <script src="vorrat.js?v=20261223l"></script>
-  <script src="angebote.js?v=20261223l"></script>
-  <script src="app.js?v=20261223l"></script>
-  <script src="sync.js?v=20261223l"></script>
+  <script src="aisles.js?v=20261223m"></script>
+  <script src="prices.js?v=20261223m"></script>
+  <script src="allergens.js?v=20261223m"></script>
+  <script src="library.js?v=20261223m"></script>
+  <script src="zutaten.js?v=20261223m"></script>
+  <script src="reste.js?v=20261223m"></script>
+  <script src="vorrat.js?v=20261223m"></script>
+  <script src="angebote.js?v=20261223m"></script>
+  <script src="app.js?v=20261223m"></script>
+  <script src="sync.js?v=20261223m"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

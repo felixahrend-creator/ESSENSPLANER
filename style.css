@@ -340,7 +340,7 @@ input, select, textarea { border-radius: 8px; border: 1.5px solid #d8c9ae; backg
 input[type=range], input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 
 /* Filter als Etikett */
-.filters { border: 0; padding: 0; margin: 0 0 16px; }
+.filters { border: 0; padding: 0; margin: 0 0 16px; scroll-margin-top: 72px; }
 .filters > summary { display: inline-flex; align-items: center; gap: 6px; list-style: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 600; background: transparent; }
 .filters > summary::-webkit-details-marker { display: none; }
 .filters > summary::before { content: "⚙"; font-size: 13px; }
@@ -492,3 +492,26 @@ button.left-chip { background: var(--card); color: var(--ink); border: 1.5px sol
 .offer-markets { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 6px 0; }
 .offer-markets .row { margin: 0; }
 #offer-zip { width: 7em; }
+
+/* Such-Knopf der Filter: bleibt beim Scrollen durch die Filter sichtbar */
+.filter-bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin: 8px -14px -12px; padding: 10px 14px; background: var(--card); border-top: 1.5px dashed var(--line); border-radius: 0 0 10px 10px; }
+.filter-bar span { color: var(--accent); font-size: 13px; font-weight: 600; }
+.filter-bar button { flex-shrink: 0; }
+.filter-bar.pending button { background: var(--accent); border-color: var(--accent); }
+.filter-bar button:disabled { opacity: .7; cursor: default; }
+.filter-done { margin: 0 0 16px; padding: 10px 14px; border-left: 4px solid var(--green); background: var(--card); font-size: 14px; scroll-margin-top: 84px; }
+.filter-done b { display: block; font-family: var(--serif); font-size: 20px; line-height: 1.2; }
+.filter-done.flash { animation: filter-flash 1.6s ease-out; }
+@keyframes filter-flash { from, 35% { background: var(--butter); } to { background: var(--card); } }
+@media (max-width: 700px) {
+  .filter-bar { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); justify-content: space-between; }
+  .filter-bar span:empty { display: none; }
+  .filter-bar span:empty + button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .filter-done.flash { animation: none; } }
+
+/* Wochenplan: welche Filter beim Füllen gelten */
+.plan-filters { margin: 12px 0; padding: 12px 14px; border: 1.5px dashed rgba(243,234,217,.45); border-radius: 8px; font-size: 14px; }
+.plan-filters b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+.plan-filters ul { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font-family: var(--mono); font-size: 13px; color: var(--butter); }
+.plan-filters p { margin: 0 0 10px; }
