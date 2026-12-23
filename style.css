@@ -296,3 +296,168 @@ ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 
 .modal-box .ing-head small { display: block; margin-top: 2px; }
 .modal { padding-bottom: 0; } /* sonst schwebt die feste Knopfleiste über dem unteren Rand */
 .modal-box { margin-bottom: 0; }
+
+/* =====================================================================
+   Design „Küchenzettel“ (Dez. 2026): jede Seite ein echtes Ding –
+   Rezeptkarten, Rezeptkiste, Kühlschrank-Tafel, Kassenbon.
+   ===================================================================== */
+@font-face { font-family: "Fraunces"; src: url(fonts/fraunces.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url(fonts/plexmono-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url(fonts/plexmono-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+:root {
+  --bg: #f3ead9; --card: #fffdf8; --ink: #2a2420; --muted: #7a6a5a; --line: #e3d5bd;
+  --accent: #d9482b; --accent-soft: #f8e0d6; --green: #3d5a45; --butter: #ffcf5a; --note-y: #ffe9a6; --note-g: #d8ecd0; --note-b: #dfe9f2;
+  --radius: 6px;
+  --serif: "Fraunces", Georgia, "Noto Serif", serif;
+  --sans: "Archivo", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: "Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+body { font-family: var(--sans); background: var(--bg); color: var(--ink); }
+h1, h2, h3, .card h3, .shop-group h3, .modal-box h2, .modal-box h3, .plan-grid .day { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; }
+h2 { border-bottom: 0; }
+.hint, .meta { color: var(--muted); }
+
+/* Kopf + Navigation */
+.top { background: var(--ink); color: #efe6d6; border-bottom: 0; }
+.top h1 { color: #efe6d6; font-weight: 600; }
+nav button { color: #cbbfae; font-family: var(--sans); }
+nav button.active { color: var(--butter); border-bottom-color: var(--butter); background: none; }
+
+/* Seitenkopf je Bereich */
+.page-head { margin: 4px 0 14px; }
+.page-title { font-size: 34px; line-height: 1.05; margin: 0; padding: 0; border: 0; font-weight: 600; }
+.page-head .meta { margin: 6px 0 0; font-family: var(--sans); font-style: normal; font-size: 14px; }
+#result-info, #plan-cost { font-family: var(--sans); font-style: normal; font-size: 14px; }
+
+/* Knöpfe: rund wie Etiketten */
+button, button.secondary, .secondary { border-radius: 999px; text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; padding: 10px 18px; }
+button { background: var(--ink); border-color: var(--ink); color: #fffdf8; }
+button.secondary, .secondary { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+button.small { font-size: 13px; padding: 7px 14px; }
+button.link { border-radius: 0; color: var(--muted); }
+input, select, textarea { border-radius: 8px; border: 1.5px solid #d8c9ae; background: #fffdf8; }
+input[type=range], input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+
+/* Filter als Etikett */
+.filters { border: 0; padding: 0; margin: 0 0 16px; }
+.filters > summary { display: inline-flex; align-items: center; gap: 6px; list-style: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 14px; font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 600; background: transparent; }
+.filters > summary::-webkit-details-marker { display: none; }
+.filters > summary::before { content: "⚙"; font-size: 13px; }
+.filters[open] > summary { background: var(--ink); color: var(--bg); }
+.filters[open] > summary .count { color: var(--butter); }
+.filters[open] { background: var(--card); border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 0 var(--line), 0 6px 18px rgba(80,50,20,.08); }
+.filters summary .count::before { content: none; }
+#quick-box > summary::before { content: "⏱"; }
+
+/* Rezeptkarten */
+.cards { gap: 18px; }
+.card { background: var(--card); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 var(--line), 0 6px 18px rgba(80,50,20,.12); }
+.card .pic { position: relative; }
+.card img, .card .noimg { height: 190px; border-radius: 0; background: #e6d8bf; }
+.card .stamp { position: absolute; right: 14px; bottom: -26px; width: 66px; height: 66px; border-radius: 50%; background: var(--accent); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-8deg); box-shadow: 0 3px 8px rgba(0,0,0,.22); pointer-events: none; }
+.card .stamp b { font-family: var(--serif); font-size: 22px; line-height: 1; font-weight: 700; }
+.card .stamp small { font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
+.card .body { padding: 14px 16px 14px; border-top: 2px dashed var(--line); gap: 6px; }
+.card .kicker { color: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: .04em; padding-right: 70px; }
+.card h3 { font-size: 23px; line-height: 1.12; padding-right: 8px; }
+.card .meta { font-size: 13px; margin: 0; }
+.chips { font-family: var(--mono); font-size: 12px; gap: 2px 12px; text-transform: uppercase; }
+.chip { font-size: 12px; color: var(--muted); }
+.chip.p { display: none; } /* steht schon im Stempel */
+.card .actions { gap: 8px; padding-top: 8px; }
+.card .noimg.own { border-top: 0; background: #efe2c8; }
+
+/* Rezeptkiste (Bibliothek): Karteikasten auf Packpapier */
+#tab-bibliothek.active { position: relative; }
+#tab-bibliothek .cards .card { border-top: 6px solid var(--green); }
+#tab-bibliothek .card .stamp { background: var(--green); }
+
+/* Woche: Kühlschrank-Tafel */
+body.tab-plan { background: var(--green); }
+#tab-plan { color: #f3ead9; }
+#tab-plan .page-title { color: #f3ead9; }
+#tab-plan .hint, #tab-plan .meta, #tab-plan #plan-cost { color: #cfdccf; }
+#tab-plan .plan-head label { color: #f3ead9; }
+#tab-plan input, #tab-plan select { background: #f3ead9; border-color: transparent; color: var(--ink); }
+#tab-plan button { background: var(--butter); border-color: var(--butter); color: var(--ink); }
+#tab-plan button.secondary { background: transparent; color: #f3ead9; border-color: #f3ead9; }
+#tab-plan .filters > summary { border-color: #f3ead9; color: #f3ead9; }
+#tab-plan .filters[open] { background: rgba(0,0,0,.18); box-shadow: none; }
+#tab-plan .filters[open] > summary { background: #f3ead9; color: var(--ink); }
+#tab-plan #quick-sum { color: inherit; opacity: .8; }
+.plan-grid .h { color: #cfdccf; }
+.plan-grid .day { color: #f3ead9; font-size: 24px; border-top-color: rgba(255,255,255,.18) !important; }
+.plan-grid .day small { color: #cfdccf; font-family: var(--sans); font-size: 12px; }
+.slot { position: relative; border: 0 !important; border-radius: 3px; padding: 14px 12px 12px; color: var(--ink); box-shadow: 0 6px 14px rgba(0,0,0,.25); font-family: var(--sans); }
+.slot.filled::before { content: ""; position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); box-shadow: inset -2px -2px 0 rgba(0,0,0,.2), 0 2px 3px rgba(0,0,0,.3); }
+.slot.cook { background: var(--note-y); transform: rotate(-1deg); }
+.slot.rest { background: var(--note-g); transform: rotate(.8deg); }
+.slot.frozen { background: var(--note-b); transform: rotate(-.5deg); }
+.slot.filled .n { display: block; font-family: var(--serif); font-size: 18px; font-weight: 600; line-height: 1.15; margin: 3px 0 4px; }
+.slot .tag { color: #6a5d4e; }
+.slot:not(.filled):not(.off) { background: transparent; color: #f3ead9; box-shadow: none; outline: 1.5px dashed rgba(243,234,217,.45); outline-offset: -1px; }
+.slot:not(.filled):not(.off) .tag { color: #cfdccf; }
+.slot.quick:not(.filled) { outline-color: var(--butter); }
+.slot.off { color: #cfdccf; box-shadow: none; background: transparent; }
+.slot:not(.off):active { background: var(--butter); }
+.totals { color: #cfdccf; font-size: 13px; }
+.totals.ok b, .totals b { color: var(--butter); }
+#freezer { color: #f3ead9; }
+#freezer h2 { color: #f3ead9; }
+
+/* Einkauf: Kassenbon */
+.shop-total { font-family: var(--serif); font-size: 20px; }
+.shop-group { position: relative; background: #fffefb; border: 0; border-radius: 0; padding: 22px 18px 26px; margin: 0 4px 34px; font-family: var(--mono); font-size: 13.5px; box-shadow: 0 8px 22px rgba(0,0,0,.13); }
+.shop-group::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+  background: linear-gradient(-45deg, transparent 7px, #fffefb 0) 0 0 / 14px 10px, linear-gradient(45deg, transparent 7px, #fffefb 0) 0 0 / 14px 10px; }
+.shop-group .group-head { display: block; text-align: center; font-family: var(--serif); font-size: 22px; margin: 0; }
+.shop-group > .hint { text-align: center; font-family: var(--sans); font-size: 12px; margin: 4px 0 10px; padding-bottom: 12px; border-bottom: 1.5px dashed #b8ad9a; }
+.shop-group .aisle { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #6a5d4e; margin: 12px -4px 2px; padding: 2px 4px;
+  background: linear-gradient(transparent 20%, rgba(150,200,140,.45) 20%, rgba(150,200,140,.45) 85%, transparent 85%); }
+.shop-item { border-bottom: 0; padding: 5px 0; gap: 8px; font-family: var(--mono); font-size: 13.5px; }
+.shop-item .amt { min-width: 62px; color: var(--muted); font-size: 13px; }
+.shop-item .name { font-family: var(--mono); }
+.shop-item .uses { font-family: var(--sans); font-size: 11px; }
+.shop-item .price { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+.shop-item.done span, .shop-item.done .price { color: #b8ad9a; text-decoration: line-through; }
+.shop-item input { width: 16px; height: 16px; margin-top: 2px; }
+.bon-total { display: flex; justify-content: space-between; border-top: 1.5px dashed #b8ad9a; margin-top: 12px; padding-top: 10px; font-weight: 600; font-size: 16px; }
+
+/* Einstellungen: Notizbuch */
+#tab-einstellungen h2 { font-size: 22px; margin-top: 28px; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); }
+
+/* Fenster: Papier */
+.modal { background: rgba(42,36,32,.6); }
+.modal-box { background: var(--card); }
+.modal-box h2 { font-size: 26px; line-height: 1.12; }
+.modal-box .kicker, #modal-body > .kicker { font-family: var(--mono); color: var(--muted); letter-spacing: .04em; text-transform: none; font-weight: 400; }
+ol.steps li::before { background: var(--accent); color: #fff; border: 0; font-family: var(--serif); font-weight: 700; }
+ul.ing li { border-bottom: 1px dashed var(--line); }
+ul.ing li b { font-family: var(--mono); font-weight: 600; }
+.sticky-actions { background: var(--card); box-shadow: 0 30px 0 var(--card); }
+.sticky-actions .secondary.on { color: var(--accent); border-color: var(--accent); }
+.action-list button { border-radius: 0; font-family: var(--sans); background: transparent; color: var(--ink); }
+.action-list button.danger { color: var(--accent); }
+.pick-list div:hover, .pick-list div:active { background: var(--note-y); }
+.undo-bar { border-radius: 999px; background: var(--ink); }
+
+@media (max-width: 700px) {
+  .top { padding: 0 !important; height: 0; border: 0; background: none; } /* jede Seite hat ihren eigenen Titel */
+  .top h1 { display: none; }
+  main { padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(84px + env(safe-area-inset-bottom, 0px)); }
+  nav { position: fixed; display: grid; background: var(--ink); border-top: 0; padding-top: 6px; }
+  nav button { color: #b3a794; font-size: 10.5px; }
+  nav button.active { color: var(--butter); }
+  .page-title { font-size: 32px; }
+  .plan-grid .day { border-top: 1px solid rgba(255,255,255,.18); }
+  .plan-grid { gap: 14px 12px; }
+  .shop-group { margin: 0 2px 34px; padding: 20px 14px 24px; }
+}
+.action-list button, .action-list button.secondary { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+#tab-einstellungen h2.page-title { border: 0; font-size: 34px; margin-top: 0; }
+@media (min-width: 701px) { .shop-group { max-width: 540px; margin-left: auto; margin-right: auto; } .shop-total, #tab-einkauf .shop-total + .hint { text-align: center; } #tab-einkauf .plan-head { justify-content: center; } #tab-einkauf .page-head { text-align: center; } }
+main { overflow-x: clip; } /* schräge Zettel und Schatten dürfen die Seite nicht verbreitern */
+@media (max-width: 700px) { .plan-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.slot .n { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#faf7f2">
+  <meta name="theme-color" content="#f3ead9">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Essensplaner">
@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261223e">
+  <link rel="stylesheet" href="style.css?v=20261223f">
 </head>
 <body>
   <header class="top">
@@ -27,6 +27,7 @@
 
   <main>
     <section id="tab-vorschlaege" class="tab active">
+      <div class="page-head"><h2 class="page-title">Was gibt's heute?</h2><p class="meta" id="result-info"></p></div>
       <details class="filters" open>
         <summary>Filter &amp; Sortierung <span id="filter-count" class="count"></span></summary>
         <div class="filter-grid">
@@ -70,12 +71,12 @@
         <p class="meta hidden" id="diet-line"><span id="diet-summary"></span> <button class="link" id="diet-edit">ändern</button></p>
         <button class="link" id="reset-filters">Filter zurücksetzen</button>
       </details>
-      <p class="meta" id="result-info"></p>
       <div id="cards" class="cards"></div>
       <button id="more" class="secondary hidden">Mehr anzeigen</button>
     </section>
 
     <section id="tab-bibliothek" class="tab">
+      <div class="page-head"><h2 class="page-title">Meine Rezeptkiste</h2><p class="meta" id="lib-info"></p></div>
       <div class="plan-head">
         <button id="new-recipe">Eigenes Rezept anlegen</button>
         <label>Zeigen <select id="lib-view">
@@ -83,12 +84,12 @@
         <label>Sortieren <select id="lib-sort">
           <option value="rating">meine Bewertung</option><option value="cooked">zuletzt gekocht</option><option value="name">Name</option><option value="p">Eiweiß</option><option value="price">Preis</option></select></label>
       </div>
-      <p class="meta" id="lib-info"></p>
       <p class="hint">Hier landen deine eigenen Rezepte, gemerkte Rezepte und alles, was du nach dem Kochen bewertest. Gemerkte Rezepte bleiben auch dann, wenn sie online verschwinden. Unter „Vorschläge“ kannst du mit „nur aus meiner Bibliothek“ nur daraus planen.</p>
       <div id="lib-cards" class="cards"></div>
     </section>
 
     <section id="tab-plan" class="tab">
+      <div class="page-head"><h2 class="page-title">Diese Woche</h2><p class="meta" id="plan-cost"></p></div>
       <div class="plan-head">
         <label>Woche ab <input type="date" id="week-start"></label>
         <label>Zwischeneinkauf am <select id="shop-day"></select></label>
@@ -106,12 +107,12 @@
         <label class="row"><span><input type="checkbox" id="quick-cold"> auch kalte Gerichte (Salate, Sandwiches)</span></label>
         <p class="meta" id="quick-info"></p>
       </details>
-      <p class="meta" id="plan-cost"></p>
       <div id="plan-grid" class="plan-grid"></div>
       <div id="freezer"></div>
     </section>
 
     <section id="tab-einkauf" class="tab">
+      <div class="page-head"><h2 class="page-title">Einkaufszettel</h2></div>
       <div class="plan-head">
         <button id="make-list">Einkaufsliste erstellen</button>
         <button id="copy-list" class="secondary">Als Text kopieren</button>
@@ -120,6 +121,7 @@
     </section>
 
     <section id="tab-einstellungen" class="tab">
+      <div class="page-head"><h2 class="page-title">Einstellungen</h2></div>
       <h2>Deine Portion</h2>
       <p class="hint">Rezeptportionen sind meist zu klein. Hier stellst du ein, wie viel eine Mahlzeit für dich ist.</p>
       <div class="settings-grid">
@@ -178,11 +180,12 @@
     </div>
   </div>
 
-  <script src="prices.js?v=20261223e"></script>
-  <script src="allergens.js?v=20261223e"></script>
-  <script src="library.js?v=20261223e"></script>
-  <script src="app.js?v=20261223e"></script>
-  <script src="sync.js?v=20261223e"></script>
+  <script src="aisles.js?v=20261223f"></script>
+  <script src="prices.js?v=20261223f"></script>
+  <script src="allergens.js?v=20261223f"></script>
+  <script src="library.js?v=20261223f"></script>
+  <script src="app.js?v=20261223f"></script>
+  <script src="sync.js?v=20261223f"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

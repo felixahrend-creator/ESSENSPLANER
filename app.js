@@ -285,7 +285,8 @@ function cardHtml(r) {
   const img = safeUrl(r.img);
   const own = isOwn(r.id);
   return `<article class="card" data-open="${esc(r.id)}">
-      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg${own ? " own" : ""}">${own ? `<span>${esc(r.title)}</span>` : ""}</div>`}
+      <div class="pic">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg${own ? " own" : ""}">${own ? `<span>${esc(r.title)}</span>` : ""}</div>`}
+        <span class="stamp"><b>${fmt(myP(r))}</b><small>g Eiweiß</small></span></div>
       <div class="body">
         <span class="kicker">${kicker(r)}</span>
         <h3 data-open="${esc(r.id)}">${esc(r.title)}</h3>
@@ -585,7 +586,7 @@ function slotHtml(d, t) {
   const cls = first ? "cook" : (restPrev || restLunch ? "rest" : "frozen");
   const tag = first ? (isQuick(key) ? `Lückenfüller${r && r.time ? ` · ${r.time} Min` : ""}` : "kochen") + (c.meals > 1 ? ` · ${c.meals} Mahlzeiten` : "")
     : (restPrev ? "Reste vom Vortag" : restLunch ? "Reste vom Mittag" : "aus dem Gefrierfach");
-  return `<div class="slot filled ${cls}" data-slot="${key}"><span class="tag">${tag}</span>${esc(r ? r.title : "Rezept nicht mehr vorhanden")}
+  return `<div class="slot filled ${cls}" data-slot="${key}"><span class="tag">${tag}</span><span class="n">${esc(r ? r.title : "Rezept nicht mehr vorhanden")}</span>
     ${r ? `<span class="tag">${fmt(myP(r))} g Eiweiß · ${fmt(myKcal(r))} kcal</span>${dietNote(r)}` : ""}</div>`;
 }
 
@@ -801,14 +802,18 @@ function renderShopping() {
   const listed = new Set(items.map(i => i.id));
   const skipped = shoppingItems().filter(i => !listed.has(i.id) && i.q != null);
   const html = groups.map(([trip, title, hint]) => {
-    const list = items.filter(i => i.trip === trip).sort((a, b) => a.name.localeCompare(b.name));
+    const list = items.filter(i => i.trip === trip)
+      .map(i => Object.assign(i, { aisle: aisleOf(i.key + " " + i.name) }))
+      .sort((a, b) => AISLE_ORDER.indexOf(a.aisle[0]) - AISLE_ORDER.indexOf(b.aisle[0]) || a.name.localeCompare(b.name));
     if (!list.length) return "";
-    return `<div class="shop-group"><h3 class="group-head"><span>${esc(title)}</span> <small class="meta">ca. ${fmtEur(sum(list))}</small></h3><p class="hint">${esc(hint)}</p>
-      ${list.map(i => `<label class="shop-item ${state.checked[i.id] ? "done" : ""}">
+    let last = "";
+    return `<div class="shop-group"><h3 class="group-head"><span>${esc(title)}</span></h3><p class="hint">${esc(hint)}</p>
+      ${list.map(i => (i.aisle[0] !== last ? `<div class="aisle">${esc((last = i.aisle[0], i.aisle[1]))}</div>` : "") + `<label class="shop-item ${state.checked[i.id] ? "done" : ""}">
         <input type="checkbox" data-check="${esc(i.id)}" ${state.checked[i.id] ? "checked" : ""}>
         <span class="amt">${esc(fmtAmount(i.q, i.u))}</span>
         <span class="name">${esc(i.name)}${i.pcsOk && i.pcs ? ` <span class="meta">(${esc(fmtAmount(i.pcs, i.pu))}${i.pu ? "" : " Stück"})</span>` : ""} <small class="uses" title="${esc(i.uses.join(", "))}">${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])}</small></span>
         ${i.q != null ? `<button class="link small price" data-price="${esc(i.key)}" data-pname="${esc(i.name)}" title="Preis ändern">${state.prices[i.key] ? "" : "ca. "}${fmtEur(i.eur)}${i.guessed ? "?" : ""}</button>` : ""}</label>`).join("")}
+      <div class="bon-total"><span>Summe ca.</span><span>${fmtEur(sum(list))}</span></div>
     </div>`;
   }).join("");
   $("#shopping").innerHTML = html
@@ -820,10 +825,12 @@ function renderShopping() {
 function listAsText() {
   const items = currentList();
   return ["haupt", "zwischen"].map(trip => {
-    const l = items.filter(i => i.trip === trip).sort((a, b) => a.name.localeCompare(b.name));
+    const l = items.filter(i => i.trip === trip).map(i => Object.assign(i, { aisle: aisleOf(i.key + " " + i.name) }))
+      .sort((a, b) => AISLE_ORDER.indexOf(a.aisle[0]) - AISLE_ORDER.indexOf(b.aisle[0]) || a.name.localeCompare(b.name));
     if (!l.length) return "";
+    let last = "";
     return (trip === "haupt" ? "HAUPTEINKAUF" : "ZWISCHENEINKAUF " + dayLabel(state.week.shopDay)) + " (ca. " + fmtEur(l.reduce((a, i) => a + i.eur, 0)) + ")\n" +
-      l.map(i => "- " + (i.q != null ? fmtAmount(i.q, i.u) + " " : "") + i.name).join("\n");
+      l.map(i => (i.aisle[0] !== last ? "\n" + (last = i.aisle[0], i.aisle[1]) + ":\n" : "") + "- " + (i.q != null ? fmtAmount(i.q, i.u) + " " : "") + i.name).join("\n");
   }).filter(Boolean).join("\n\n");
 }
 
@@ -961,6 +968,7 @@ function savedTab() {
 function showTab(name) {
   $all("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   $all(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + name));
+  document.body.className = document.body.className.replace(/\btab-\S+/g, "").trim() + " tab-" + name; // Seitenfarbe je Bereich
 }
 
 const tabScroll = {};
