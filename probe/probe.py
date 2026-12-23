@@ -24,11 +24,12 @@ def search(q, zip_, limit=1000, offset=0, **extra):
               params={"as": "web", "q": q, "zipCode": zip_, "limit": limit, "offset": offset, **extra}, timeout=40)
     return r
 
-for zip_ in ["50668", "10115"]:
-    r = search("", zip_)
-    print(f"\n=== leere Suche {zip_}: {r.status_code} ACAO={r.headers.get('access-control-allow-origin')} {len(r.text)} bytes")
+for zip_, q in [("50668", "*"), ("50668", "a"), ("50668", "Käse"), ("10115", "Käse")]:
+    r = search(q, zip_)
+    print(f"\n=== Suche {q!r} {zip_}: {r.status_code} ACAO={r.headers.get('access-control-allow-origin')} {len(r.text)} bytes")
     if not r.ok: print(r.text[:300]); continue
-    d = r.json(); res = d["results"]
+    print(r.text[:200]); d = r.json(); res = d.get("results") or []
+    if not res: continue
     print("total:", d.get("totalResults"), "geliefert:", len(res))
     print("retailers filter:", [(x["id"], x["name"], x["resultsCount"]) for x in d["filters"]["retailers"]][:40])
     print("categories filter:", [(x.get("id"), x.get("name"), x.get("resultsCount")) for x in d["filters"].get("categories", [])][:40])
@@ -40,19 +41,19 @@ for zip_ in ["50668", "10115"]:
 
 # Paging + Händlerfilter serverseitig?
 rid = None
-r = search("", "50668", limit=5)
+r = search("Milch", "50668", limit=5)
 for x in r.json()["filters"]["retailers"]:
     if x["name"].upper() == "PENNY": rid = x["id"]
 print("\nPENNY id", rid)
 for name, extra in [("retailerIds", {"retailerIds": rid}), ("retailers", {"retailers": rid}), ("retailerId", {"retailerId": rid}),
                     ("advertiserIds", {"advertiserIds": rid})]:
-    r = search("", "50668", limit=100, **extra)
+    r = search("Milch", "50668", limit=100, **extra)
     if r.ok:
         res = r.json()["results"]
         print(name, r.status_code, r.json().get("totalResults"), collections.Counter(a["name"] for o in res for a in o["advertisers"]).most_common(4))
     else:
         print(name, r.status_code, r.text[:150])
-r = search("", "50668", limit=1000, offset=1000)
+r = search("Käse", "50668", limit=20, offset=20)
 print("offset 1000:", r.status_code, len(r.json().get("results", [])) if r.ok else r.text[:200])
 
 # Leaflets / Händler-Endpunkte
