@@ -28,7 +28,7 @@ SEEN = ROOT / "data" / "seen.json"
 SOURCES = Path(__file__).parent / "sources.json"
 
 MAX_PER_SOURCE = int(os.environ.get("MAX_PER_SOURCE", "60"))
-MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "6000"))
+MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "10000"))
 DELAY = float(os.environ.get("DELAY", "1.5"))
 MIN_PROTEIN = float(os.environ.get("MIN_PROTEIN", "15"))   # g pro Rezeptportion
 MIN_KCAL = float(os.environ.get("MIN_KCAL", "150"))      # kcal pro Rezeptportion (darunter meist Beilage)
