@@ -1,6 +1,6 @@
 /* Essensplaner – läuft komplett im Browser. Rezepte kommen aus data/recipes.json,
    alle persönlichen Daten (Plan, Einstellungen, Vorrat, Bibliothek, Bewertungen, Preise) liegen im localStorage.
-   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js · Allergene: allergens.js · Vorrat eintippen: vorrat.js */
+   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js · Allergene: allergens.js · Reste: reste.js · Vorrat eintippen: vorrat.js */
 "use strict";
 
 const STORE_KEY = "essensplaner.v1";
@@ -18,6 +18,7 @@ const DEFAULTS = {
   hidden: {}, // rausgeworfene Rezepte: id -> Titel (bleiben auch nach neuen Scrapes weg)
   lib: {},     // Bibliothek: gemerkte, eigene und angepasste Rezepte (library.js)
   ratings: {}, // eigene Bewertungen, Notizen, Koch-Daten (library.js)
+  left: { items: [] }, // Reste, nach denen gesucht wird (reste.js), getrennt vom Vorrat
   prices: {},  // eigene Zutatenpreise (prices.js)
   quick: { slots: {}, max: 15, cold: false }, // Lückenfüller: markierte Mahlzeiten ("2A": 1), Höchstzeit, kalte Gerichte erlaubt
 };
@@ -281,7 +282,7 @@ function kicker(r) {
   return esc(r.src) + (cu !== "Sonstige" ? " · " + esc(cu) : "") + extra;
 }
 
-function cardHtml(r) {
+function cardHtml(r, terms) {
   const img = safeUrl(r.img);
   const own = isOwn(r.id);
   return `<article class="card" data-open="${esc(r.id)}">
@@ -292,6 +293,7 @@ function cardHtml(r) {
         <h3 data-open="${esc(r.id)}">${esc(r.title)}</h3>
         <span class="meta">Reicht für ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten</span>
         ${chips(r)}
+        ${leftNote(r, terms || [])}
         ${dietNote(r)}
         <div class="actions">
           <button class="small" data-plan="${esc(r.id)}">Einplanen</button>
@@ -310,12 +312,15 @@ function dietInfo() {
 }
 
 function renderCards() {
-  const list = filtered();
+  const fits = filtered();
+  const terms = leftTerms();
+  const list = withLeft(fits, terms);
+  renderLeftInfo(list, terms);
   const nHidden = Object.keys(state.hidden).length;
   $("#result-info").textContent = RECIPES.length
-    ? `${list.length} von ${RECIPES.length} Rezepten passen${dietInfo()}${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
+    ? `${list.length} von ${RECIPES.length} Rezepten passen${terms.length ? " zu deinen Resten und Filtern" : dietInfo()}${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
     : "Noch keine Rezepte geladen.";
-  $("#cards").innerHTML = list.slice(0, shown).map(cardHtml).join("");
+  $("#cards").innerHTML = list.slice(0, shown).map(r => cardHtml(r, terms)).join("");
   $("#more").classList.toggle("hidden", list.length <= shown);
 }
 
@@ -401,6 +406,7 @@ function recipeDetail(id, meals) {
   const url = safeUrl(r.url);
   const rt = state.ratings[id];
   const pr = recipePrice(r);
+  const terms = leftTerms();
   openModal(`
     ${img ? `<img class="hero" src="${esc(img)}" alt="" referrerpolicy="no-referrer">` : ""}
     <span class="kicker">${kicker(r)}</span>
@@ -420,7 +426,7 @@ function recipeDetail(id, meals) {
     <h3 class="ing-head">Zutaten für <select id="detail-meals">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
       <small class="meta">(Faktor ${fmt(sc, 2)} aufs Rezept)</small></h3>
     <p class="meta">Alle ${meals} Mahlzeiten zusammen: ${fmt(myP(r) * meals)} g Eiweiß, ${fmt(myKcal(r) * meals)} kcal${r.pEst != null && r.pSrc == null ? ". Eiweiß mit den Zutaten gegengeprüft" : ""}.</p>
-    <ul class="ing">${r.ing.map(i => `<li>${ingLine(i, sc)}</li>`).join("")}</ul>
+    <ul class="ing">${r.ing.map(i => `<li${terms.some(t => leftLineHit(i, t)) ? ' class="left-hit"' : ""}>${ingLine(i, sc)}</li>`).join("")}</ul>
     ${allergenDetail(r)}
     ${r.steps && r.steps.length ? `<h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     <p class="more-actions">
@@ -675,21 +681,26 @@ function pickDialog(key) {
   const maxT = slotMaxTime(key);
   const list = slotRecipes(key);
   const meals = mealsFor(d, t);
+  const terms = leftTerms();
   openModal(`
     <h2>${dayLabel(d)} ${t === "L" ? "Mittag" : "Abend"}</h2>
     ${frozen.length ? `<h3>Aus dem Gefrierfach</h3><div class="pick-list">${frozen.map(cid => { const r = BY_ID[state.plan.cooks[cid].rid]; return `<div data-frozen="${cid}">${esc(r ? r.title : "?")} <span class="meta">(${frozenLeft(cid)} übrig)</span></div>`; }).join("")}</div>` : ""}
     <h3>Rezept wählen <small class="meta">${list.length} passen zu deinen Filtern${maxT ? ` und ≤ ${maxT} Min` : ""}</small></h3>
     ${d < 7 ? `<label class="row"><span><input type="checkbox" id="pick-quick" ${isQuick(key) ? "checked" : ""}> Lückenfüller: nur sehr schnelle Gerichte (bis ${state.quick.max} Min)</span></label>` : ""}
-    <input type="search" id="pick-q" placeholder="Suchen …" style="width:100%;margin-bottom:6px">
+    ${terms.length ? `<label class="row"><span><input type="checkbox" id="pick-left" checked> nur mit meinen Resten: ${esc(terms.map(x => x.name).join(", "))}</span></label>` : ""}
+    <input type="search" id="pick-q" placeholder="Gericht oder Zutat, z.B. Kartoffeln" style="width:100%;margin-bottom:6px">
     <div class="pick-list" id="pick-list"></div>
     <p class="hint">${meals === 2 ? "Es wird für 2 Mahlzeiten gekocht: heute Abend und morgen Mittag." : t === "A" ? "Es wird für eine Mahlzeit gekocht, weil der nächste Mittag als Lückenfüller vorgesehen ist." : "Mittags wird für eine Mahlzeit gekocht. Die Menge kannst du danach ändern."}</p>`);
   const draw = () => {
-    const q = $("#pick-q").value.toLowerCase();
-    $("#pick-list").innerHTML = list.filter(r => !q || r.title.toLowerCase().includes(q)).slice(0, 150)
+    const q = $("#pick-q").value.trim().toLowerCase();
+    const term = q.length > 2 ? leftTerm(q) : null; // Zutat, auch in englischen Rezepten
+    const onlyLeft = terms.length && $("#pick-left").checked;
+    $("#pick-list").innerHTML = (onlyLeft ? withLeft(list, terms) : list).filter(r => !q || r.title.toLowerCase().includes(q) || (term && usesLeft(r, term))).slice(0, 150)
       .map(r => `<div data-pick="${esc(r.id)}">${esc(r.title)} ${dietNote(r)} <span class="meta">· ${fmt(myP(r))} g Eiweiß · ${r.time || "?"} Min · ca. ${fmtEur(mealPrice(r))}${myRating(r.id) ? " · " + stars(myRating(r.id)) : ""} · ${esc(r.src)}</span></div>`).join("")
-      || '<div class="meta">Nichts gefunden. Lockere die Filter unter „Vorschläge“.</div>';
+      || `<div class="meta">Nichts gefunden. ${onlyLeft ? "Nimm oben den Haken bei den Resten weg oder lockere" : "Lockere"} die Filter unter „Vorschläge“.</div>`;
   };
   $("#pick-q").addEventListener("input", draw);
+  if (terms.length) $("#pick-left").addEventListener("change", draw);
   if (d < 7) $("#pick-quick").addEventListener("change", e => { toggleQuick(key, e.target.checked); pickDialog(key); });
   draw();
   $("#modal-body").addEventListener("click", e => {
@@ -995,7 +1006,7 @@ function switchTab(name) {
 }
 
 function refreshAll() {
-  rebuildIndex(); renderOutputs(); renderDiet(); renderCards(); renderPlan();
+  rebuildIndex(); renderOutputs(); renderDiet(); renderLeft(); fillLeftOptions(); renderCards(); renderPlan();
   const active = document.querySelector(".tab.active");
   if (active && active.id === "tab-bibliothek") renderLibrary();
 }
@@ -1062,7 +1073,7 @@ function bindGlobal() {
 }
 
 (async function init() {
-  bindGlobal(); bindFilters(); bindDiet(); bindSettings();
+  bindGlobal(); bindFilters(); bindDiet(); bindLeft(); bindSettings();
   renderOutputs(); renderDiet();
   if (window.matchMedia && matchMedia("(max-width: 700px)").matches) $("#tab-vorschlaege .filters").open = false;
   showTab(savedTab()); // sofort anzeigen, Inhalt folgt nach dem Laden der Rezepte

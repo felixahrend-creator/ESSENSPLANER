@@ -317,7 +317,7 @@ function renderLibrary() {
   const nOwn = Object.keys(state.lib).filter(isOwn).length;
   const nSaved = Object.keys(state.lib).length - nOwn;
   $("#lib-info").textContent = `${nSaved} gemerkt, ${nOwn} eigene, ${Object.keys(state.ratings).filter(id => state.ratings[id].s).length} bewertet.`;
-  $("#lib-cards").innerHTML = list.map(cardHtml).join("") ||
+  $("#lib-cards").innerHTML = list.map(r => cardHtml(r)).join("") ||
     `<p class="hint">${view === "own" ? "Noch keine eigenen Rezepte. Leg eins mit „Eigenes Rezept anlegen“ an." : "Noch leer. Bei einem Rezept auf „Merken“ tippen oder es nach dem Kochen bewerten."}</p>`;
 }
 
