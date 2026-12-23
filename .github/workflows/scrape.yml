@@ -34,12 +34,16 @@ jobs:
           cache: pip
           cache-dependency-path: scraper/requirements.txt
       - run: pip install -r scraper/requirements.txt
+      - name: Prüfregeln testen (scraper/test.js, scraper/test_scrape.py)
+        run: |
+          node scraper/test.js
+          python scraper/test_scrape.py
       - name: Rezepte sammeln
         env:
           MAX_PER_SOURCE: ${{ github.event.inputs.max_per_source || '60' }}
           ONLY_SOURCES: ${{ github.event.inputs.only_sources || '' }}
         run: python scraper/scrape.py
-      - name: Rezepte prüfen (Klammer-Mengen, Eiweiß gegenrechnen)
+      - name: Alle Rezepte prüfen, berichtigen und aussortieren (Bericht in data/pruefbericht.md)
         run: node scraper/pruefen.js
       - name: Ergebnis sichern (falls das Speichern scheitert)
         if: always()

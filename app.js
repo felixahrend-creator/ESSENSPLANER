@@ -86,6 +86,7 @@ async function loadData() {
     const res = await fetch("data/recipes.json", { cache: "no-cache" });
     if (!res.ok) throw new Error(res.status);
     const db = await res.json();
+    ALIAS = db.alias || {};
     WEB = (db.recipes || []).filter(r => r && r.kcal && r.p && r.servings);
     // Klammer-Mengen und Eiweiß prüfen (macht auch scraper/pruefen.js; hier für ältere Daten)
     WEB.forEach(r => { r.ing = cleanIngredients(r.ing).map(normalizeIng); checkProtein(r); });
@@ -102,7 +103,7 @@ async function loadData() {
       .filter(c => counts[c]).map(c => `<option value="${esc(c)}">${esc(c)} (${counts[c]})</option>`).join("");
     showFilterValue(csel);
   } catch (e) {
-    WEB = []; rebuildIndex();
+    WEB = []; ALIAS = {}; rebuildIndex();
     $("#data-info").textContent = "Rezeptdatenbank konnte nicht geladen werden.";
   }
 }

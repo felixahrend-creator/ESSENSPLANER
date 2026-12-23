@@ -13,6 +13,7 @@ Eiweißreiche Rezeptvorschläge, Wochenplan (Mittag + Abend, Meal-Prep) und Eink
 - **Filter:** Geänderte Filter und die Sortierung gelten erst nach „Rezepte suchen“, auch für den Wochenplan.
 - **Lückenfüller:** Im Wochenplan markierte Mahlzeiten bekommen beim automatischen Füllen nur sehr schnelle Gerichte (Höchstzeit einstellbar, Standard 15 Min). Die übrigen Filter gelten weiter.
 - **Rezepte:** `scraper/scrape.py` sammelt jeden Sonntag per GitHub Actions (`.github/workflows/scrape.yml`) neue Rezepte von den Seiten in `scraper/sources.json` und schreibt sie nach `data/recipes.json`. Nur Rezepte mit Nährwerten werden übernommen.
+- **Prüfung** (`scraper/pruefen.js`): läuft nach jedem Sammellauf über alle Rezepte, alte wie neue. Repariert Texte, Zutaten, Mengen, Eiweiß und Portionen, sortiert Doppeltes und Unplausibles aus (Regeln in `scraper/regeln.js`) und schreibt einen Bericht nach `data/pruefbericht.md`, auch mit den häufigsten unbekannten Zutaten. Neuer Fehler gefunden? Regel ergänzen und einen Fall in `scraper/test.js` dazuschreiben; die Tests laufen vor jedem Sammellauf und bei jedem Pull Request (`.github/workflows/pruefung.yml`). Nur ansehen: `node scraper/pruefen.js --dry`.
 - Manuell starten: Actions → „Rezepte einsammeln“ → Run workflow.
 
 ## Als App aufs Handy
