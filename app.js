@@ -9,7 +9,7 @@ const PAGE = 36;
 
 const DEFAULTS = {
   settings: { mode: "factor", factor: 1.5, kcalMeal: 900, proteinDay: 150 },
-  filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, maxPrice: 0, lang: "all", src: "all", q: "", sort: "p", warm: true, onlyLib: false },
+  filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, maxPrice: 0, lang: "all", src: "all", cui: "all", q: "", sort: "p", warm: true, onlyLib: false },
   week: { start: "", shopDay: 3, times: [30, 30, 30, 30, 30, 60, 60] },
   plan: { cooks: {}, slots: {} },
   pantry: { always: [], have: [] },
@@ -89,10 +89,45 @@ async function loadData() {
     const srcs = Array.from(new Set(RECIPES.map(r => r.src))).sort();
     const sel = $('[data-filter="src"]');
     sel.innerHTML = '<option value="all">alle</option>' + srcs.map(s => `<option>${esc(s)}</option>`).join("");
+    sel.value = state.filters.src;
+    const counts = {};
+    RECIPES.forEach(r => { const c = cuisineOf(r); counts[c] = (counts[c] || 0) + 1; });
+    const csel = $('[data-filter="cui"]');
+    csel.innerHTML = '<option value="all">alle</option>' + CUISINES.map(c => c[0]).concat(["Sonstige"])
+      .filter(c => counts[c]).map(c => `<option value="${esc(c)}">${esc(c)} (${counts[c]})</option>`).join("");
+    csel.value = state.filters.cui;
+    if (csel.value !== state.filters.cui) csel.value = "all";
   } catch (e) {
     WEB = []; rebuildIndex();
     $("#data-info").textContent = "Rezeptdatenbank konnte nicht geladen werden.";
   }
+}
+
+// ------------------------------------------------------------------ Küche (aus Titel, Stichworten und Küchen-Angabe der Quelle geschätzt)
+
+const CUISINES = [
+  ["Asiatisch", /(chines|chinesisch|japan|thai|korea|vietnam|asia|asiatisch|teriyaki|ramen|sushi|bibimbap|bulgogi|gochujang|kimchi|\bpho\b|stir[- ]?fry|\bwok|katsu|miso|udon|soba|szechuan|sichuan|kung pao|general tso|satay|\bsate\b|\bnasi|\bbami|laksa|rendang|adobo|filipin|philippin|indones|malays|hoisin|dumpling|dim sum|\bbao\b|fried rice|gebratene[rn]? (reis|nudeln)|orange chicken|lo mein|chow mein|sesam|yakitori|donburi|tteok|larb|bulgogi)/i],
+  ["Indisch", /(india|indisch|tikka|masala|korma|vindaloo|biryani|\bdh?aa?l\b|paneer|tandoori|butter chicken|butter-chicken|chana|saag|palak|keema|\baloo|\bnaan|madras|jalfrezi|rogan josh|curry)/i],
+  ["Mexikanisch", /(mexi|tex-mex|taco|burrito|enchilada|quesadilla|fajita|chili con carne|nacho|carnitas|barbacoa|tinga|pozole|elote|chipotle|tostada|chimichanga|burrito)/i],
+  ["Lateinamerika & Karibik", /(caribbean|karib|\bjerk|jamaic|peru|brazil|brasil|cuban|kubanisch|colombia|kolumbian|argentin|chimichurri|pollo a la brasa|empanada|arepa|venezuel)/i],
+  ["Orientalisch", /(middle east|orient|turkish|türk|tuerk|leban|libanes|marokk|morocc|shakshuka|falafel|shawarma|schawarma|kebab|kebap|kofta|köfte|kofte|harissa|za.?atar|tahin|hummus|tajine|tagine|persia|persisch|ras el hanout|sumac|sumach|israel)/i],
+  ["Afrikanisch", /(afric|afrika|jollof|nigeria|ethiop|äthiop|suya|bobotie|egusi|peri.?peri|piri.?piri)/i],
+  ["Mittelmeer", /(greek|griech|mediterran|gyros|souvlaki|moussaka|tzatziki|halloumi|spanakopita|spanish|spanisch|paella|tapas|chorizo|portug)/i],
+  ["Italienisch", /(ital|pasta|spaghetti|penne|lasagn|risotto|gnocchi|pizza|parmigiana|carbonara|bolognese|tagliatelle|rigatoni|\borzo|cacciatore|piccata|marsala|saltimbocca|ossobuco|tortellini|ravioli|pesto|linguine|fusilli|caprese)/i],
+  ["Französisch", /(french|franz|franzö|coq au vin|ratatouille|bourguignon|cassoulet|proven|gratin|quiche|ni[cç]oise|flammkuchen|tarte flamb)/i],
+  ["Deutsch", /(deutsch|german|schnitzel|gulasch|goulash|roulade|spätzle|spaetzle|frikadelle|bratwurst|sauerkraut|klöße|knödel|eintopf|geschnetzelt|maultasche|königsberg|rotkohl|schupfnudel|kassler|leberkäse|bratkartoffel)/i],
+  ["Amerikanisch", /(americ|amerika|\bbbq|barbecue|burger|mac (and|&|n) cheese|cajun|creole|jambalaya|gumbo|meatloaf|sloppy joe|pulled pork|buffalo|pot roast|casserole|cornbread|philly|chili)/i],
+];
+
+function cuisineOf(r) {
+  if (r._cu) return r._cu;
+  // Titel zählt am meisten, dann die Küchen-Angabe der Quelle, dann Kategorie und Stichworte
+  const order = [r.title, r.cuisine, r.cat, (r.kw || []).join(" ")];
+  let hit = null;
+  for (const txt of order) {
+    if (txt && (hit = CUISINES.find(c => c[1].test(String(txt))))) break;
+  }
+  return (r._cu = hit ? hit[0] : "Sonstige");
 }
 
 // ------------------------------------------------------------------ Filter
@@ -112,6 +147,7 @@ function passes(r, f, maxTimeOverride) {
   if (f.maxPrice && mealPrice(r) > f.maxPrice) return false;
   if (f.lang !== "all" && r.lang !== f.lang) return false;
   if (f.src !== "all" && r.src !== f.src) return false;
+  if (f.cui && f.cui !== "all" && cuisineOf(r) !== f.cui) return false;
   if (f.q) {
     const q = f.q.toLowerCase();
     const hay = (r.title + " " + (r.kw || []).join(" ") + " " + r.ing.map(i => i.n).join(" ")).toLowerCase();
@@ -180,7 +216,8 @@ function chips(r) {
 
 function kicker(r) {
   const extra = isOwn(r.id) ? "" : isEdited(r.id) ? " · von dir angepasst" : inLib(r.id) ? " · gemerkt" : "";
-  return esc(r.src) + extra;
+  const cu = cuisineOf(r);
+  return esc(r.src) + (cu !== "Sonstige" ? " · " + esc(cu) : "") + extra;
 }
 
 function cardHtml(r) {

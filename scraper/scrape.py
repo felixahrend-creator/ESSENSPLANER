@@ -31,6 +31,7 @@ MAX_PER_SOURCE = int(os.environ.get("MAX_PER_SOURCE", "60"))
 MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "4000"))
 DELAY = float(os.environ.get("DELAY", "1.5"))
 MIN_PROTEIN = float(os.environ.get("MIN_PROTEIN", "15"))   # g pro Rezeptportion
+MIN_KCAL = float(os.environ.get("MIN_KCAL", "150"))      # kcal pro Rezeptportion (darunter meist Beilage)
 MIN_DENSITY = float(os.environ.get("MIN_DENSITY", "4"))    # g Eiweiß pro 100 kcal
 VERBOSE = os.environ.get("VERBOSE") == "1"
 ONLY = [s.strip().lower() for s in os.environ.get("ONLY_SOURCES", "").split(",") if s.strip()]
@@ -207,6 +208,12 @@ def health(kcal, p, fib, sug, satf, sodium):
     return max(1, min(5, round(h)))
 
 
+def cuisine_text(v):
+    if isinstance(v, (list, tuple)):
+        v = ", ".join(str(x) for x in v)
+    return str(v or "")[:80]
+
+
 def build_record(url, source, html):
     s = scrape_html(html, org_url=url, supported_only=False)
     title = safe(s.title)
@@ -230,7 +237,7 @@ def build_record(url, source, html):
     text = " ".join([title, str(cat), " ".join(kw[:15])])
     if EXCLUDE.search(text):
         return None, "kein Hauptgericht"
-    if kcal < 250 or kcal > 1800:
+    if kcal < MIN_KCAL or kcal > 1800:
         return None, "kcal unplausibel"
     if p < MIN_PROTEIN or p / kcal * 100 < MIN_DENSITY:
         return None, "zu wenig Eiweiß"
@@ -262,6 +269,7 @@ def build_record(url, source, html):
         "rating": rating,
         "ratingCount": safe(s.ratings_count),
         "cat": cat if isinstance(cat, str) else ", ".join(cat),
+        "cuisine": cuisine_text(safe(s.cuisine, "")),
         "kw": kw[:12],
         "ing": [parse_ingredient(i) for i in ings],
         "steps": [st.strip() for st in steps if st and st.strip()],
@@ -372,6 +380,17 @@ def run_chefkoch(src, seen, recipes):
 
 # ---------------------------------------------------------------- Hauptprogramm
 
+def is_transient(status):
+    """Sperren (403/429), Serverfehler und Verbindungsprobleme hängen oft vom Actions-Rechner ab."""
+    return status in ("HTTP 403", "HTTP 429") or status.startswith("HTTP 5") or status in (
+        "Fehler: ConnectionError", "Fehler: ReadTimeout", "Fehler: ConnectTimeout", "Fehler: SSLError",
+        "Fehler: ChunkedEncodingError", "Fehler: Timeout")
+
+
+def done_before(seen, url):
+    return url in seen and not is_transient(seen[url])
+
+
 def main():
     db = load_json(DATA, {"recipes": []})
     seen = load_json(SEEN, {})
@@ -387,10 +406,14 @@ def main():
             print(f"    Ergebnis: {stats}")
             summary.append((src["name"], stats))
             continue
-        candidates = [u for u in discover(src) if u not in seen and u not in recipes]
+        candidates = [u for u in discover(src) if not done_before(seen, u) and u not in recipes]
         print(f"    {len(candidates)} neue Kandidaten, probiere bis zu {MAX_PER_SOURCE}")
         stats = {}
+        blocked_in_row = 0
         for url in candidates[:MAX_PER_SOURCE]:
+            if blocked_in_row >= 5:
+                print("    Seite blockt gerade, nächster Versuch beim nächsten Lauf")
+                break
             try:
                 html = fetch(url)
                 rec, status = build_record(url, src, html)
@@ -401,7 +424,12 @@ def main():
             stats[status] = stats.get(status, 0) + 1
             if VERBOSE:
                 print(f"      {status:18s} {url}")
-            seen[url] = status if status != "ok" else "ok"
+            if is_transient(status):
+                # Sperre oder Serverfehler: nicht merken, beim nächsten Lauf neu probieren
+                blocked_in_row += 1
+                continue
+            blocked_in_row = 0
+            seen[url] = status
             if rec:
                 recipes[url] = rec
         print(f"    Ergebnis: {stats}")
