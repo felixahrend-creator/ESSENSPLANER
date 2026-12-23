@@ -461,3 +461,12 @@ ul.ing li b { font-family: var(--mono); font-weight: 600; }
 main { overflow-x: clip; } /* schräge Zettel und Schatten dürfen die Seite nicht verbreitern */
 @media (max-width: 700px) { .plan-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .slot .n { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+
+/* Vorrat eintippen */
+.pantry-form { display: flex; gap: 8px; max-width: 520px; margin: 10px 0 0; }
+.pantry-form input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 12px; }
+.pantry-msg { margin: 8px 0 0; font-size: 14px; }
+.pantry-msg:empty { display: none; }
+.pantry-hits { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.pantry-hits:empty { margin: 0 0 10px; }
+.pantry-hits button.secondary.on { background: var(--note-g); border-color: var(--green); color: var(--green); }

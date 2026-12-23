@@ -1,6 +1,6 @@
 /* Essensplaner – läuft komplett im Browser. Rezepte kommen aus data/recipes.json,
    alle persönlichen Daten (Plan, Einstellungen, Vorrat, Bibliothek, Bewertungen, Preise) liegen im localStorage.
-   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js · Allergene: allergens.js */
+   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js · Allergene: allergens.js · Vorrat eintippen: vorrat.js */
 "use strict";
 
 const STORE_KEY = "essensplaner.v1";
@@ -770,7 +770,7 @@ function pantryDialog() {
   if (!basics.length) { state.pantry.have = []; save(); renderShopping(); return; }
   openModal(`
     <h2>Was hast du schon zu Hause?</h2>
-    <p class="hint">Hak ab, was noch da ist. Mit ★ merkst du dir Zutaten, die du immer im Haus hast. Danach fragt die App nicht mehr danach.</p>
+    <p class="hint">Hak ab, was noch da ist. Mit ★ merkst du dir Zutaten, die du immer im Haus hast. Danach fragt die App nicht mehr danach. Die Liste kannst du in den Einstellungen unter „Vorrat“ ändern.</p>
     <div class="check-grid pantry-list">${basics.sort((a, b) => a.name.localeCompare(b.name)).map(i => `
       <label class="pantry-row"><input type="checkbox" data-have="${esc(i.key)}" ${state.pantry.have.includes(i.key) ? "checked" : ""}> <span>${esc(i.name)}</span>
         <button class="link small star" data-always="${esc(i.key)}" title="Immer zu Hause" aria-label="Immer zu Hause">☆</button></label>`).join("")}</div>
@@ -850,8 +850,8 @@ function renderSettings() {
   $("#factor").value = s.factor; $("#kcal-meal").value = s.kcalMeal; $("#protein-day").value = s.proteinDay;
   $("#times").innerHTML = DAYS.map((d, i) => `<label>${d}<input type="number" min="0" max="240" step="5" data-time="${i}" value="${state.week.times[i]}"></label>`).join("");
   $("#always-list").innerHTML = state.pantry.always.length
-    ? state.pantry.always.map(k => `<span class="chip">${esc(shopLabel(k))} <button class="link small" data-unalways="${esc(k)}">×</button></span>`).join(" ")
-    : '<p class="hint">Noch nichts markiert. Das geht bei der Vorrats-Abfrage mit ★.</p>';
+    ? state.pantry.always.slice().sort((a, b) => pantryLabel(a).localeCompare(pantryLabel(b), "de")).map(k => `<span class="chip">${esc(pantryLabel(k))} <button class="link small" data-unalways="${esc(k)}" aria-label="${esc(pantryLabel(k))} entfernen">×</button></span>`).join(" ")
+    : '<p class="hint">Noch nichts eingetragen. Tipp oben etwas ein oder nimm bei der Vorrats-Abfrage den ★.</p>';
   const hid = Object.keys(state.hidden);
   $("#hidden-list").innerHTML = hid.length
     ? hid.map(id => `<span class="chip">${esc(state.hidden[id])} <button class="link small" data-unhide="${esc(id)}" title="Wieder vorschlagen">×</button></span>`).join(" ")
@@ -872,6 +872,7 @@ function bindSettings() {
     const b = e.target.closest("[data-unalways]");
     if (b) { state.pantry.always = state.pantry.always.filter(k => k !== b.dataset.unalways); save(); renderSettings(); }
   });
+  bindPantryInput();
   $("#price-list").addEventListener("click", e => {
     const b = e.target.closest("[data-unprice]");
     if (b) { delete state.prices[b.dataset.unprice]; save(); clearPriceCache(); renderSettings(); refreshAll(); }
