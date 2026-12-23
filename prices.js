@@ -61,7 +61,7 @@ const PRICE_TABLE = [
   // Fleisch, Fisch, Eier
   ["hähnchenbrust|hühnerbrust|hähnchenfilet|hähnchen filet|hähnchengeschnetzeltes|chicken breast|chicken tender|hähnchenschnitzel", { kg: 10, st: 180 , dens: 0.6 , pr: 24 }],
   ["hähnchenschenkel|hähnchenkeule|hühnerkeule|chicken thigh|chicken leg|drumstick", { kg: 6, st: 150 , pr: 19 }],
-  ["ganzes hähnchen|whole chicken|poularde|bauernhähnchen|brathähnchen|suppenhuhn|" + W + "(hähnchen|huhn|chicken)$", { kg: 7, st: 1200, dens: 0.6, pr: 20 }],
+  ["ganzes hähnchen|whole chicken|poularde|bauernhähnchen|grillhähnchen|brathähnchen|suppenhuhn|" + W + "(hähnchen|huhn|chicken)$", { kg: 7, st: 1200, dens: 0.6, pr: 20 }],
   ["hähnchen|hühnchen|huhn|hühner|chicken|poulet|geflügel", { kg: 8, st: 180 , dens: 0.6 , pr: 25 }],
   ["putenbrust|putenschnitzel|putenfilet|turkey breast|putengeschnetzeltes", { kg: 12, st: 180 , pr: 24 }],
   ["pute|truthahn|turkey", { kg: 10, st: 150 , pr: 22 }],
@@ -143,6 +143,7 @@ const PRICE_TABLE = [
   ["salat|greens|mesclun|watercress|kresse|lettuce|romaine|eisberg|kopfsalat|radicchio|endivie|chicorée", { kg: 8, st: 250 , dens: 0.15 , pr: 1.5 }],
   ["champignon|pilz|mushroom|shiitake|egerling|kräuterseitling", { kg: 5 , dens: 0.3 , pr: 3.5 }],
   ["lauch|porree|leek", { kg: 2.5, st: 300 , dens: 0.5 , pr: 2 }],
+  ["knollensellerie|celeriac|celery root", { kg: 2, st: 800, dens: 0.5 , pr: 1.5 }],
   ["sellerie|celery|staudensellerie", { kg: 2.5, st: 50, bund: 500 , dens: 0.5 , pr: 1.5 }],
   ["spargel|asparagus", { kg: 8, bund: 500 , pr: 2.5 }],
   ["kürbis|pumpkin|squash|butternut", { kg: 2, st: 1000 , dens: 0.5 , pr: 1.5 }],
@@ -172,6 +173,35 @@ const PRICE_TABLE = [
   ["erdnuss|erdnüsse|peanut|cashew|walnuss|walnüsse|walnut|mandel|almond|haselnuss|hazelnut|pistazie|pistachio|pekannuss|pecan|nüsse|nuts", { kg: 14 , dens: 0.6 , pr: 22 }],
   ["zucker|sugar|puderzucker", { kg: 1 , dens: 0.85 , pr: 0 }],
   ["schokolade|chocolate|kakao|cocoa", { kg: 10 , pr: 8 }],
+  // Seltenere und internationale Zutaten
+  ["entenbrust|entenkeule|duck", { kg: 18, st: 300 , pr: 18 }],
+  ["bison", { kg: 25 , pr: 20 }],
+  ["kalb|veal", { kg: 30, st: 150 , pr: 21 }],
+  ["spareribs|pork rib|kasseler|kassler", { kg: 9 , pr: 18 }],
+  ["suppenknochen|beef bone", { kg: 5 , pr: 0 }],
+  ["sardelle|anchov", { kg: 25, st: 4 , pr: 25 }],
+  ["paneer", { kg: 12 , pr: 18 }],
+  ["schmalz|lard", { kg: 5 , pr: 0 }],
+  ["hummus", { kg: 8 , pr: 7 }],
+  ["kimchi", { kg: 10, dens: 0.8 , pr: 2 }],
+  ["sauerkraut", { kg: 2.5, dose: 500 , pr: 1.5 }],
+  ["pizzateig|blätterteig|pizza dough|puff pastry", { kg: 5, st: 270, pck: 400 , pr: 7 }],
+  ["taco schalen|taco-schalen", { kg: 12, st: 12 , pr: 7 }],
+  ["farro|dinkel|grieß|orecchiette", { kg: 3, dens: 0.75 , pr: 13 }],
+  ["schälerbsen|split pea|chana dal|toor dal|moong dal", { kg: 4, dens: 0.8 , pr: 23 }],
+  ["bratwürste", { kg: 9, st: 100 , pr: 14 }],
+  ["gemüsemischung", { kg: 3, dens: 0.6 , pr: 2 }],
+  ["pommes|french fries", { kg: 2.5 , pr: 3 }],
+  ["galgant|okra|artischocke|tomatillo|jicama|yuca|nopales|pfifferling", { kg: 9, st: 200, dose: 240, dens: 0.6 , pr: 2 }],
+  ["aprikose|apricot|kiwi|papaya", { kg: 5, st: 80 , pr: 1 }],
+  ["kokosraspel|kokosflocken", { kg: 7, dens: 0.4 , pr: 6 }],
+  ["nori|kombu|bonito|wan[ -]tan|wonton", { kg: 30, st: 5 , pr: 8 }],
+  ["melasse|molasses", { kg: 7 , pr: 0 }],
+  ["sternanis|star anise|kümmel|bockshornklee|soßenbinder|zatar|achiote|msg|asafoetida|mohn", { kg: 25, st: 1, dens: 0.5 , pr: 0 }],
+  ["safran|saffron", { kg: 4000, st: 0.1, dens: 0.1 , pr: 0 }],
+  ["vanilleextrakt|vanilla", { kg: 80 , pr: 0 }],
+  ["bier|beer", { kg: 2 , pr: 0.5 }],
+  ["bulgogi|asia[ -]sauce|scharfe sauce|adobo", { kg: 9 , pr: 1 }],
 ];
 const PRICE_RULES = PRICE_TABLE.map(([re, o]) => [new RegExp(re, "i"), o]);
 const PRICE_FALLBACK = { kg: 6, stk: null, st: 100 };
@@ -209,11 +239,12 @@ function gramsOf(q, u, o) {
 
 /* Preis in Euro für eine Menge einer Zutat. Gibt { eur, known } zurück; known=false heißt:
    nicht in der Tabelle, mit einem Durchschnittspreis geschätzt. q == null (z.B. "Salz") kostet nichts. */
-function ingredientPrice(key, q, u) {
+function ingredientPrice(key, q, u, skey) {
   if (q == null || !(q > 0)) return { eur: 0, known: true };
-  const rule = priceRule(key) || null;
+  // skey = deutscher Einkaufsname (zutaten.js): hilft, wenn der Originalname nicht in der Tabelle steht
+  const rule = priceRule(key) || (skey && priceRule(skey)) || null;
   const o = rule || PRICE_FALLBACK;
-  const own = state.prices && state.prices[key];
+  const own = state.prices && ((skey && state.prices[skey]) || state.prices[key]);
   const pieceUnit = u === "Stk" || u === "";
   if (own && own.e != null) {
     if (own.per === "Stk") {
@@ -237,7 +268,7 @@ function recipePrice(r) {
   for (const i of r.ing || []) {
     const key = i.k || String(i.n || "").toLowerCase();
     if (!key || i.q == null) continue;
-    const p = ingredientPrice(key, i.q, i.u);
+    const p = ingredientPrice(key, i.q, i.u, shopNameOf(i).key);
     eur += p.eur;
     if (!p.known) unknown++;
   }
