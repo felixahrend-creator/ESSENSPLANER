@@ -1,58 +1,70 @@
-"""Zweiter Test: Inhalte der erreichbaren Quellen genauer ansehen."""
-import json, re
+"""Test 3: Marktguru – alle Angebote je PLZ abrufbar? CORS für die App?"""
+import collections, json, re
 import requests
 
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
       "Accept-Language": "de-DE,de;q=0.9"}
 s = requests.Session(); s.headers.update(UA)
+ORIGIN = "https://felixahrend-creator.github.io"
 
-# REWE Shop-API: Preise drin? Mehrere Suchbegriffe.
-for q in ["haehnchenbrustfilet", "magerquark", "basmati reis", "kidneybohnen"]:
-    r = s.get("https://www.rewe.de/shop/api/products", params={"search": q, "objectsPerPage": 5}, headers={"Accept": "application/json"}, timeout=25)
-    print(f"\n=== REWE {q}: {r.status_code} {r.headers.get('content-type')}")
-    try:
-        d = r.json()
-    except Exception:
-        print(r.text[:300]); continue
-    print("  keys:", list(d.keys()), "search keys:", list((d.get("search") or {}).keys()))
-    txt = json.dumps(d, ensure_ascii=False)
-    print("  preis-felder:", sorted(set(re.findall(r'"(\w*[Pp]rice\w*)"', txt)))[:15])
-    for m in re.finditer(r'"(?:productName|title|name)"\s*:\s*"([^"]{3,80})"', txt):
-        pass
-    prods = []
-    def walk(o):
-        if isinstance(o, dict):
-            if any(k in o for k in ("productName", "title")) and any("rice" in k for k in o):
-                prods.append(o)
-            for v in o.values(): walk(v)
-        elif isinstance(o, list):
-            for v in o: walk(v)
-    walk(d)
-    for p in prods[:5]:
-        print("   ", {k: p[k] for k in p if k in ("productName", "title") or "rice" in k or k in ("grammage", "unit")})
-    if not prods:
-        print("  roh:", txt[:1500])
+r = s.get("https://www.marktguru.de/", headers={"Origin": ORIGIN}, timeout=25)
+print("home CORS:", r.headers.get("access-control-allow-origin"))
+cfg = re.findall(r'<script\stype="application/json">(.*?)</script>', r.text, re.S)
+conf = json.loads(cfg[-1])["config"]
+h = {"x-apikey": conf["apiKey"], "x-clientkey": conf["clientKey"], "Accept": "application/json"}
+print("config keys:", list(conf.keys())[:30])
 
-# Penny Angebote: Struktur der Preise im HTML
-r = s.get("https://www.penny.de/angebote", timeout=25)
-t = r.text
-print(f"\n=== Penny {r.status_code} {len(t)}")
-for m in list(re.finditer(r'"price"', t))[:3]:
-    print("  ...", t[max(0, m.start()-600):m.start()+300].replace("\n", " "))
-tiles = re.findall(r'<article[^>]*offer-tile[^>]*>(.*?)</article>', t, re.S)
-print("  tiles:", len(tiles))
-for tl in tiles[:8]:
-    txt = re.sub(r'<[^>]+>', ' ', tl); txt = re.sub(r'\s+', ' ', txt).strip()
-    print("   ", txt[:200])
-print("  markt-hinweis:", re.findall(r'(?i)(markt[^<]{0,80}(?:wählen|auswählen|PLZ)[^<]{0,40})', t)[:3])
-r = s.get("https://www.penny.de/.rest/market", headers={"Accept": "application/json"}, timeout=25)
-print(f"\n=== Penny .rest/market {r.status_code} {r.headers.get('content-type')} {r.text[:300]}")
+# CORS-Preflight
+p = s.options("https://api.marktguru.de/api/v1/offers/search", headers={"Origin": ORIGIN, "Access-Control-Request-Method": "GET",
+              "Access-Control-Request-Headers": "x-apikey,x-clientkey"}, timeout=25)
+print("preflight:", p.status_code, {k: v for k, v in p.headers.items() if k.lower().startswith("access-control")})
 
-# Open Prices richtig gefiltert: Orte REWE/Penny in DE
-for m in ["REWE", "PENNY"]:
-    r = s.get("https://prices.openfoodfacts.org/api/v1/locations", params={"osm_name__like": m, "osm_address_country__like": "Deutschland", "size": 3}, timeout=25)
-    print(f"\n=== Open Prices Orte {m}: {r.status_code}")
-    try:
-        d = r.json(); print("  total:", d.get("total"), [(x.get("osm_name"), x.get("osm_address_city"), x.get("price_count")) for x in d.get("items", [])])
-    except Exception:
-        print(r.text[:300])
+def search(q, zip_, limit=1000, offset=0, **extra):
+    r = s.get("https://api.marktguru.de/api/v1/offers/search", headers={**h, "Origin": ORIGIN},
+              params={"as": "web", "q": q, "zipCode": zip_, "limit": limit, "offset": offset, **extra}, timeout=40)
+    return r
+
+for zip_ in ["50668", "10115"]:
+    r = search("", zip_)
+    print(f"\n=== leere Suche {zip_}: {r.status_code} ACAO={r.headers.get('access-control-allow-origin')} {len(r.text)} bytes")
+    if not r.ok: print(r.text[:300]); continue
+    d = r.json(); res = d["results"]
+    print("total:", d.get("totalResults"), "geliefert:", len(res))
+    print("retailers filter:", [(x["id"], x["name"], x["resultsCount"]) for x in d["filters"]["retailers"]][:40])
+    print("categories filter:", [(x.get("id"), x.get("name"), x.get("resultsCount")) for x in d["filters"].get("categories", [])][:40])
+    cnt = collections.Counter(a["name"] for o in res for a in o["advertisers"])
+    print("in Ergebnissen:", cnt.most_common(15))
+    if res:
+        o = res[0]
+        print("beispiel:", json.dumps({k: o[k] for k in o if k not in ("images", "externalTrackingUrls")}, ensure_ascii=False)[:1500])
+
+# Paging + Händlerfilter serverseitig?
+rid = None
+r = search("", "50668", limit=5)
+for x in r.json()["filters"]["retailers"]:
+    if x["name"].upper() == "PENNY": rid = x["id"]
+print("\nPENNY id", rid)
+for name, extra in [("retailerIds", {"retailerIds": rid}), ("retailers", {"retailers": rid}), ("retailerId", {"retailerId": rid}),
+                    ("advertiserIds", {"advertiserIds": rid})]:
+    r = search("", "50668", limit=100, **extra)
+    if r.ok:
+        res = r.json()["results"]
+        print(name, r.status_code, r.json().get("totalResults"), collections.Counter(a["name"] for o in res for a in o["advertisers"]).most_common(4))
+    else:
+        print(name, r.status_code, r.text[:150])
+r = search("", "50668", limit=1000, offset=1000)
+print("offset 1000:", r.status_code, len(r.json().get("results", [])) if r.ok else r.text[:200])
+
+# Leaflets / Händler-Endpunkte
+for path in [f"retailers/{rid}/offers?zipCode=50668&limit=10", "retailers?as=web&zipCode=50668", f"leaflets/search?as=web&zipCode=50668&q=penny&limit=5"]:
+    r = s.get("https://api.marktguru.de/api/v1/" + path, headers=h, timeout=25)
+    print("\n", path, r.status_code, r.text[:400].replace("\n", " "))
+
+# Typische Zutaten-Suchen für REWE/PENNY in Köln
+for q in ["Hähnchenbrust", "Hähnchen", "Hackfleisch", "Quark", "Skyr", "Reis", "Nudeln", "Kartoffeln", "Lachs", "Eier", "Thunfisch", "Paprika", "Zwiebeln"]:
+    r = search(q, "50668", limit=200)
+    res = r.json().get("results", []) if r.ok else []
+    hits = [(a["name"], o["product"]["name"], o["price"], o.get("referencePrice"), (o.get("unit") or {}).get("shortName"), o.get("description", "")[:40])
+            for o in res for a in o["advertisers"] if a["name"].upper() in ("REWE", "PENNY")]
+    print(f"\n{q}: {len(res)} gesamt, REWE/PENNY {len(hits)}")
+    for x in hits[:6]: print("   ", x)
