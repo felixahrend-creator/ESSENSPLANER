@@ -24,6 +24,7 @@
     "lang": "en",
     "pattern": "^https://www\\.skinnytaste\\.com/[a-z0-9-]+/?$",
     "seeds": [
+      "https://www.skinnytaste.com/recipes/mexican/",
       "https://www.skinnytaste.com/recipes/high-protein/"
     ],
     "sitemaps": true
@@ -33,6 +34,7 @@
     "lang": "de",
     "pattern": "^https://www\\.hellofresh\\.de/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
     "seeds": [
+      "https://www.hellofresh.de/recipes/mexikanische-rezepte",
       "https://www.hellofresh.de/recipes/high-protein-rezepte",
       "https://www.hellofresh.de/recipes/fitness-rezepte"
     ],
@@ -85,6 +87,7 @@
     "lang": "en",
     "pattern": "^https://www\\.hellofresh\\.com/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
     "seeds": [
+      "https://www.hellofresh.com/recipes/mexican-recipes",
       "https://www.hellofresh.com/recipes/high-protein-recipes"
     ],
     "sitemaps": true
@@ -94,6 +97,7 @@
     "lang": "en",
     "pattern": "^https://www\\.bbcgoodfood\\.com/(us/)?recipes/(?!collection/)[a-z0-9-]+$",
     "seeds": [
+      "https://www.bbcgoodfood.com/recipes/collection/mexican-recipes",
       "https://www.bbcgoodfood.com/recipes/collection/high-protein-recipes",
       "https://www.bbcgoodfood.com/recipes/collection/high-protein-dinner-recipes"
     ],
@@ -104,6 +108,7 @@
     "lang": "en",
     "pattern": "^https://www\\.olivemagazine\\.com/recipes/(?!collection/|baking-and-desserts/|cocktails-and-drinks/)[a-z0-9-]+/[a-z0-9-]+/?$",
     "seeds": [
+      "https://www.olivemagazine.com/recipes/collection/best-mexican-recipes/",
       "https://www.olivemagazine.com/recipes/collection/high-protein-recipes/"
     ],
     "sitemaps": true
@@ -112,7 +117,9 @@
     "name": "Cafe Delites",
     "lang": "en",
     "pattern": "^https://cafedelites\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-recipe|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
+    "seeds": [
+      "https://cafedelites.com/category/mexican/"
+    ],
     "sitemaps": true,
     "base": "https://cafedelites.com"
   },
@@ -120,7 +127,9 @@
     "name": "Primavera Kitchen",
     "lang": "en",
     "pattern": "^https://www\\.primaverakitchen\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-recipe|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
+    "seeds": [
+      "https://www.primaverakitchen.com/category/recipes/mexican/"
+    ],
     "sitemaps": true,
     "base": "https://www.primaverakitchen.com"
   },
@@ -128,7 +137,9 @@
     "name": "RecipeTin Eats",
     "lang": "en",
     "pattern": "^https://www\\.recipetineats\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-recipe|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
+    "seeds": [
+      "https://www.recipetineats.com/category/mexican/"
+    ],
     "sitemaps": true,
     "base": "https://www.recipetineats.com"
   },
@@ -192,7 +203,9 @@
     "name": "Natasha's Kitchen",
     "lang": "en",
     "pattern": "^https://natashaskitchen\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
+    "seeds": [
+      "https://natashaskitchen.com/category/mexican/"
+    ],
     "base": "https://natashaskitchen.com",
     "sitemaps": true
   },
@@ -200,7 +213,9 @@
     "name": "Spend with Pennies",
     "lang": "en",
     "pattern": "^https://www\\.spendwithpennies\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
+    "seeds": [
+      "https://www.spendwithpennies.com/category/recipes/mexican/"
+    ],
     "base": "https://www.spendwithpennies.com",
     "sitemaps": true
   },
@@ -216,7 +231,9 @@
     "name": "Jo Cooks",
     "lang": "en",
     "pattern": "^https://www\\.jocooks\\.com/recipes/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
+    "seeds": [
+      "https://www.jocooks.com/category/cuisine/mexican/"
+    ],
     "base": "https://www.jocooks.com",
     "sitemaps": true
   },
@@ -232,7 +249,9 @@
     "name": "HelloFresh UK",
     "lang": "en",
     "pattern": "^https://www\\.hellofresh\\.co\\.uk/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
-    "seeds": [],
+    "seeds": [
+      "https://www.hellofresh.co.uk/recipes/mexican-recipes"
+    ],
     "base": "https://www.hellofresh.co.uk",
     "sitemaps": true
   },
@@ -240,7 +259,9 @@
     "name": "HelloFresh AU",
     "lang": "en",
     "pattern": "^https://www\\.hellofresh\\.com\\.au/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
-    "seeds": [],
+    "seeds": [
+      "https://www.hellofresh.com.au/recipes/mexican-recipes"
+    ],
     "base": "https://www.hellofresh.com.au",
     "sitemaps": true
   },
@@ -258,6 +279,78 @@
     "pattern": "^https://www\\.malteskitchen\\.de/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
     "seeds": [],
     "base": "https://www.malteskitchen.de",
+    "sitemaps": true
+  },
+  {
+    "name": "Mexican Food Journal",
+    "lang": "en",
+    "pattern": "^https://mexicanfoodjournal\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://mexicanfoodjournal.com",
+    "sitemaps": true
+  },
+  {
+    "name": "My Latina Table",
+    "lang": "en",
+    "pattern": "^https://www\\.mylatinatable\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.mylatinatable.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Maricruz Avalos",
+    "lang": "en",
+    "pattern": "^https://www\\.maricruzavalos\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.maricruzavalos.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Hola Jalapeño",
+    "lang": "en",
+    "pattern": "^https://www\\.holajalapeno\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.holajalapeno.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Mama Latina Tips",
+    "lang": "en",
+    "pattern": "^https://www\\.mamalatinatips\\.com/\\d{4}/\\d{2}/[a-z0-9-]+\\.html$",
+    "seeds": [],
+    "base": "https://www.mamalatinatips.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Old El Paso",
+    "lang": "en",
+    "pattern": "^https://www\\.oldelpaso\\.com/recipes/[a-z0-9-]+/[0-9a-f-]{36}$",
+    "seeds": [],
+    "base": "https://www.oldelpaso.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Dinner then Dessert",
+    "lang": "en",
+    "pattern": "^https://dinnerthendessert\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://dinnerthendessert.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Kitchen Gidget",
+    "lang": "en",
+    "pattern": "^https://www\\.kitchengidget\\.com/\\d{4}/\\d{2}/\\d{2}/[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.kitchengidget.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Low Carb Maven",
+    "lang": "en",
+    "pattern": "^https://www\\.lowcarbmaven\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.lowcarbmaven.com",
     "sitemaps": true
   }
 ]
