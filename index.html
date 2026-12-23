@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261223h">
+  <link rel="stylesheet" href="style.css?v=20261223i">
 </head>
 <body>
   <header class="top">
@@ -28,6 +28,16 @@
   <main>
     <section id="tab-vorschlaege" class="tab active">
       <div class="page-head"><h2 class="page-title">Was gibt's heute?</h2><p class="meta" id="result-info"></p></div>
+      <form id="left-form" class="left-box" autocomplete="off">
+        <label for="left-input">Was hast du übrig?</label>
+        <div class="left-row">
+          <input type="text" id="left-input" list="left-options" placeholder="z.B. Kartoffeln, Möhren" enterkeyhint="search">
+          <button type="submit">Suchen</button>
+        </div>
+        <datalist id="left-options"></datalist>
+        <div id="left-chips" class="left-chips"></div>
+        <p class="meta hidden" id="left-info"></p>
+      </form>
       <details class="filters" open>
         <summary>Filter &amp; Sortierung <span id="filter-count" class="count"></span></summary>
         <div class="filter-grid">
@@ -180,13 +190,14 @@
     </div>
   </div>
 
-  <script src="aisles.js?v=20261223h"></script>
-  <script src="prices.js?v=20261223h"></script>
-  <script src="allergens.js?v=20261223h"></script>
-  <script src="library.js?v=20261223h"></script>
-  <script src="zutaten.js?v=20261223h"></script>
-  <script src="app.js?v=20261223h"></script>
-  <script src="sync.js?v=20261223h"></script>
+  <script src="aisles.js?v=20261223i"></script>
+  <script src="prices.js?v=20261223i"></script>
+  <script src="allergens.js?v=20261223i"></script>
+  <script src="library.js?v=20261223i"></script>
+  <script src="zutaten.js?v=20261223i"></script>
+  <script src="reste.js?v=20261223i"></script>
+  <script src="app.js?v=20261223i"></script>
+  <script src="sync.js?v=20261223i"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

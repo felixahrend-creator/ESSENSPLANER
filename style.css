@@ -461,3 +461,16 @@ ul.ing li b { font-family: var(--mono); font-weight: 600; }
 main { overflow-x: clip; } /* schräge Zettel und Schatten dürfen die Seite nicht verbreitern */
 @media (max-width: 700px) { .plan-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .slot .n { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+
+/* Reste: gelber Zettel über den Vorschlägen */
+.left-box { background: var(--note-y); border-radius: 3px; padding: 14px 16px; margin: 0 0 16px; max-width: 560px; box-shadow: 0 1px 0 #ecd488, 0 6px 14px rgba(80,50,20,.1); }
+.left-box > label { display: block; font-family: var(--serif); font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+.left-row { display: flex; gap: 8px; }
+.left-row input { flex: 1; min-width: 0; font-size: 16px; }
+.left-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.left-chips:empty { display: none; }
+button.left-chip { background: var(--card); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 4px; padding: 7px 11px; font-size: 14px; }
+.left-box .meta { margin: 10px 0 0; color: #5f5140; }
+.left-box .meta:empty { display: none; }
+.left-note { font-size: 13px; background: var(--note-y); padding: 4px 8px; border-radius: 3px; align-self: flex-start; }
+.ing li.left-hit { background: var(--note-y); }

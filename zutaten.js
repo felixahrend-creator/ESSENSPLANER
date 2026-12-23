@@ -26,7 +26,7 @@ Frühlingszwiebel~Frühlingszwiebeln;s;15|green onion,scallion,spring onion,lauc
 !Knoblauch-Ingwer-Paste;l|ginger garlic paste,garlic ginger paste
 !Galgant;g;30|galangal
 !Möhre~Möhren;s;100|carrot,karotte,mohrrübe,baby carrot,matchstick carrot,bundmöhre,baby möhre,fingermöhre
-!Kartoffel~Kartoffeln;g;150|potato,russet potato,red potato,yukon gold potato,gold potato,yellow potato,white potato,baby potato,new potato,fingerling potato,maris piper potato,ofenkartoffel,festk kartoffel,vorw festk kartoffel,mehligk kartoffel,drillinge,neue kartoffel,rote kartoffel,kartoffelwürfel,waxy potato,floury potato,idaho potato,charlotte potato,king edward potato,baking potato,babykartoffel,russet
+!Kartoffel~Kartoffeln;g;150|potato,russet potato,red potato,yukon gold potato,gold potato,yellow potato,white potato,baby potato,new potato,fingerling potato,maris piper potato,ofenkartoffel,festk kartoffel,vorw festk kartoffel,mehligk kartoffel,mehlige kartoffel,drillinge,neue kartoffel,rote kartoffel,kartoffelwürfel,waxy potato,floury potato,idaho potato,charlotte potato,king edward potato,baking potato,babykartoffel,russet
 !Süßkartoffel~Süßkartoffeln;g;300|sweet potato,süsskartoffel,yam,kumara
 Tomate~Tomaten;s;100|tomato,roma tomato,plum tomato,vine tomato,beefsteak tomato,campari tomato,heirloom tomato,strauchtomate,fleischtomate,rispentomate,tomato on the vine,romatomaten,gelbe tomate,beef tomato
 Kirschtomaten;g;15|cherry tomato,grape tomato,cocktailtomate,rote kirschtomate,cherrytomate,baby plum tomato,bunte kirschtomate,datteltomate
