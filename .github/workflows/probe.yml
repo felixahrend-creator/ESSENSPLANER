@@ -2,16 +2,20 @@ name: Quellen testen
 on:
   push:
     branches: ["claude/**"]
-    paths: ["scraper/probe*"]
-  workflow_dispatch:
+    paths: ["scraper/**", ".github/workflows/probe.yml"]
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -r scraper/requirements.txt
-      - run: python scraper/probe.py
-        env: {DELAY: "1.0"}
+      - run: python scraper/scrape.py
+        env:
+          DELAY: "1.0"
+          MAX_PER_SOURCE: "6"
+          CRAWL_PAGES: "8"
+          VERBOSE: "1"
+          ONLY_SOURCES: "Hungry Huy,Takes Two Eggs,Khin's Kitchen,Rachel Cooks Thai,Runaway Rice,HWC Magazine,Nyonya Cooking,No Recipes,Chopstick Chronicles,Pressure Cook Recipes,My Food Story,Carve Your Craving,Indian Ambrosia,Ruchi's Kitchen,Emmi kocht einfach,Gaumenfreundin,Betty Bossi,essen & trinken,Brigitte,Fooby"
