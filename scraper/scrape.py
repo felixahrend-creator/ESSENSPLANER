@@ -428,7 +428,8 @@ def is_transient(status):
 
 
 def done_before(seen, url):
-    return url in seen and not is_transient(seen[url])
+    # "ok"-Links, deren Rezept nicht (mehr) in der Datenbank ist (z. B. wegen MAX_TOTAL), neu holen
+    return url in seen and seen[url] != "ok" and not is_transient(seen[url])
 
 
 def main():
