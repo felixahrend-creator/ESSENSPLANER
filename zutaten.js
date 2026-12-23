@@ -763,7 +763,7 @@ function unbreak(t) {
 }
 const EXTRA_UNIT = /^(ozs|units?|sachets?|cartons?|pots?|pouch(es)?|packets?|pkts?|punnets?|bottles?|box(es)?|containers?|bags?|milliliters?|millilitres?|litres?|liters?|pints?|quarts?)\b/i;
 const HEADING = /^\W*(for |für )?(the |den |die |das )?(\S+ ){0,3}\S+\s*:\s*$|^\W*(for the |the )?(sauce|dressing|marinade|garnish|toppings?|to serve|for serving|serving|slices|pieces|assembly|filling|rub|salad)\W*$/i;
-const TOOLS = /\b(tongs|thermometer|foil|kitchen string|cooking string|skewers|parchment|baking paper|toothpicks?|oven|slow cooker liner|can opener|sieve|mixing bowl|masher|box grater|chopping board|scissors|measures|spoon|frying pan|pizza cutter|chimney starter|briquettes|lighter cubes|roaster|wood ?chips|applewood chips|gloves|griddle press|weber|slow cooker|check labels|backpapier|alufolie|küchengarn)\b/i;
+const TOOLS = /\b(tongs|thermometer|foil|kitchen string|cooking string|skewers|parchment|baking paper|toothpicks?|oven|slow cooker liner|can opener|sieve|mixing bowl|masher|box grater|fish slice|chopping board|scissors|measures|spoon|frying pan|pizza cutter|chimney starter|briquettes|lighter cubes|roaster|wood ?chips|applewood chips|gloves|griddle press|weber|slow cooker|check labels|backpapier|alufolie|küchengarn)\b/i;
 function reparse(t) {
   // "14oz shrimp", "1½ cups rice" -> mit Leerzeichen, damit Menge und Einheit erkannt werden.
   // "2 tsp starch + 1 tbsp water", "flour + more for dusting" -> nur die eigentliche Zutat
@@ -777,6 +777,44 @@ function reparse(t) {
     .replace(/\s*(\+|(mixed|cooked) with|steamed in)\s.*\b(water|broth|more|extra)\b.*$/i, ""));
   p.t = t;
   return p;
+}
+/* Manche Quellen schreiben die Menge hinter die Zutat: "Chicken, boneless, 12oz", "garlic - 2 cloves minced",
+   "Rice: 2 cups cooked", "tomato paste (use 2 Tbsp)", "beef, minced, FMC, EU, 250g Rinderhackfleisch, EU, 250g".
+   Ohne Menge am Anfang wird sie von dort gelesen. Gibt null zurück, wenn nichts Eindeutiges dasteht. */
+const NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+const BACK_NUM = "(" + N_WORD + ")(?:\\s*(?:-|–|to|bis)\\s*" + N_WORD + ")?";
+const BACK_UNIT = "(cups?|tablespoons?|tbsps?|teaspoons?|tsps?|oz|ounces?|lbs?|pounds?|grams?|gramm|g|kg|ml|l|cloves?|slices?|el|tl)";
+const BACK_AMOUNT = new RegExp("(?:^|[\\s(,:])" + BACK_NUM + "\\s*" + BACK_UNIT + "(?![a-zäöü])", "i");
+const BACK_COUNT = new RegExp("^(.{2,}?)(?:\\s+[-–]|\\s*:|,)\\s+" + BACK_NUM + "(?:\\s*ct\\b|(?=\\s+[a-z])(?!\\s*(?:inch|cm|mm|min|x)\\b)|$)", "i");
+const BACK_SKIP = /\b(per (person|bowl|serving)|pro person|see (note|recipe|step)|note \d|serve with|following|portions?|purchased|recipe|zubereitung|type \d)\b|\d\s*(cm|inch|%)/i;
+function amountBehind(raw) {
+  // "Two 4-6 oz salmon fillets", "One, 300 grams chicken breast": Stückzahl als Wort vor dem Gewicht
+  const w = raw.match(new RegExp("^(one|two|three|four|five|six)\\b,?\\s+" + BACK_NUM + "[\\s-]*(oz|ounces?|lbs?|pounds?|grams?|g)\\b\\.?\\s*(.+)$", "i"));
+  if (w) return withAmount(raw, NUM_WORDS[w[1].toLowerCase()] * parseNum(w[2]), w[3], w[4].replace(/^\([^)]*\)\s*/, ""));
+  // "Six 8-inch flour tortillas"
+  const s = raw.match(/^(two|three|four|five|six)\s+(\d+[\s-]*inch\s+)?(.+)$/i);
+  if (s) return withAmount(raw, NUM_WORDS[s[1].toLowerCase()], "", s[3]);
+  if (BACK_SKIP.test(raw)) return null;
+  const m = raw.match(BACK_AMOUNT);
+  // "celery sticks, 1/2 cup blue cheese dressing": die Menge gehört zur nächsten Zutat
+  const next = m && /,\s*$/.test(raw.slice(0, m.index + 1)) && !/^(g|kg|oz|ounces?|ml)$/i.test(m[2]) && /^\s+[a-z]/i.test(raw.slice(m.index + m[0].length));
+  if (m && !next && !/^utensils/i.test(raw)) {
+    const name = raw.slice(0, m.index).replace(/\b(about|approx\.?|approximately|around|use|ca\.?|we used|needs?)\s*$/i, "").replace(/[\s,(:–-]+$/, "").trim();
+    // Marley Spoon: interne Kürzel vor dem Namen
+    const clean = name.replace(/^(OP\b|NOTUSE_|STOCK\b|CW ?\d+|\s|-)+(?=[a-z])/i, "").trim();
+    const open = clean.match(/\s*\(([^()]*)$/); // angefangene Klammer: "Olive oil (about", aber keine Zutatenliste darin
+    if (open && /\d/.test(open[1])) return null;
+    if (clean.length > 2) return withAmount(raw, parseNum(m[1]), m[2], (open ? clean.slice(0, open.index) : clean).split(" - ")[0].trim(), /[-–:,]\s*$/.test(raw.slice(0, m.index + 1)));
+  }
+  const c = raw.match(BACK_COUNT);
+  if (c && !/\([^)]*\d/.test(c[1])) return withAmount(raw, parseNum(c[2]), "", c[1].trim() + (/^\s*boneless\b/i.test(raw.slice(c[0].length)) ? " boneless" : "")); // "Chicken: 2 boneless" ist kein ganzes Huhn
+  return null;
+}
+// sure: die Menge steht klar abgetrennt, dann darf die Zutat auch unbekannt sein
+function withAmount(t, q, unit, n, sure) {
+  const u = unit ? ING_UNITS[unit.toLowerCase()] || ING_UNITS[unit.toLowerCase().replace(/s$/, "")] : ["", 1];
+  if (!u || !(q > 0) || !(sure || shopEntry(n, u[0]).e)) return null;
+  return { t, q: Math.round(q * u[1] * 100) / 100, u: u[0], n, k: normalizeName(n) };
 }
 function fixIngredient(i) {
   if (!i || i.pcs != null) return i;
@@ -806,6 +844,16 @@ function fixIngredient(i) {
     const u = ING_UNITS[m[1].toLowerCase().replace("tablepsoon", "tablespoon").replace(/^(bunche|pinche|handful)s$/, "$1").replace(/^bunche$/, "bunch").replace(/^pinche$/, "pinch").replace("gläser", "glas")];
     const n = String(x.n).slice(m[0].length).trim();
     if (u && n) x = Object.assign({}, x, { q: Math.round((x.q == null ? 1 : x.q) * u[1] * 100) / 100, u: u[0], n, k: normalizeName(n) });
+  }
+  if (x.q == null) x = amountBehind(raw) || x;
+  // "1 3-pound beef roast", "2 (6-ounce) salmon fillets": das Gewicht gilt pro Stück
+  const each = !x.u && x.q != null && x.q <= 12 && String(x.n).match(/^\(?(\d+(?:[.,]\d+)?|\d+\s*[½¼¾]|\d+[- ]\d+\/\d+)(?:\s*(?:-|–|to)\s*\d+(?:[.,]\d+)?)?[\s-]*(lbs?|pounds?|oz|ounces?)\b\.?\)?\s*(?!\d)(.+)$/i);
+  if (each) {
+    // "6 (2 lbs) chicken drumsticks", "2 16 oz total chicken breasts": Gesamtgewicht, nicht pro Stück
+    const all = /^total\b/i.test(each[3]) || (x.q > 1 && /^(lb|pound)/i.test(each[2]));
+    const w = parseNum(each[1].replace(/(\d)([½¼¾])/, "$1 $2").replace(/[- ](?=\d+\/)/, " "));
+    // Tippfehler wie "1 160oz bag" und Einmachgläser bleiben Stückzahlen
+    if (!/^o/i.test(each[2]) || w <= 64) x = withAmount(x.t, w * (all ? 1 : x.q), each[2], each[3].replace(/^each\)\s*/i, ""), !/\bjars?$/i.test(each[3])) || x;
   }
   return missingUnit(x);
 }

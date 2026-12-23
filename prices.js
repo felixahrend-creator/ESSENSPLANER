@@ -59,6 +59,7 @@ const PRICE_TABLE = [
   ["pfeffer|pepper", { kg: 25, st: 1 , pr: 3 }],
   [W + "(salz|salt|meersalz|sea salt)" + E, { kg: 0.6 , pr: 0 }],
   // Fleisch, Fisch, Eier
+  ["racks? .*rib", { kg: 9, st: 900, pr: 18 }],
   ["hähnchenbrust|hühnerbrust|hähnchenfilet|hähnchen filet|hähnchengeschnetzeltes|chicken breast|chicken tender|hähnchenschnitzel", { kg: 10, st: 180 , dens: 0.6 , pr: 24 }],
   ["hähnchenschenkel|hähnchenkeule|hühnerkeule|chicken thigh|chicken leg|drumstick", { kg: 6, st: 150 , pr: 19 }],
   ["ganzes hähnchen|whole chicken|poularde|bauernhähnchen|grillhähnchen|brathähnchen|suppenhuhn|" + W + "(hähnchen|huhn|chicken)$", { kg: 7, st: 1200, dens: 0.6, pr: 20 }],
@@ -177,7 +178,7 @@ const PRICE_TABLE = [
   ["entenbrust|entenkeule|duck", { kg: 18, st: 300 , pr: 18 }],
   ["bison", { kg: 25 , pr: 20 }],
   ["kalb|veal", { kg: 30, st: 150 , pr: 21 }],
-  ["spareribs|pork rib|kasseler|kassler", { kg: 9 , pr: 18 }],
+  ["spareribs|pork rib|back rib|kasseler|kassler", { kg: 9 , pr: 18 }],
   ["suppenknochen|beef bone", { kg: 5 , pr: 0 }],
   ["sardelle|anchov", { kg: 25, st: 4 , pr: 25 }],
   ["paneer", { kg: 12 , pr: 18 }],
@@ -273,14 +274,24 @@ function ingredientPrice(key, q, u, skey) {
 
 // Rezeptpreis pro Rezeptportion (Cache, wird bei Preisänderungen geleert)
 const recipePriceCache = new Map();
+const NO_AMOUNT_OK = /\b(serv(e|ing)|garnish|optional|toppings?|servieren|garnieren|taste)\b/i;
 function recipePrice(r) {
   if (recipePriceCache.has(r)) return recipePriceCache.get(r);
   let eur = 0, unknown = 0, save = 0;
+  // Fehlen Mengen, wäre die Summe zu niedrig (im Extremfall 0,00 €). Gewürze, Wasser und Garnitur zählen dabei nicht.
+  let given = 0, missing = 0, meat = false, noMeat = false;
   const offers = []; // [{ o: Angebot, save: Ersparnis fürs ganze Rezept }]
   for (const i of r.ing || []) {
     const key = i.k || String(i.n || "").toLowerCase();
-    if (!key || i.q == null) continue;
-    const p = ingredientPrice(key, i.q, i.u, shopNameOf(i).key);
+    if (!key) continue;
+    const shop = shopNameOf(i);
+    if (!(shop.e && (shop.e.basic || shop.e.aisle === "gewuerz")) && !/\b(water|wasser|salt|salz)\b/i.test(i.n)) {
+      const main = !!shop.e && shop.e.aisle === "fleisch";
+      if (i.q != null) { given++; if (main) meat = true; }
+      else if (!NO_AMOUNT_OK.test(i.t || "")) { missing++; if (main) noMeat = true; }
+    }
+    if (i.q == null) continue;
+    const p = ingredientPrice(key, i.q, i.u, shop.key);
     eur += p.eur;
     if (!p.known) unknown++;
     if (p.offer) {
@@ -291,7 +302,8 @@ function recipePrice(r) {
   }
   offers.sort((a, b) => b.save - a.save);
   const n = r.servings || 1;
-  const res = { perServing: eur / n, unknown, offers, savePerServing: save / n };
+  const incomplete = !(eur > 0) || (noMeat && !meat) || (missing >= 3 && missing > given * 2);
+  const res = { perServing: eur / n, incomplete, unknown, offers, savePerServing: save / n };
   recipePriceCache.set(r, res);
   return res;
 }
@@ -299,6 +311,11 @@ function clearPriceCache() { recipePriceCache.clear(); }
 
 // Preis einer Mahlzeit in deiner Portionsgröße
 function mealPrice(r) { return recipePrice(r).perServing * factorFor(r); }
+// false, wenn dem Rezept zu viele Mengen fehlen, um einen Preis zu nennen
+function hasPrice(r) { return !recipePrice(r).incomplete; }
+function mealPriceText(r) { return hasPrice(r) ? "ca. " + fmtEur(mealPrice(r)) : "Preis unbekannt"; }
+// Günstigste zuerst, Rezepte ohne Preis ans Ende
+function byMealPrice(a, b) { return hasPrice(b) - hasPrice(a) || (hasPrice(a) ? mealPrice(a) - mealPrice(b) : 0); }
 // Ersparnis durch Angebote für eine Mahlzeit in deiner Portionsgröße
 function mealSaving(r) { return recipePrice(r).savePerServing * factorFor(r); }
 function fmtEur(x) { return x == null ? "–" : Number(x).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"; }

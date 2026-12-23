@@ -154,7 +154,7 @@ function passesFilters(r, f, maxTimeOverride) {
   if (f.minRating && (r.rating == null || r.rating < f.minRating)) return false;
   if (r.health < f.minHealth) return false;
   if (f.onlyLib && !inLib(r.id)) return false;
-  if (f.maxPrice && mealPrice(r) > f.maxPrice) return false;
+  if (f.maxPrice && (!hasPrice(r) || mealPrice(r) > f.maxPrice)) return false;
   if (f.lang !== "all" && r.lang !== f.lang) return false;
   if (f.src !== "all" && r.src !== f.src) return false;
   if (f.cui && f.cui !== "all" && cuisineOf(r) !== f.cui) return false;
@@ -176,8 +176,8 @@ function sorted(list) {
     health: (a, b) => b.health - a.health,
     cx: (a, b) => a.cx - b.cx,
     new: (a, b) => (b.added || "").localeCompare(a.added || ""),
-    price: (a, b) => mealPrice(a) - mealPrice(b),
-    offer: (a, b) => mealSaving(b) - mealSaving(a) || mealPrice(a) - mealPrice(b),
+    price: byMealPrice,
+    offer: (a, b) => mealSaving(b) - mealSaving(a) || byMealPrice(a, b),
     mine: (a, b) => myRating(b.id) - myRating(a.id) || myP(b) - myP(a),
   }[k] || ((a, b) => 0);
   return list.slice().sort(by);
@@ -319,13 +319,14 @@ function renderOutputs() {
 
 // ------------------------------------------------------------------ Vorschläge
 
+const NO_PRICE_WHY = "Im Originalrezept fehlen Mengenangaben, deshalb lässt sich kein Preis schätzen.";
 function chips(r) {
   return `<div class="chips">
     <span class="chip p" title="Eine Mahlzeit in deiner Portionsgröße">${fmt(myP(r))} g Eiweiß pro Mahlzeit</span>
     <span class="chip">${fmt(myKcal(r))} kcal</span>
     <span class="chip">${r.time ? r.time + " Min" : "Zeit ?"}</span>
     <span class="chip">${CX[r.cx]}</span>
-    <span class="chip">ca. ${fmtEur(mealPrice(r))}</span>
+    <span class="chip"${hasPrice(r) ? "" : ` title="${NO_PRICE_WHY}"`}>${mealPriceText(r)}</span>
     ${offerChip(r)}
     ${myRating(r.id) ? `<span class="chip mine" title="Deine Bewertung">Du: ${stars(myRating(r.id))}</span>` : r.rating ? `<span class="chip">★ ${fmt(r.rating, 1)}</span>` : ""}
     <span class="chip">Gesundheit ${r.health}/5</span>
@@ -488,7 +489,7 @@ function recipeDetail(id, meals) {
     ${chips(r)}
     ${dietNote(r)}
     <p class="meta">Pro Mahlzeit (deine Portion): ${fmt(myKcal(r))} kcal · ${fmt(myP(r))} g Eiweiß · ${fmt(r.c != null ? r.c * factorFor(r) : null)} g KH · ${fmt(r.f != null ? r.f * factorFor(r) : null)} g Fett ·
-      ca. ${fmtEur(mealPrice(r))}${pr.unknown ? ` <span title="Für ${pr.unknown} Zutaten gibt es keinen Preis in der Tabelle, sie sind mit einem Durchschnittspreis geschätzt.">(${pr.unknown} Zutaten geschätzt)</span>` : ""}</p>
+      ${mealPriceText(r)}${pr.incomplete ? ` (${NO_PRICE_WHY})` : pr.unknown ? ` <span title="Für ${pr.unknown} Zutaten gibt es keinen Preis in der Tabelle, sie sind mit einem Durchschnittspreis geschätzt.">(${pr.unknown} Zutaten geschätzt)</span>` : ""}</p>
     ${offerLines(r)}
     ${rt && (rt.s || rt.note || (rt.cooked || []).length) ? `<div class="my-note">
       ${rt.s ? `<span class="stars-txt">${stars(rt.s)}</span>` : ""}
@@ -699,28 +700,29 @@ function slotHtml(d, t) {
 }
 
 function totalsHtml(d) {
-  let p = 0, k = 0, eur = 0;
+  let p = 0, k = 0, eur = 0, open = 0;
   for (const t of ["L", "A"]) {
     const cid = state.plan.slots[d + t];
     const c = cid && state.plan.cooks[cid];
     const r = c && BY_ID[c.rid];
-    if (r) { p += myP(r); k += myKcal(r); eur += mealPrice(r); }
+    if (r) { p += myP(r); k += myKcal(r); if (hasPrice(r)) eur += mealPrice(r); else open++; }
   }
   if (!k) return '<div class="totals"></div>';
   const goal = state.settings.proteinDay;
-  return `<div class="totals"><b>${fmt(p)} g</b> Eiweiß aus Mittag + Abend<br>${fmt(k)} kcal · ca. ${fmtEur(eur)}${goal ? `<br>Rest bis ${goal} g: ${fmt(Math.max(0, goal - p))} g` : ""}</div>`;
+  return `<div class="totals"><b>${fmt(p)} g</b> Eiweiß aus Mittag + Abend<br>${fmt(k)} kcal · ${eur ? `ca. ${fmtEur(eur)}${open ? " + 1× Preis unbekannt" : ""}` : "Preis unbekannt"}${goal ? `<br>Rest bis ${goal} g: ${fmt(Math.max(0, goal - p))} g` : ""}</div>`;
 }
 
 // Kosten aller gekochten Mahlzeiten (auch der eingefrorenen), nach verbrauchter Menge
 function renderPlanCost() {
-  let eur = 0, meals = 0;
+  let eur = 0, meals = 0, open = 0;
   for (const cid of Object.keys(state.plan.cooks)) {
     const c = state.plan.cooks[cid]; const r = BY_ID[c.rid];
-    if (r && c.meals) { eur += mealPrice(r) * c.meals; meals += c.meals; }
+    if (!r || !c.meals) continue;
+    if (hasPrice(r)) { eur += mealPrice(r) * c.meals; meals += c.meals; } else open += c.meals;
   }
   $("#plan-cost").textContent = meals
-    ? `Geschätzte Kosten: ca. ${fmtEur(eur)} für ${meals} Mahlzeiten, im Schnitt ${fmtEur(eur / meals)} pro Mahlzeit. Gerechnet nach verbrauchter Menge, auch für Eingefrorenes.`
-    : "";
+    ? `Geschätzte Kosten: ca. ${fmtEur(eur)} für ${meals} Mahlzeiten, im Schnitt ${fmtEur(eur / meals)} pro Mahlzeit. Gerechnet nach verbrauchter Menge, auch für Eingefrorenes.${open ? ` Dazu ${open === 1 ? "kommt 1 Mahlzeit" : `kommen ${open} Mahlzeiten`} ohne Preis, weil im Rezept Mengen fehlen.` : ""}`
+    : open ? "Für die geplanten Gerichte lässt sich kein Preis schätzen, weil in den Rezepten Mengen fehlen." : "";
 }
 
 function renderFreezer() {
@@ -798,7 +800,7 @@ function pickDialog(key) {
     const term = q.length > 2 ? leftTerm(q) : null; // Zutat, auch in englischen Rezepten
     const onlyLeft = terms.length && $("#pick-left").checked;
     $("#pick-list").innerHTML = (onlyLeft ? withLeft(list, terms) : list).filter(r => !q || r.title.toLowerCase().includes(q) || (term && usesLeft(r, term))).slice(0, 150)
-      .map(r => `<div data-pick="${esc(r.id)}">${esc(r.title)} ${dietNote(r)} <span class="meta">· ${fmt(myP(r))} g Eiweiß · ${r.time || "?"} Min · ca. ${fmtEur(mealPrice(r))}${myRating(r.id) ? " · " + stars(myRating(r.id)) : ""} · ${esc(r.src)}</span></div>`).join("")
+      .map(r => `<div data-pick="${esc(r.id)}">${esc(r.title)} ${dietNote(r)} <span class="meta">· ${fmt(myP(r))} g Eiweiß · ${r.time || "?"} Min · ${mealPriceText(r)}${myRating(r.id) ? " · " + stars(myRating(r.id)) : ""} · ${esc(r.src)}</span></div>`).join("")
       || `<div class="meta">Nichts gefunden. ${onlyLeft ? "Nimm oben den Haken bei den Resten weg oder lockere" : "Lockere"} die Filter unter „Vorschläge“.</div>`;
   };
   $("#pick-q").addEventListener("input", draw);

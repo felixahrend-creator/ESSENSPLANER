@@ -311,7 +311,7 @@ function renderLibrary() {
     cooked: (a, b) => lastCooked(b.id).localeCompare(lastCooked(a.id)),
     name: (a, b) => a.title.localeCompare(b.title),
     p: (a, b) => myP(b) - myP(a),
-    price: (a, b) => mealPrice(a) - mealPrice(b),
+    price: byMealPrice,
   }[sort];
   list.sort(by);
   const nOwn = Object.keys(state.lib).filter(isOwn).length;
