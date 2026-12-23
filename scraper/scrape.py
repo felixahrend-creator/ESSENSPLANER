@@ -34,6 +34,13 @@ MIN_PROTEIN = float(os.environ.get("MIN_PROTEIN", "15"))   # g pro Rezeptportion
 MIN_KCAL = float(os.environ.get("MIN_KCAL", "150"))      # kcal pro Rezeptportion (darunter meist Beilage)
 MIN_DENSITY = float(os.environ.get("MIN_DENSITY", "4"))    # g Eiweiß pro 100 kcal
 VERBOSE = os.environ.get("VERBOSE") == "1"
+# Zeitbudget: danach keine neuen Links mehr, damit vor dem Job-Timeout gespeichert wird
+BUDGET_S = float(os.environ.get("MAX_MINUTES", "150")) * 60
+START = time.time()
+
+
+def out_of_time():
+    return time.time() - START > BUDGET_S
 ONLY = [s.strip().lower() for s in os.environ.get("ONLY_SOURCES", "").split(",") if s.strip()]
 
 HEADERS = {
@@ -55,6 +62,14 @@ PROTEIN_HINT = re.compile(
     r"mince|ground|pork|schwein|lamm|lamb|lachs|salmon|thunfisch|tuna|fisch|fish|garnelen|shrimp|prawn|"
     r"cod|kabeljau|tofu|tempeh|linsen|lentil|kichererbsen|chickpea|bohnen|bean|quark|skyr|egg|eier|"
     r"protein|eiweiß|eiweiss|meal prep|chili|curry|bowl)",
+    re.I,
+)
+
+# Lieblingsküche (Felix: mexikanisch) – solche Links werden pro Quelle zuerst probiert
+FAVORITE_HINT = re.compile(
+    r"(mexi|taco|burrito|enchilada|quesadilla|fajita|chili con carne|carnitas|barbacoa|tinga|pozole|"
+    r"chipotle|tostada|chimichanga|birria|carne asada|al pastor|elote|tex mex|nacho|salsa verde|mole|"
+    r"tamale|huevos rancheros|chilaquiles|sope|flauta|taquito)",
     re.I,
 )
 
@@ -162,7 +177,7 @@ def discover(source):
         random.shuffle(extra)
     # Sitemap-Links: Süßes/Drinks schon am Link aussortieren, eiweißreiche Zutaten zuerst
     extra = [u for u in extra if not EXCLUDE.search(slug_words(u))]
-    extra.sort(key=lambda u: 0 if PROTEIN_HINT.search(slug_words(u)) else 1)
+    extra.sort(key=lambda u: 0 if FAVORITE_HINT.search(slug_words(u)) else (1 if PROTEIN_HINT.search(slug_words(u)) else 2))
     out, have = [], set()
     for u in seeds + extra:
         if u not in have:
@@ -400,6 +415,9 @@ def main():
     for src in sources:
         if ONLY and src["name"].lower() not in ONLY:
             continue
+        if out_of_time():
+            print(f"\n== {src['name']}: Zeitbudget aufgebraucht, kommt beim nächsten Lauf dran")
+            continue
         print(f"\n== {src['name']}")
         if src.get("api") == "chefkoch":
             stats = run_chefkoch(src, seen, recipes)
@@ -411,6 +429,9 @@ def main():
         stats = {}
         blocked_in_row = 0
         for url in candidates[:MAX_PER_SOURCE]:
+            if out_of_time():
+                print("    Zeitbudget aufgebraucht")
+                break
             if blocked_in_row >= 5:
                 print("    Seite blockt gerade, nächster Versuch beim nächsten Lauf")
                 break
