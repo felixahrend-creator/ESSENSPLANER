@@ -1,6 +1,6 @@
 /* Essensplaner – läuft komplett im Browser. Rezepte kommen aus data/recipes.json,
    alle persönlichen Daten (Plan, Einstellungen, Vorrat, Bibliothek, Bewertungen, Preise) liegen im localStorage.
-   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js */
+   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js · Allergene: allergens.js */
 "use strict";
 
 const STORE_KEY = "essensplaner.v1";
@@ -10,6 +10,7 @@ const PAGE = 36;
 const DEFAULTS = {
   settings: { mode: "factor", factor: 1.5, kcalMeal: 900, proteinDay: 150 },
   filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, maxPrice: 0, lang: "all", src: "all", cui: "all", q: "", sort: "p", warm: true, onlyLib: false },
+  diet: { avoid: [], words: "", unsure: false }, // Allergene und Unverträglichkeiten (allergens.js)
   week: { start: "", shopDay: 3, times: [30, 30, 30, 30, 30, 60, 60] },
   plan: { cooks: {}, slots: {} },
   pantry: { always: [], have: [] },
@@ -135,6 +136,12 @@ function cuisineOf(r) {
 const COLD = /\b(salat|salad|sandwich|bagel|carpaccio|tatar|tartare|sushi|ceviche|no[ -]cook|overnight|wrap mit rohkost)\b/i;
 
 function passes(r, f, maxTimeOverride) {
+  if (!dietOk(r)) return false;
+  return passesFilters(r, f, maxTimeOverride);
+}
+
+// Alle Filter außer Allergenen
+function passesFilters(r, f, maxTimeOverride) {
   if (f.warm && COLD.test(r.title)) return false;
   if (myP(r) < f.minP) return false;
   if (f.minDens && dens(r) < f.minDens) return false;
@@ -194,6 +201,54 @@ function bindFilters() {
   });
 }
 
+// ------------------------------------------------------------------ Allergene (Erkennung in allergens.js)
+
+function renderDiet() {
+  const d = state.diet;
+  $("#diet-list").innerHTML = ALLERGENS.map(a =>
+    `<label class="row"><input type="checkbox" data-diet="${a.key}" ${d.avoid.includes(a.key) ? "checked" : ""}> ${esc(a.name)}</label>`).join("");
+  if (document.activeElement !== $("#diet-words")) $("#diet-words").value = d.words || "";
+  $("#diet-unsure").checked = !!d.unsure;
+  renderDietSummary();
+}
+function renderDietSummary() {
+  const names = state.diet.avoid.map(k => ALLERGEN_BY_KEY[k] && ALLERGEN_BY_KEY[k].name.replace(/ \(.*/, "")).filter(Boolean).concat(dietWords());
+  $("#diet-summary").textContent = names.length ? "ohne " + names.join(", ") : "nichts ausgewählt";
+}
+function bindDiet() {
+  const changed = () => { save(); shown = PAGE; renderDietSummary(); renderCards(); renderPlan(); };
+  $("#diet-list").addEventListener("change", e => {
+    const k = e.target.dataset.diet; if (!k) return;
+    state.diet.avoid = state.diet.avoid.filter(x => x !== k);
+    if (e.target.checked) state.diet.avoid.push(k);
+    changed();
+  });
+  $("#diet-words").addEventListener("input", e => { state.diet.words = e.target.value; changed(); });
+  $("#diet-unsure").addEventListener("change", e => { state.diet.unsure = e.target.checked; changed(); });
+}
+
+// Warnzeile auf Karten und im Plan, nur wenn etwas zur eigenen Auswahl passt
+function dietNote(r) {
+  const c = dietCheck(r);
+  if (c.level === "ok") return "";
+  const part = (lvl, txt) => { const n = c.hits.filter(h => h.level === lvl).map(h => h.name); return n.length ? txt + n.join(", ") : ""; };
+  return `<span class="diet-note ${c.level}">${esc([part("has", "Enthält "), part("maybe", "Bitte prüfen: ")].filter(Boolean).join(" · "))}</span>`;
+}
+
+// Abschnitt im Rezept: was gefunden wurde und warum
+function allergenDetail(r) {
+  const al = allergensOf(r);
+  const li = (list, cls) => Object.keys(list).map(k => `<li class="${state.diet.avoid.includes(k) ? cls : ""}"><b>${esc(ALLERGEN_BY_KEY[k].name)}</b>: ${esc(list[k].slice(0, 4).join(", "))}${list[k].length > 4 ? " …" : ""}</li>`).join("");
+  const has = li(al.has, "hit"), maybe = li(al.maybe, "hit");
+  const words = dietCheck(r).hits.filter(h => !ALLERGENS.some(a => a.name === h.name));
+  return `<details class="allergens" ${dietCheck(r).level !== "ok" ? "open" : ""}><summary>Allergene</summary>
+    ${words.length ? `<p>Von deiner Liste: ${words.map(h => `<b>${esc(h.name)}</b> (${esc(h.why.slice(0, 3).join(", "))})`).join(", ")}</p>` : ""}
+    ${has ? `<p class="meta">Enthalten</p><ul>${has}</ul>` : ""}
+    ${maybe ? `<p class="meta">Möglich, bitte Etikett oder Original prüfen</p><ul>${maybe}</ul>` : ""}
+    ${!has && !maybe ? "<p>In den Zutaten wurde keins der Hauptallergene gefunden.</p>" : ""}
+    <p class="hint">Automatisch aus dem Rezepttext erkannt, ohne Gewähr. Spuren sind nicht erfasst. Bei einer echten Allergie immer Originalrezept und Etiketten prüfen.</p></details>`;
+}
+
 function renderOutputs() {
   const f = state.filters;
   const out = { minP: f.minP, minDens: f.minDens, maxTime: f.maxTime ? f.maxTime + " Min" : "egal", minRating: f.minRating || "egal", minHealth: f.minHealth, maxPrice: f.maxPrice ? fmtEur(f.maxPrice) : "egal" };
@@ -230,6 +285,7 @@ function cardHtml(r) {
         <h3 data-open="${esc(r.id)}">${esc(r.title)}</h3>
         <span class="meta">Reicht für ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten</span>
         ${chips(r)}
+        ${dietNote(r)}
         <div class="actions">
           <button class="small" data-plan="${esc(r.id)}">Einplanen</button>
           <button class="small secondary" data-open="${esc(r.id)}">Details</button>
@@ -239,11 +295,18 @@ function cardHtml(r) {
       </div></article>`;
 }
 
+// Wie viele Rezepte nur wegen unsicherer Allergen-Angaben fehlen
+function dietInfo() {
+  if (!dietActive() || state.diet.unsure) return "";
+  const n = RECIPES.filter(r => !state.hidden[r.id] && dietCheck(r).level === "maybe" && passesFilters(r, state.filters)).length;
+  return n ? `, ${n} weitere sind bei den Allergenen unsicher und ausgeblendet` : "";
+}
+
 function renderCards() {
   const list = filtered();
   const nHidden = Object.keys(state.hidden).length;
   $("#result-info").textContent = RECIPES.length
-    ? `${list.length} von ${RECIPES.length} Rezepten passen${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
+    ? `${list.length} von ${RECIPES.length} Rezepten passen${dietInfo()}${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
     : "Noch keine Rezepte geladen.";
   $("#cards").innerHTML = list.slice(0, shown).map(cardHtml).join("");
   $("#more").classList.toggle("hidden", list.length <= shown);
@@ -313,6 +376,7 @@ function recipeDetail(id, meals) {
     <p class="meta">Rezept für ${fmt(r.servings, 1)} ${r.servings === 1 ? "Portion" : "Portionen"} = ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten${url ? ` ·
       <a href="${esc(url)}" target="_blank" rel="noopener">Original öffnen</a>` : ""}</p>
     ${chips(r)}
+    ${dietNote(r)}
     <p class="meta">Pro Mahlzeit (deine Portion): ${fmt(myKcal(r))} kcal · ${fmt(myP(r))} g Eiweiß · ${fmt(r.c != null ? r.c * factorFor(r) : null)} g KH · ${fmt(r.f != null ? r.f * factorFor(r) : null)} g Fett ·
       ca. ${fmtEur(mealPrice(r))}${pr.unknown ? ` <span title="Für ${pr.unknown} Zutaten gibt es keinen Preis in der Tabelle, sie sind mit einem Durchschnittspreis geschätzt.">(${pr.unknown} Zutaten geschätzt)</span>` : ""}</p>
     ${rt && (rt.s || rt.note || (rt.cooked || []).length) ? `<div class="my-note">
@@ -325,6 +389,7 @@ function recipeDetail(id, meals) {
       <small class="meta">(Faktor ${fmt(sc, 2)} aufs Rezept)</small></h3>
     <p class="meta">Alle ${meals} Mahlzeiten zusammen: ${fmt(myP(r) * meals)} g Eiweiß, ${fmt(myKcal(r) * meals)} kcal${r.pEst != null && r.pSrc == null ? ". Eiweiß mit den Zutaten gegengeprüft" : ""}.</p>
     <ul class="ing">${r.ing.map(i => `<li>${ingLine(i, sc)}</li>`).join("")}</ul>
+    ${allergenDetail(r)}
     ${r.steps && r.steps.length ? `<h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     <p class="form-actions">
       <button data-plan="${esc(r.id)}">Einplanen</button>
@@ -426,7 +491,7 @@ function slotHtml(d, t) {
   const tag = first ? "kochen" + (c.meals > 1 ? ` · ${c.meals} Mahlzeiten` : "")
     : (restPrev ? "Reste vom Vortag" : restLunch ? "Reste vom Mittag" : "aus dem Gefrierfach");
   return `<div class="slot filled ${cls}" data-slot="${key}"><span class="tag">${tag}</span>${esc(r ? r.title : "Rezept nicht mehr vorhanden")}
-    ${r ? `<span class="tag">${fmt(myP(r))} g Eiweiß · ${fmt(myKcal(r))} kcal</span>` : ""}</div>`;
+    ${r ? `<span class="tag">${fmt(myP(r))} g Eiweiß · ${fmt(myKcal(r))} kcal</span>${dietNote(r)}` : ""}</div>`;
 }
 
 function totalsHtml(d) {
@@ -521,7 +586,7 @@ function pickDialog(key) {
   const draw = () => {
     const q = $("#pick-q").value.toLowerCase();
     $("#pick-list").innerHTML = list.filter(r => !q || r.title.toLowerCase().includes(q)).slice(0, 150)
-      .map(r => `<div data-pick="${esc(r.id)}">${esc(r.title)} <span class="meta">· ${fmt(myP(r))} g Eiweiß · ${r.time || "?"} Min · ca. ${fmtEur(mealPrice(r))}${myRating(r.id) ? " · " + stars(myRating(r.id)) : ""} · ${esc(r.src)}</span></div>`).join("")
+      .map(r => `<div data-pick="${esc(r.id)}">${esc(r.title)} ${dietNote(r)} <span class="meta">· ${fmt(myP(r))} g Eiweiß · ${r.time || "?"} Min · ca. ${fmtEur(mealPrice(r))}${myRating(r.id) ? " · " + stars(myRating(r.id)) : ""} · ${esc(r.src)}</span></div>`).join("")
       || '<div class="meta">Nichts gefunden. Lockere die Filter unter „Vorschläge“.</div>';
   };
   $("#pick-q").addEventListener("input", draw);
@@ -549,7 +614,7 @@ function autoPlan() {
     filled++;
   }
   save(); renderPlan();
-  if (missing) alertBox(`${missing} Abende konnten nicht gefüllt werden, weil zu wenige Rezepte zu deinen Filtern und Kochzeiten passen.`);
+  if (missing) alertBox(`${missing} Abende konnten nicht gefüllt werden, weil zu wenige Rezepte zu deinen Filtern${dietActive() ? ", Allergenen" : ""} und Kochzeiten passen.`);
 }
 
 function alertBox(msg) { openModal(`<p>${esc(msg)}</p><button id="ab-ok">OK</button>`); $("#ab-ok").addEventListener("click", closeModal); }
@@ -787,7 +852,7 @@ function switchTab(name) {
 }
 
 function refreshAll() {
-  rebuildIndex(); renderOutputs(); renderCards(); renderPlan();
+  rebuildIndex(); renderOutputs(); renderDiet(); renderCards(); renderPlan();
   const active = document.querySelector(".tab.active");
   if (active && active.id === "tab-bibliothek") renderLibrary();
 }
@@ -848,8 +913,8 @@ function bindGlobal() {
 }
 
 (async function init() {
-  bindGlobal(); bindFilters(); bindSettings();
-  renderOutputs();
+  bindGlobal(); bindFilters(); bindDiet(); bindSettings();
+  renderOutputs(); renderDiet();
   await loadData();
   ensureWeek();
   refreshAll();
