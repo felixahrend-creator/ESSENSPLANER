@@ -31,6 +31,7 @@ MAX_PER_SOURCE = int(os.environ.get("MAX_PER_SOURCE", "60"))
 MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "4000"))
 DELAY = float(os.environ.get("DELAY", "1.5"))
 MIN_PROTEIN = float(os.environ.get("MIN_PROTEIN", "15"))   # g pro Rezeptportion
+MIN_KCAL = float(os.environ.get("MIN_KCAL", "150"))      # kcal pro Rezeptportion (darunter meist Beilage)
 MIN_DENSITY = float(os.environ.get("MIN_DENSITY", "4"))    # g Eiweiß pro 100 kcal
 VERBOSE = os.environ.get("VERBOSE") == "1"
 ONLY = [s.strip().lower() for s in os.environ.get("ONLY_SOURCES", "").split(",") if s.strip()]
@@ -236,7 +237,7 @@ def build_record(url, source, html):
     text = " ".join([title, str(cat), " ".join(kw[:15])])
     if EXCLUDE.search(text):
         return None, "kein Hauptgericht"
-    if kcal < 250 or kcal > 1800:
+    if kcal < MIN_KCAL or kcal > 1800:
         return None, "kcal unplausibel"
     if p < MIN_PROTEIN or p / kcal * 100 < MIN_DENSITY:
         return None, "zu wenig Eiweiß"
