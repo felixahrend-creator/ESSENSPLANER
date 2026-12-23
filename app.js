@@ -214,7 +214,9 @@ function renderDiet() {
 }
 function renderDietSummary() {
   const names = state.diet.avoid.map(k => ALLERGEN_BY_KEY[k] && ALLERGEN_BY_KEY[k].name.replace(/ \(.*/, "")).filter(Boolean).concat(dietWords());
-  $("#diet-summary").textContent = names.length ? "ohne " + names.join(", ") : "nichts ausgewählt";
+  // Kurze Erinnerung bei den Filtern, damit klar ist, warum Rezepte fehlen
+  $("#diet-line").classList.toggle("hidden", !names.length);
+  $("#diet-summary").textContent = "Allergene: ohne " + names.join(", ");
 }
 function bindDiet() {
   const changed = () => { save(); shown = PAGE; renderDietSummary(); renderCards(); renderPlan(); };
@@ -225,6 +227,7 @@ function bindDiet() {
     changed();
   });
   $("#diet-words").addEventListener("input", e => { state.diet.words = e.target.value; changed(); });
+  $("#diet-edit").addEventListener("click", () => { switchTab("einstellungen"); $("#diet-head").scrollIntoView(); });
   $("#diet-unsure").addEventListener("change", e => { state.diet.unsure = e.target.checked; changed(); });
 }
 

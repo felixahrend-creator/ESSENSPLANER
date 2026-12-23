@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261223c">
+  <link rel="stylesheet" href="style.css?v=20261223d">
 </head>
 <body>
   <header class="top">
@@ -67,16 +67,7 @@
               <option value="new">Neueste</option>
             </select></label>
         </div>
-        <details class="diet">
-          <summary>Allergene &amp; Unverträglichkeiten: <span id="diet-summary"></span></summary>
-          <p class="hint">Rezepte mit angehakten Allergenen werden nicht vorgeschlagen und nicht automatisch eingeplant. Die Auswahl bleibt auch beim Zurücksetzen der Filter.</p>
-          <div id="diet-list" class="diet-list"></div>
-          <label class="block">Weitere Zutaten meiden, mit Komma getrennt
-            <input type="text" id="diet-words" placeholder="z.B. Koriander, cilantro"></label>
-          <p class="hint">Viele Rezepte sind englisch, trag das englische Wort am besten mit ein.</p>
-          <label class="row"><input type="checkbox" id="diet-unsure"> <span>Auch unsichere Rezepte zeigen und einplanen (z.B. Brühe oder Gewürzmischung ohne genaue Angabe, unvollständige Zutatenliste), mit Hinweis „Bitte prüfen“</span></label>
-          <p class="hint">Automatisch aus dem Rezepttext erkannt, ohne Gewähr. Bei einer echten Allergie immer Originalrezept und Etiketten prüfen.</p>
-        </details>
+        <p class="meta hidden" id="diet-line"><span id="diet-summary"></span> <button class="link" id="diet-edit">ändern</button></p>
         <button class="link" id="reset-filters">Filter zurücksetzen</button>
       </details>
       <p class="meta" id="result-info"></p>
@@ -139,6 +130,16 @@
       <h2>Kochzeit pro Wochentag</h2>
       <p class="hint">Maximale Zeit fürs Abendessen in Minuten (0 = egal). Gilt beim automatischen Planen.</p>
       <div id="times" class="times"></div>
+      <h2 id="diet-head">Allergene &amp; Unverträglichkeiten</h2>
+      <div class="diet">
+        <p class="hint">Rezepte mit angehakten Allergenen werden nicht vorgeschlagen und nicht automatisch eingeplant.</p>
+        <div id="diet-list" class="diet-list"></div>
+        <label class="block">Weitere Zutaten meiden, mit Komma getrennt
+          <input type="text" id="diet-words" placeholder="z.B. Koriander, cilantro"></label>
+        <p class="hint">Viele Rezepte sind englisch, trag das englische Wort am besten mit ein.</p>
+        <label class="row"><input type="checkbox" id="diet-unsure"> <span>Auch unsichere Rezepte zeigen und einplanen (z.B. Brühe oder Gewürzmischung ohne genaue Angabe, unvollständige Zutatenliste), mit Hinweis „Bitte prüfen“</span></label>
+        <p class="hint">Automatisch aus dem Rezepttext erkannt, ohne Gewähr. Bei einer echten Allergie immer Originalrezept und Etiketten prüfen.</p>
+      </div>
       <h2>Vorrat</h2>
       <p class="hint">Diese Zutaten hast du immer zu Hause, sie landen nie auf der Einkaufsliste.</p>
       <div id="always-list"></div>
@@ -177,11 +178,11 @@
     </div>
   </div>
 
-  <script src="prices.js?v=20261223c"></script>
-  <script src="allergens.js?v=20261223c"></script>
-  <script src="library.js?v=20261223c"></script>
-  <script src="app.js?v=20261223c"></script>
-  <script src="sync.js?v=20261223c"></script>
+  <script src="prices.js?v=20261223d"></script>
+  <script src="allergens.js?v=20261223d"></script>
+  <script src="library.js?v=20261223d"></script>
+  <script src="app.js?v=20261223d"></script>
+  <script src="sync.js?v=20261223d"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
