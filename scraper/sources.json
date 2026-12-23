@@ -45,7 +45,6 @@
     "lang": "de",
     "pattern": "^https://www\\.lecker\\.de/[a-z0-9-]+-\\d+\\.html$",
     "seeds": [
-      "https://www.lecker.de/mexikanische-rezepte",
       "https://www.lecker.de/eiweissreiche-rezepte"
     ],
     "sitemaps": true
