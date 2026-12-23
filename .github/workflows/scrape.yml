@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # volle Historie, damit "git pull --rebase" vor dem Speichern klappt
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -38,6 +40,13 @@ jobs:
         run: python scraper/scrape.py
       - name: Rezepte prüfen (Klammer-Mengen, Eiweiß gegenrechnen)
         run: node scraper/pruefen.js
+      - name: Ergebnis sichern (falls das Speichern scheitert)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rezepte-${{ github.run_id }}
+          path: data/
+          retention-days: 14
       - name: Ergebnis speichern
         run: |
           git config user.name "rezept-bot"
@@ -45,7 +54,15 @@ jobs:
           git add data/
           if git diff --cached --quiet; then
             echo "Keine neuen Rezepte."
-          else
-            git commit -m "Rezepte aktualisiert ($(date +%F))"
-            git push
+            exit 0
           fi
+          git commit -m "Rezepte aktualisiert ($(date +%F))"
+          # Während des Laufs kann main sich geändert haben (z. B. gemergte PRs):
+          # neuen Stand holen, eigenen Commit oben drauf setzen, dann pushen.
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            echo "Push fehlgeschlagen, neuer Versuch in $((i * 10)) s"
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 10))
+          done
+          exit 1
