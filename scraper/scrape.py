@@ -28,7 +28,7 @@ SEEN = ROOT / "data" / "seen.json"
 SOURCES = Path(__file__).parent / "sources.json"
 
 MAX_PER_SOURCE = int(os.environ.get("MAX_PER_SOURCE", "60"))
-MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "4000"))
+MAX_TOTAL = int(os.environ.get("MAX_TOTAL", "6000"))
 DELAY = float(os.environ.get("DELAY", "1.5"))
 MIN_PROTEIN = float(os.environ.get("MIN_PROTEIN", "15"))   # g pro Rezeptportion
 MIN_KCAL = float(os.environ.get("MIN_KCAL", "150"))      # kcal pro Rezeptportion (darunter meist Beilage)
@@ -78,13 +78,13 @@ session.headers.update(HEADERS)
 _last_request = {}
 
 
-def fetch(url):
+def fetch(url, timeout=25):
     host = urlparse(url).netloc
     wait = DELAY - (time.time() - _last_request.get(host, 0))
     if wait > 0:
         time.sleep(wait)
     _last_request[host] = time.time()
-    r = session.get(url, timeout=25)
+    r = session.get(url, timeout=timeout)
     r.raise_for_status()
     return r.text
 
@@ -118,19 +118,27 @@ def safe(fn, default=None):
 
 # ---------------------------------------------------------------- Link-Suche
 
-def links_from_page(url, pattern):
+def links_from_page(url, pattern, lists=None):
+    """Rezept-Links einer Seite; mit lists=[] werden dort auch weitere Übersichtsseiten gesammelt."""
     try:
         html = fetch(url)
     except Exception as e:
         print(f"    Seite nicht ladbar: {url} ({e})")
         return []
     found = []
+    host = urlparse(url).netloc
     for href in re.findall(r'href=["\']([^"\'#]+)["\']', html):
         full = urljoin(url, href).split("?")[0]
-        if pattern.match(full) and full not in found:
-            found.append(full)
+        if pattern.match(full):
+            if full not in found:
+                found.append(full)
+        elif lists is not None and urlparse(full).netloc == host and "rezept" in full.lower() and full not in lists:
+            lists.append(full)
     print(f"    {len(found):4d} Links auf {url}")
     return found
+
+
+CRAWL_PAGES = int(os.environ.get("CRAWL_PAGES", "30"))
 
 
 def sitemap_urls(base, pattern, limit_files=40, limit_urls=6000):
@@ -150,7 +158,7 @@ def sitemap_urls(base, pattern, limit_files=40, limit_urls=6000):
             continue
         seen_maps.add(sm)
         try:
-            xml = fetch(sm)
+            xml = fetch(sm, timeout=90)
         except Exception:
             continue
         files += 1
@@ -168,8 +176,14 @@ def sitemap_urls(base, pattern, limit_files=40, limit_urls=6000):
 def discover(source):
     pattern = re.compile(source["pattern"])
     seeds = []
+    lists = [] if source.get("crawl") else None
     for s in source.get("seeds", []):
-        seeds += links_from_page(s, pattern)
+        seeds += links_from_page(s, pattern, lists)
+    if lists:
+        # Seiten ohne Sitemap: verlinkte Übersichtsseiten (eine Ebene tief) nach Rezepten absuchen
+        random.shuffle(lists)
+        for page in lists[:CRAWL_PAGES]:
+            seeds += links_from_page(page, pattern)
     extra = []
     if source.get("sitemaps"):
         base = source.get("base") or "https://" + urlparse(source["seeds"][0]).netloc
@@ -177,7 +191,18 @@ def discover(source):
         random.shuffle(extra)
     # Sitemap-Links: Süßes/Drinks schon am Link aussortieren, eiweißreiche Zutaten zuerst
     extra = [u for u in extra if not EXCLUDE.search(slug_words(u))]
-    extra.sort(key=lambda u: 0 if FAVORITE_HINT.search(slug_words(u)) else (1 if PROTEIN_HINT.search(slug_words(u)) else 2))
+    # Reihenfolge: 1 Lieblingsküche, 2 andere eiweißreiche, ... (damit nicht nur Mexikanisches kommt), dann der Rest
+    fav, prot, rest = [], [], []
+    for u in extra:
+        w = slug_words(u)
+        (fav if FAVORITE_HINT.search(w) else prot if PROTEIN_HINT.search(w) else rest).append(u)
+    mixed = []
+    while fav or prot:
+        if fav:
+            mixed.append(fav.pop(0))
+        mixed += prot[:2]
+        prot = prot[2:]
+    extra = mixed + rest
     out, have = [], set()
     for u in seeds + extra:
         if u not in have:
@@ -403,7 +428,8 @@ def is_transient(status):
 
 
 def done_before(seen, url):
-    return url in seen and not is_transient(seen[url])
+    # "ok"-Links, deren Rezept nicht (mehr) in der Datenbank ist (z. B. wegen MAX_TOTAL), neu holen
+    return url in seen and seen[url] != "ok" and not is_transient(seen[url])
 
 
 def main():
@@ -412,6 +438,11 @@ def main():
     recipes = {r["url"]: r for r in db.get("recipes", [])}
     sources = json.loads(SOURCES.read_text(encoding="utf-8"))
     summary = []
+    # Quellen mit wenig Rezepten zuerst (u. a. zuletzt gesperrte), damit sie nicht am Zeitbudget scheitern
+    have = {}
+    for r in recipes.values():
+        have[r["src"]] = have.get(r["src"], 0) + 1
+    sources.sort(key=lambda s: have.get(s["name"], 0))
     for src in sources:
         if ONLY and src["name"].lower() not in ONLY:
             continue

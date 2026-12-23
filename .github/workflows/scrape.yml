@@ -3,6 +3,7 @@ name: Rezepte einsammeln
 on:
   schedule:
     - cron: "0 4 * * 0"   # jeden Sonntag 04:00 UTC
+    - cron: "0 4 * * 3"   # und mittwochs: gesperrte Seiten öfter probieren
   workflow_dispatch:
     inputs:
       max_per_source:

@@ -352,5 +352,150 @@
     "seeds": [],
     "base": "https://www.lowcarbmaven.com",
     "sitemaps": true
+  },
+  {
+    "name": "Hungry Huy",
+    "lang": "en",
+    "pattern": "^https://www\\.hungryhuy\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.hungryhuy.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Takes Two Eggs",
+    "lang": "en",
+    "pattern": "^https://takestwoeggs\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://takestwoeggs.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Khin's Kitchen",
+    "lang": "en",
+    "pattern": "^https://khinskitchen\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://khinskitchen.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Rachel Cooks Thai",
+    "lang": "en",
+    "pattern": "^https://rachelcooksthai\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://rachelcooksthai.com",
+    "sitemaps": true
+  },
+  {
+    "name": "HWC Magazine",
+    "lang": "en",
+    "pattern": "^https://www\\.hwcmagazine\\.com/recipe/[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.hwcmagazine.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Nyonya Cooking",
+    "lang": "en",
+    "pattern": "^https://www\\.nyonyacooking\\.com/recipes/(?!categories/)[a-z0-9-]+~[A-Za-z0-9_-]+$",
+    "seeds": [],
+    "base": "https://www.nyonyacooking.com",
+    "sitemaps": true
+  },
+  {
+    "name": "No Recipes",
+    "lang": "en",
+    "pattern": "^https://norecipes\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://norecipes.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Chopstick Chronicles",
+    "lang": "en",
+    "pattern": "^https://www\\.chopstickchronicles\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.chopstickchronicles.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Pressure Cook Recipes",
+    "lang": "en",
+    "pattern": "^https://www\\.pressurecookrecipes\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.pressurecookrecipes.com",
+    "sitemaps": true
+  },
+  {
+    "name": "My Food Story",
+    "lang": "en",
+    "pattern": "^https://myfoodstory\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://myfoodstory.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Indian Ambrosia",
+    "lang": "en",
+    "pattern": "^https://indianambrosia\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://indianambrosia.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Emmi kocht einfach",
+    "lang": "de",
+    "pattern": "^https://emmikochteinfach\\.de/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://emmikochteinfach.de",
+    "sitemaps": true
+  },
+  {
+    "name": "Gaumenfreundin",
+    "lang": "de",
+    "pattern": "^https://www\\.gaumenfreundin\\.de/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.gaumenfreundin.de",
+    "sitemaps": true
+  },
+  {
+    "name": "Betty Bossi",
+    "lang": "de",
+    "pattern": "^https://www\\.bettybossi\\.ch/de/rezepte/rezept/[a-z0-9-]+-\\d+/?$",
+    "seeds": [
+      "https://www.bettybossi.ch/de/rezepte/"
+    ],
+    "base": "https://www.bettybossi.ch",
+    "sitemaps": true
+  },
+  {
+    "name": "essen & trinken",
+    "lang": "de",
+    "pattern": "^https://www\\.essen-und-trinken\\.de/rezepte/\\d+-rzpt-[a-z0-9-]+$",
+    "seeds": [
+      "https://www.essen-und-trinken.de/rezepte"
+    ],
+    "crawl": true,
+    "sitemaps": false
+  },
+  {
+    "name": "Brigitte",
+    "lang": "de",
+    "pattern": "^https://www\\.brigitte\\.de/rezepte/(?!backen/)[a-z0-9/-]+-\\d{6,}\\.html$",
+    "seeds": [
+      "https://www.brigitte.de/rezepte/"
+    ],
+    "crawl": true,
+    "sitemaps": false
+  },
+  {
+    "name": "Fooby",
+    "lang": "de",
+    "pattern": "^https://fooby\\.ch/de/rezepte/\\d+/[a-z0-9-]+$",
+    "seeds": [
+      "https://fooby.ch/de/rezepte.html"
+    ],
+    "base": "https://fooby.ch",
+    "crawl": true,
+    "sitemaps": true
   }
 ]
