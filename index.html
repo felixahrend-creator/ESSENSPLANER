@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261223k">
+  <link rel="stylesheet" href="style.css?v=20261223l">
 </head>
 <body>
   <header class="top">
@@ -74,6 +74,7 @@
               <option value="health">Gesundheit</option>
               <option value="cx">Komplexität</option>
               <option value="price">Preis (günstigste zuerst)</option>
+              <option value="offer">Angebote (größte Ersparnis zuerst)</option>
               <option value="mine">Meine Bewertung</option>
               <option value="new">Neueste</option>
             </select></label>
@@ -161,6 +162,13 @@
       <p id="pantry-msg" class="pantry-msg" role="status"></p>
       <div id="pantry-hits" class="pantry-hits"></div>
       <div id="always-list"></div>
+      <h2>Angebote</h2>
+      <p class="hint">Die App holt die aktuellen Prospekt-Angebote (über Marktguru) für deine Postleitzahl und die angehakten Märkte. Passt ein Angebot zu einer Zutat, rechnet sie mit dem Angebotspreis statt mit der Schätzung, und Rezepte zeigen „im Angebot“.</p>
+      <label class="row"><input type="checkbox" id="offer-on"> <span>Angebote berücksichtigen</span></label>
+      <label>Postleitzahl <input type="text" id="offer-zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="z.B. 50668"></label>
+      <div id="offer-markets" class="offer-markets"></div>
+      <p class="meta" id="offer-status" role="status"></p>
+      <button class="secondary" id="offer-refresh">Angebote jetzt neu laden</button>
       <h2>Eigene Preise</h2>
       <p class="hint">Die Preise sind grob geschätzt (Discounter, Ende 2026). Wo du es genauer weißt, trag deinen Preis ein, z.B. in der Einkaufsliste per Tipp auf den Preis.</p>
       <div id="price-list"></div>
@@ -196,15 +204,16 @@
     </div>
   </div>
 
-  <script src="aisles.js?v=20261223k"></script>
-  <script src="prices.js?v=20261223k"></script>
-  <script src="allergens.js?v=20261223k"></script>
-  <script src="library.js?v=20261223k"></script>
-  <script src="zutaten.js?v=20261223k"></script>
-  <script src="reste.js?v=20261223k"></script>
-  <script src="vorrat.js?v=20261223k"></script>
-  <script src="app.js?v=20261223k"></script>
-  <script src="sync.js?v=20261223k"></script>
+  <script src="aisles.js?v=20261223l"></script>
+  <script src="prices.js?v=20261223l"></script>
+  <script src="allergens.js?v=20261223l"></script>
+  <script src="library.js?v=20261223l"></script>
+  <script src="zutaten.js?v=20261223l"></script>
+  <script src="reste.js?v=20261223l"></script>
+  <script src="vorrat.js?v=20261223l"></script>
+  <script src="angebote.js?v=20261223l"></script>
+  <script src="app.js?v=20261223l"></script>
+  <script src="sync.js?v=20261223l"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

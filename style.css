@@ -483,3 +483,12 @@ button.left-chip { background: var(--card); color: var(--ink); border: 1.5px sol
 .pantry-hits { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
 .pantry-hits:empty { margin: 0 0 10px; }
 .pantry-hits button.secondary.on { background: var(--note-g); border-color: var(--green); color: var(--green); }
+
+/* Wochenangebote (angebote.js) */
+.chips .chip.offer { color: var(--green); font-weight: 700; }
+.offer-note { font-size: 13px; border-left: 3px solid var(--green); padding: 2px 0 2px 10px; margin: 10px 0; }
+.offer-note ul { margin: 4px 0 0; padding-left: 18px; }
+.offer-tag { color: var(--green); font-weight: 600; white-space: nowrap; }
+.offer-markets { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 6px 0; }
+.offer-markets .row { margin: 0; }
+#offer-zip { width: 7em; }
