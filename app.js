@@ -336,8 +336,30 @@ function openModal(html) {
   // frischer Knoten, damit keine alten Event-Listener hängen bleiben
   const old = $("#modal-body"); const nb = old.cloneNode(false); old.replaceWith(nb);
   nb.innerHTML = html; $("#modal").classList.remove("hidden");
+  syncModalHistory();
 }
-function closeModal() { $("#modal").classList.add("hidden"); $("#modal-body").innerHTML = ""; }
+function hideModal() { $("#modal").classList.add("hidden"); $("#modal-body").innerHTML = ""; }
+function closeModal() { hideModal(); syncModalHistory(); }
+
+// Zurück-Taste (Handy): Ein offenes Fenster hat einen eigenen Eintrag im Browser-Verlauf.
+// Zurück verlässt dann nur diesen Eintrag und schließt das Fenster statt der ganzen App.
+let leavingModal = false; // history.back() läuft asynchron und ist noch unterwegs
+function syncModalHistory() {
+  if (leavingModal) return; // popstate gleicht danach ab
+  const open = !$("#modal").classList.contains("hidden");
+  const entry = !!(history.state && history.state.modal);
+  if (open && !entry) history.pushState({ modal: true }, "");
+  else if (!open && entry) { leavingModal = true; history.back(); }
+}
+function bindBackButton() {
+  history.scrollRestoration = "manual"; // sonst springt die Seite beim Schließen
+  window.addEventListener("popstate", () => {
+    if (leavingModal) leavingModal = false;
+    else if (!(history.state && history.state.modal)) hideModal();
+    syncModalHistory();
+  });
+  syncModalHistory(); // nach Neuladen mit offenem Fenster den übrigen Eintrag entfernen
+}
 
 function fmtAmount(q, u) {
   if (q == null) return "";
@@ -932,6 +954,7 @@ function refreshAll() {
 }
 
 function bindGlobal() {
+  bindBackButton();
   $all("nav button").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
   $("#modal-close").addEventListener("click", closeModal);
   $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
