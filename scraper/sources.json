@@ -386,14 +386,6 @@
     "sitemaps": true
   },
   {
-    "name": "Runaway Rice",
-    "lang": "en",
-    "pattern": "^https://runawayrice\\.com/(?!appetizers/|desserts/|drinks/|basics/)[a-z0-9-]+/[a-z0-9-]+/$",
-    "seeds": [],
-    "base": "https://runawayrice.com",
-    "sitemaps": true
-  },
-  {
     "name": "HWC Magazine",
     "lang": "en",
     "pattern": "^https://www\\.hwcmagazine\\.com/recipe/[a-z0-9-]+/$",
@@ -442,27 +434,11 @@
     "sitemaps": true
   },
   {
-    "name": "Carve Your Craving",
-    "lang": "en",
-    "pattern": "^https://carveyourcraving\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
-    "base": "https://carveyourcraving.com",
-    "sitemaps": true
-  },
-  {
     "name": "Indian Ambrosia",
     "lang": "en",
     "pattern": "^https://indianambrosia\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
     "seeds": [],
     "base": "https://indianambrosia.com",
-    "sitemaps": true
-  },
-  {
-    "name": "Ruchi's Kitchen",
-    "lang": "en",
-    "pattern": "^https://www\\.ruchiskitchen\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
-    "base": "https://www.ruchiskitchen.com",
     "sitemaps": true
   },
   {
