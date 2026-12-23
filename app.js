@@ -20,6 +20,7 @@ const DEFAULTS = {
   ratings: {}, // eigene Bewertungen, Notizen, Koch-Daten (library.js)
   left: { items: [] }, // Reste, nach denen gesucht wird (reste.js), getrennt vom Vorrat
   prices: {},  // eigene Zutatenpreise (prices.js)
+  offers: { on: true, zip: "50668", markets: [126802, 126765] }, // Wochenangebote (angebote.js): PLZ, Marktguru-Händlernummern (REWE, PENNY)
   quick: { slots: {}, max: 15, cold: false }, // Lückenfüller: markierte Mahlzeiten ("2A": 1), Höchstzeit, kalte Gerichte erlaubt
 };
 
@@ -176,6 +177,7 @@ function sorted(list) {
     cx: (a, b) => a.cx - b.cx,
     new: (a, b) => (b.added || "").localeCompare(a.added || ""),
     price: (a, b) => mealPrice(a) - mealPrice(b),
+    offer: (a, b) => recipePrice(b).offers.length - recipePrice(a).offers.length || mealPrice(a) - mealPrice(b),
     mine: (a, b) => myRating(b.id) - myRating(a.id) || myP(b) - myP(a),
   }[k] || ((a, b) => 0);
   return list.slice().sort(by);
@@ -271,9 +273,21 @@ function chips(r) {
     <span class="chip">${r.time ? r.time + " Min" : "Zeit ?"}</span>
     <span class="chip">${CX[r.cx]}</span>
     <span class="chip">ca. ${fmtEur(mealPrice(r))}</span>
+    ${offerChip(r)}
     ${myRating(r.id) ? `<span class="chip mine" title="Deine Bewertung">Du: ${stars(myRating(r.id))}</span>` : r.rating ? `<span class="chip">★ ${fmt(r.rating, 1)}</span>` : ""}
     <span class="chip">Gesundheit ${r.health}/5</span>
   </div>`;
+}
+
+function offerChip(r) {
+  const of = recipePrice(r).offers;
+  if (!of.length) return "";
+  return `<span class="chip offer" title="${esc(of.map(offerLabel).join("\n"))}">${of.length === 1 ? "1 Zutat" : of.length + " Zutaten"} im Angebot</span>`;
+}
+function offerLines(r) {
+  const of = recipePrice(r).offers;
+  if (!of.length) return "";
+  return `<div class="offer-note"><b>Im Angebot</b> (Preis oben schon damit gerechnet):<ul>${of.map(o => `<li>${esc(offerLabel(o))}</li>`).join("")}</ul></div>`;
 }
 
 function kicker(r) {
@@ -417,6 +431,7 @@ function recipeDetail(id, meals) {
     ${dietNote(r)}
     <p class="meta">Pro Mahlzeit (deine Portion): ${fmt(myKcal(r))} kcal · ${fmt(myP(r))} g Eiweiß · ${fmt(r.c != null ? r.c * factorFor(r) : null)} g KH · ${fmt(r.f != null ? r.f * factorFor(r) : null)} g Fett ·
       ca. ${fmtEur(mealPrice(r))}${pr.unknown ? ` <span title="Für ${pr.unknown} Zutaten gibt es keinen Preis in der Tabelle, sie sind mit einem Durchschnittspreis geschätzt.">(${pr.unknown} Zutaten geschätzt)</span>` : ""}</p>
+    ${offerLines(r)}
     ${rt && (rt.s || rt.note || (rt.cooked || []).length) ? `<div class="my-note">
       ${rt.s ? `<span class="stars-txt">${stars(rt.s)}</span>` : ""}
       ${(rt.cooked || []).length ? `<span class="meta">${rt.cooked.length}× gekocht, zuletzt ${fmtDay(rt.cooked[rt.cooked.length - 1])}</span>` : ""}
@@ -768,6 +783,7 @@ function shoppingItems() {
         addToShop(items[id], i, sc);
         const pr = ingredientPrice(raw, i.q * sc, i.u, key);
         items[id].eur += pr.eur; if (!pr.known) items[id].guessed = true;
+        if (pr.offer) items[id].offer = pr.offer;
       }
       if (!items[id].uses.includes(r.title)) items[id].uses.push(r.title);
     }
@@ -830,7 +846,7 @@ function renderShopping() {
       ${list.map(i => (i.aisle[0] !== last ? `<div class="aisle">${esc((last = i.aisle[0], i.aisle[1]))}</div>` : "") + `<label class="shop-item ${state.checked[i.id] ? "done" : ""}">
         <input type="checkbox" data-check="${esc(i.id)}" ${state.checked[i.id] ? "checked" : ""}>
         <span class="amt">${esc(i.show.amt)}</span>
-        <span class="name">${esc(i.show.name)}${i.show.extra ? ` <span class="meta">(${esc(i.show.extra)})</span>` : ""} <small class="uses" title="${esc(i.uses.join(", "))}">${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])}</small></span>
+        <span class="name">${esc(i.show.name)}${i.show.extra ? ` <span class="meta">(${esc(i.show.extra)})</span>` : ""} <small class="uses" title="${esc(i.uses.join(", "))}">${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])}</small>${i.offer && !state.prices[i.key] ? ` <small class="offer-tag" title="${esc(i.offer.name + (i.offer.desc ? " · " + i.offer.desc : ""))}">Angebot ${esc(i.offer.market)} ${esc(fmtOfferEnd(i.offer))}</small>` : ""}</span>
         ${i.q != null ? `<button class="link small price" data-price="${esc(i.key)}" data-pname="${esc(i.name)}" title="Preis ändern">${state.prices[i.key] ? "" : "ca. "}${fmtEur(i.eur)}${i.guessed ? "?" : ""}</button>` : ""}</label>`).join("")}
       <div class="bon-total"><span>Summe ca.</span><span>${fmtEur(sum(list))}</span></div>
     </div>`;
@@ -871,6 +887,7 @@ function renderSettings() {
   $("#price-list").innerHTML = pk.length
     ? pk.map(k => { const x = state.prices[k]; return `<span class="chip"><button class="link small" data-price="${esc(k)}" data-pname="${esc(x.name || k)}">${esc(x.name || k)}: ${fmtEur(x.e)} pro ${x.per === "Stk" ? "Stück" : "kg"}</button> <button class="link small" data-unprice="${esc(k)}" title="Wieder schätzen">×</button></span>`; }).join(" ")
     : '<p class="hint">Keine. In der Einkaufsliste auf einen Preis tippen, um ihn zu ändern.</p>';
+  renderOfferSettings();
 }
 
 function bindSettings() {
@@ -884,6 +901,7 @@ function bindSettings() {
     if (b) { state.pantry.always = state.pantry.always.filter(k => k !== b.dataset.unalways); save(); renderSettings(); }
   });
   bindPantryInput();
+  bindOfferSettings();
   $("#price-list").addEventListener("click", e => {
     const b = e.target.closest("[data-unprice]");
     if (b) { delete state.prices[b.dataset.unprice]; save(); clearPriceCache(); renderSettings(); refreshAll(); }
@@ -1079,7 +1097,9 @@ function bindGlobal() {
   showTab(savedTab()); // sofort anzeigen, Inhalt folgt nach dem Laden der Rezepte
   await loadData();
   ensureWeek();
+  buildOfferIndex(); // Angebote aus dem Zwischenspeicher, frische kommen unten nach
   refreshAll();
   switchTab(savedTab());
   if (typeof Sync !== "undefined") Sync.init();
+  fetchOffers();
 })();

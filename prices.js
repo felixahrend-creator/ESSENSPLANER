@@ -253,6 +253,12 @@ function ingredientPrice(key, q, u, skey) {
     }
     return { eur: gramsOf(q, u, o) / 1000 * own.e, known: true };
   }
+  // Wochenangebot eines gewählten Markts (angebote.js) geht vor die Tabelle
+  const off = typeof offerPrice === "function" ? offerPrice(skey || key, rule) : null;
+  if (off) {
+    const amount = off.per === "Stk" ? (pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100)) : gramsOf(q, u, o) / 1000;
+    return { eur: amount * off.e, known: true, offer: off.o };
+  }
   if (o.stk != null) {
     const pieces = pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100);
     return { eur: pieces * o.stk, known: !!rule };
@@ -265,14 +271,16 @@ const recipePriceCache = new Map();
 function recipePrice(r) {
   if (recipePriceCache.has(r)) return recipePriceCache.get(r);
   let eur = 0, unknown = 0;
+  const offers = [];
   for (const i of r.ing || []) {
     const key = i.k || String(i.n || "").toLowerCase();
     if (!key || i.q == null) continue;
     const p = ingredientPrice(key, i.q, i.u, shopNameOf(i).key);
     eur += p.eur;
     if (!p.known) unknown++;
+    if (p.offer && !offers.includes(p.offer)) offers.push(p.offer);
   }
-  const res = { perServing: r.servings ? eur / r.servings : eur, unknown };
+  const res = { perServing: r.servings ? eur / r.servings : eur, unknown, offers };
   recipePriceCache.set(r, res);
   return res;
 }
