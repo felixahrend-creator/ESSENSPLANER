@@ -129,7 +129,7 @@ const PRICE_TABLE = [
   // Gemüse
   ["frühlingszwiebel|lauchzwiebel|green onion|scallion|spring onion", { kg: 6, st: 15, bund: 100 , dens: 0.5 , pr: 2 }],
   ["zwiebel|onion|schalotte|shallot", { kg: 1.5, st: 100 , dens: 0.5 , pr: 1.5 }],
-  ["knoblauch|garlic", { kg: 8, st: 5 , pr: 6 }],
+  ["knoblauch|garlic", { kg: 8, st: 5, pck: 15 , pr: 6 }],
   ["karotte|möhre|mohrrübe|carrot", { kg: 1.2, st: 100, bund: 500 , dens: 0.5 , pr: 1 }],
   ["tomate|tomato", { kg: 3, st: 100 , dens: 0.5 , pr: 1 }],
   ["zucchini|courgette", { kg: 2.5, st: 250 , dens: 0.5 , pr: 2 }],
