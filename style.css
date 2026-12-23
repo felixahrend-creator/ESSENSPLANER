@@ -220,3 +220,79 @@ label.row { display: flex; gap: 8px; align-items: baseline; margin: 8px 0; }
   .undo-bar { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
   .plan-grid .day { border-top: 1px solid var(--line); padding-top: 14px; }
 }
+
+/* ---------- Bedienung & Details (Handy) ---------- */
+html { -webkit-tap-highlight-color: transparent; }
+body.modal-open { overflow: hidden; }
+button:active, .secondary:active { opacity: .75; }
+.card[data-open] { cursor: pointer; }
+.card img { transition: opacity .15s; }
+.card[data-open]:active img { opacity: .85; }
+.slot:not(.off):active, .pick-list div:active { background: var(--accent-soft); }
+input[type=checkbox], input[type=radio] { width: 18px; height: 18px; flex-shrink: 0; vertical-align: -3px; }
+.filters summary .count { margin-left: 6px; color: var(--accent); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.filters summary .count:empty { display: none; }
+.filters summary .count::before { content: "· "; color: var(--muted); }
+
+/* Fenster: Schließen-Knopf bleibt beim Scrollen sichtbar */
+.modal-box .close { position: sticky; top: 10px; float: none; display: flex; align-items: center; justify-content: center; margin: -10px -10px -30px auto; z-index: 3;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 1px 4px rgba(0,0,0,.15); font-size: 24px; line-height: 1; }
+.modal-box img.hero { display: block; max-height: 300px; }
+
+/* Rezept: Zutaten als Liste mit Trennlinien, Schritte nummeriert wie im Kochbuch */
+.modal-box .ing-head { margin-top: 26px; }
+ul.ing { list-style: none; padding: 0; margin: 10px 0; }
+ul.ing li { padding: 7px 0; border-bottom: 1px solid var(--line); }
+ul.ing li:last-child { border-bottom: 0; }
+ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 10px 0; }
+ol.steps li { counter-increment: step; position: relative; padding: 0 0 14px 40px; line-height: 1.55; }
+ol.steps li::before { content: counter(step); position: absolute; left: 0; top: -1px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--accent);
+  color: var(--accent); font-family: var(--serif); font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.more-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.sticky-actions { position: sticky; bottom: 0; display: flex; gap: 8px; margin: 16px -24px -24px; padding: 12px 24px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: #fff; border-top: 1px solid var(--line); z-index: 2; box-shadow: 0 30px 0 #fff; }
+.sticky-actions button { flex: 1; }
+.sticky-actions .secondary.on { color: var(--accent); border-color: var(--accent); }
+
+/* Gericht im Plan: Aktionen als Liste */
+.action-list { display: flex; flex-direction: column; gap: 0; margin: 18px 0 0; border-top: 1px solid var(--line); }
+.action-list button { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; padding: 14px 4px; text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 500; color: var(--ink); }
+.action-list button::after { content: "›"; float: right; color: var(--muted); font-size: 18px; line-height: 1; }
+.action-list button.danger { color: var(--accent); }
+.action-list button.danger::after { content: none; }
+
+/* Vorrat-Abfrage */
+.pantry-list { display: block; margin: 10px 0 16px; }
+.pantry-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.pantry-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pantry-row .star { text-decoration: none; font-size: 20px; padding: 0 4px; color: var(--muted); }
+
+/* Einkaufsliste */
+.shop-group .group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.shop-group .group-head small { white-space: nowrap; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; }
+.shop-item { align-items: flex-start; gap: 10px; padding: 10px 0; cursor: pointer; }
+.shop-item input { margin-top: 2px; }
+.shop-item .amt { min-width: 64px; }
+.shop-item .uses { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-item.done .uses { text-decoration: none; }
+
+@media (max-width: 700px) {
+  .top { position: static; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; }
+  h1 { font-size: 24px; }
+  nav button { font-size: 10.5px; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  nav button.active svg { stroke-width: 2; }
+  .modal { padding: 12px 0 0; }
+  .modal-box { min-height: calc(100% - 12px); border-radius: 12px 12px 0 0; padding: 20px 18px 24px; }
+  .modal-box img.hero { margin: -20px -18px 0; width: calc(100% + 36px); max-width: none; max-height: 260px; border-radius: 12px 12px 0 0; }
+  .sticky-actions { margin: 16px -18px -24px; padding-left: 18px; padding-right: 18px; }
+  .plan-head { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .plan-head label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .plan-head input, .plan-head select { width: 100%; }
+  .plan-head > button { width: 100%; padding-left: 8px; padding-right: 8px; }
+  #tab-einkauf .plan-head > button { grid-column: auto; }
+}
+#modal-body > .kicker { display: block; margin-top: 16px; }
+#modal-body > .kicker + h2 { margin-top: 6px; }
+.modal-box .ing-head small { display: block; margin-top: 2px; }
+.modal { padding-bottom: 0; } /* sonst schwebt die feste Knopfleiste über dem unteren Rand */
+.modal-box { margin-bottom: 0; }

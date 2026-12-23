@@ -257,6 +257,8 @@ function renderOutputs() {
   const f = state.filters;
   const out = { minP: f.minP, minDens: f.minDens, maxTime: f.maxTime ? f.maxTime + " Min" : "egal", minRating: f.minRating || "egal", minHealth: f.minHealth, maxPrice: f.maxPrice ? fmtEur(f.maxPrice) : "egal" };
   $all("[data-out]").forEach(el => { el.textContent = out[el.dataset.out]; });
+  const n = Object.keys(DEFAULTS.filters).filter(k => k !== "sort" && f[k] !== DEFAULTS.filters[k]).length;
+  const fc = $("#filter-count"); if (fc) fc.textContent = n ? `${n} geändert` : "";
 }
 
 // ------------------------------------------------------------------ Vorschläge
@@ -282,8 +284,8 @@ function kicker(r) {
 function cardHtml(r) {
   const img = safeUrl(r.img);
   const own = isOwn(r.id);
-  return `<article class="card">
-      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg${own ? " own" : ""}" data-open="${esc(r.id)}">${own ? `<span>${esc(r.title)}</span>` : ""}</div>`}
+  return `<article class="card" data-open="${esc(r.id)}">
+      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg${own ? " own" : ""}">${own ? `<span>${esc(r.title)}</span>` : ""}</div>`}
       <div class="body">
         <span class="kicker">${kicker(r)}</span>
         <h3 data-open="${esc(r.id)}">${esc(r.title)}</h3>
@@ -338,10 +340,13 @@ function showUndo(msg, undo) {
 function openModal(html) {
   // frischer Knoten, damit keine alten Event-Listener hängen bleiben
   const old = $("#modal-body"); const nb = old.cloneNode(false); old.replaceWith(nb);
+  const wasOpen = !$("#modal").classList.contains("hidden");
   nb.innerHTML = html; $("#modal").classList.remove("hidden");
+  if (!wasOpen) $("#modal").scrollTop = 0; // neues Fenster oben, aktualisiertes bleibt an seiner Stelle
+  document.body.classList.add("modal-open");
   syncModalHistory();
 }
-function hideModal() { $("#modal").classList.add("hidden"); $("#modal-body").innerHTML = ""; }
+function hideModal() { $("#modal").classList.add("hidden"); $("#modal-body").innerHTML = ""; document.body.classList.remove("modal-open"); }
 function closeModal() { hideModal(); syncModalHistory(); }
 
 // Zurück-Taste (Handy): Ein offenes Fenster hat einen eigenen Eintrag im Browser-Verlauf.
@@ -411,19 +416,21 @@ function recipeDetail(id, meals) {
       ${rt.note ? `<p>${esc(rt.note)}</p>` : ""}</div>` : ""}
     ${r.pSrc != null ? `<p class="check-note">Die Quelle gibt ${fmt(r.pSrc)} g Eiweiß pro Portion an. Nach den Zutaten sind es eher ${fmt(r.p)} g, deshalb rechnet die App mit ${fmt(r.p)} g.</p>` : ""}
     ${r.servSrc != null ? `<p class="check-note">Die Quelle sagt ${fmt(r.servSrc)} Portionen, ihre Nährwerte passen aber zu ${fmt(r.servings)} ${r.servings === 1 ? "Portion" : "Portionen"} (nach den Zutaten nachgerechnet). Die App rechnet mit ${fmt(r.servings)}.</p>` : ""}
-    <h3>Zutaten für <select id="detail-meals">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
+    <h3 class="ing-head">Zutaten für <select id="detail-meals">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
       <small class="meta">(Faktor ${fmt(sc, 2)} aufs Rezept)</small></h3>
     <p class="meta">Alle ${meals} Mahlzeiten zusammen: ${fmt(myP(r) * meals)} g Eiweiß, ${fmt(myKcal(r) * meals)} kcal${r.pEst != null && r.pSrc == null ? ". Eiweiß mit den Zutaten gegengeprüft" : ""}.</p>
     <ul class="ing">${r.ing.map(i => `<li>${ingLine(i, sc)}</li>`).join("")}</ul>
     ${allergenDetail(r)}
     ${r.steps && r.steps.length ? `<h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
-    <p class="form-actions">
-      <button data-plan="${esc(r.id)}">Einplanen</button>
+    <p class="more-actions">
       <button class="secondary" id="dt-rate">Gekocht? Bewerten</button>
-      ${own ? "" : `<button class="secondary" data-lib="${esc(r.id)}">${inLib(id) ? "Gemerkt" : "Merken"}</button>`}
       <button class="secondary" id="dt-edit">${own ? "Bearbeiten" : "Anpassen"}</button>
       ${own ? "" : `<button class="secondary" data-hide="${esc(r.id)}">Rauswerfen</button>`}
     </p>
+    <div class="sticky-actions">
+      <button data-plan="${esc(r.id)}">Einplanen</button>
+      ${own ? "" : `<button class="secondary${inLib(id) ? " on" : ""}" data-lib="${esc(r.id)}">${inLib(id) ? "✓ Gemerkt" : "Merken"}</button>`}
+    </div>
   `);
   $("#dt-rate").addEventListener("click", () => rateDialog(id));
   $("#dt-edit").addEventListener("click", () => editDialog(id));
@@ -609,7 +616,7 @@ function renderPlanCost() {
 
 function renderFreezer() {
   const items = Object.keys(state.plan.cooks).filter(cid => frozenLeft(cid) > 0);
-  $("#freezer").innerHTML = items.length ? `<h2>Gefrierfach</h2><p class="hint">Diese Portionen werden zusätzlich gekocht und eingefroren. Klick auf ein freies Feld, um sie einzuplanen.</p>
+  $("#freezer").innerHTML = items.length ? `<h2>Gefrierfach</h2><p class="hint">Diese Portionen werden zusätzlich gekocht und eingefroren. Tipp auf ein freies Feld, um sie einzuplanen.</p>
     <ul>${items.map(cid => { const r = BY_ID[state.plan.cooks[cid].rid]; return `<li>${frozenLeft(cid)}× ${esc(r ? r.title : "?")}</li>`; }).join("")}</ul>` : "";
 }
 
@@ -623,13 +630,13 @@ function slotDialog(key) {
       <p class="meta">${dayLabel(d)} ${t === "L" ? "Mittag" : "Abend"}</p>
       <p>Insgesamt kochen für <select id="sd-meals">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === c.meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
       <span class="hint">(eingeplant: ${cookSlots(cid).length}, eingefroren: ${frozenLeft(cid)})</span></p>
-      <p style="display:flex;gap:8px;flex-wrap:wrap">
+      <p class="action-list">
         ${r ? `<button class="secondary" id="sd-open">Rezept ansehen</button>` : ""}
         ${r ? `<button class="secondary" id="sd-rate">Gekocht? Bewerten</button>` : ""}
         <button class="secondary" id="sd-swap">Anderes Gericht</button>
         ${d < 7 && !isQuick(key) ? `<button class="secondary" id="sd-quick">Schnelles Gericht stattdessen</button>` : ""}
-        <button class="secondary" id="sd-remove-one">Nur diese Mahlzeit entfernen</button>
-        <button class="secondary" id="sd-remove-all">Ganzes Gericht entfernen</button>
+        <button class="secondary danger" id="sd-remove-one">Nur diese Mahlzeit entfernen</button>
+        <button class="secondary danger" id="sd-remove-all">Ganzes Gericht entfernen</button>
       </p>`);
     $("#sd-meals").addEventListener("change", e => {
       c.meals = Math.max(Number(e.target.value), 1);
@@ -761,9 +768,9 @@ function pantryDialog() {
   openModal(`
     <h2>Was hast du schon zu Hause?</h2>
     <p class="hint">Hak ab, was noch da ist. Mit ★ merkst du dir Zutaten, die du immer im Haus hast. Danach fragt die App nicht mehr danach.</p>
-    <div class="check-grid">${basics.sort((a, b) => a.name.localeCompare(b.name)).map(i => `
-      <label><input type="checkbox" data-have="${esc(i.key)}" ${state.pantry.have.includes(i.key) ? "checked" : ""}> ${esc(i.name)}
-        <button class="link small" data-always="${esc(i.key)}" title="Immer zu Hause">★</button></label>`).join("")}</div>
+    <div class="check-grid pantry-list">${basics.sort((a, b) => a.name.localeCompare(b.name)).map(i => `
+      <label class="pantry-row"><input type="checkbox" data-have="${esc(i.key)}" ${state.pantry.have.includes(i.key) ? "checked" : ""}> <span>${esc(i.name)}</span>
+        <button class="link small star" data-always="${esc(i.key)}" title="Immer zu Hause" aria-label="Immer zu Hause">☆</button></label>`).join("")}</div>
     <button id="pantry-ok">Einkaufsliste anzeigen</button>`);
   $("#modal-body").addEventListener("click", e => {
     const a = e.target.closest("[data-always]");
@@ -796,11 +803,11 @@ function renderShopping() {
   const html = groups.map(([trip, title, hint]) => {
     const list = items.filter(i => i.trip === trip).sort((a, b) => a.name.localeCompare(b.name));
     if (!list.length) return "";
-    return `<div class="shop-group"><h3>${esc(title)} <small class="meta">ca. ${fmtEur(sum(list))}</small></h3><p class="hint">${esc(hint)}</p>
+    return `<div class="shop-group"><h3 class="group-head"><span>${esc(title)}</span> <small class="meta">ca. ${fmtEur(sum(list))}</small></h3><p class="hint">${esc(hint)}</p>
       ${list.map(i => `<label class="shop-item ${state.checked[i.id] ? "done" : ""}">
         <input type="checkbox" data-check="${esc(i.id)}" ${state.checked[i.id] ? "checked" : ""}>
         <span class="amt">${esc(fmtAmount(i.q, i.u))}</span>
-        <span class="name">${esc(i.name)}${i.pcsOk && i.pcs ? ` <span class="meta">(${esc(fmtAmount(i.pcs, i.pu))}${i.pu ? "" : " Stück"})</span>` : ""} <small class="meta" title="${esc(i.uses.join(", "))}">(${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])})</small></span>
+        <span class="name">${esc(i.name)}${i.pcsOk && i.pcs ? ` <span class="meta">(${esc(fmtAmount(i.pcs, i.pu))}${i.pu ? "" : " Stück"})</span>` : ""} <small class="uses" title="${esc(i.uses.join(", "))}">${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])}</small></span>
         ${i.q != null ? `<button class="link small price" data-price="${esc(i.key)}" data-pname="${esc(i.name)}" title="Preis ändern">${state.prices[i.key] ? "" : "ca. "}${fmtEur(i.eur)}${i.guessed ? "?" : ""}</button>` : ""}</label>`).join("")}
     </div>`;
   }).join("");
@@ -956,12 +963,18 @@ function showTab(name) {
   $all(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + name));
 }
 
+const tabScroll = {};
 function switchTab(name) {
+  const cur = document.querySelector(".tab.active");
+  if (cur) tabScroll[cur.id] = window.scrollY;
+  const same = cur && cur.id === "tab-" + name;
   rememberTab(name); showTab(name);
   if (name === "plan") renderPlan();
   if (name === "einkauf") renderShopping();
   if (name === "einstellungen") renderSettings();
   if (name === "bibliothek") renderLibrary();
+  // nochmal auf den aktiven Bereich tippen = nach oben
+  window.scrollTo(0, same ? 0 : tabScroll["tab-" + name] || 0);
 }
 
 function refreshAll() {
@@ -997,9 +1010,11 @@ function bindGlobal() {
       });
       return;
     }
-    const o = e.target.closest("[data-open]"); const p = e.target.closest("[data-plan]");
-    if (o) recipeDetail(o.dataset.open);
-    if (p) planDialog(p.dataset.plan);
+    const p = e.target.closest("[data-plan]");
+    if (p) { planDialog(p.dataset.plan); return; }
+    const o = e.target.closest("[data-open]");
+    // Tipp irgendwo auf die Karte (Foto, Titel, Werte) öffnet das Rezept, andere Knöpfe darin nicht
+    if (o && (o.matches("button") || !e.target.closest("button, a, input, select, label"))) recipeDetail(o.dataset.open);
   });
   $("#more").addEventListener("click", () => { shown += PAGE; renderCards(); });
   $("#new-recipe").addEventListener("click", () => editDialog(null));
@@ -1032,6 +1047,7 @@ function bindGlobal() {
 (async function init() {
   bindGlobal(); bindFilters(); bindDiet(); bindSettings();
   renderOutputs(); renderDiet();
+  if (window.matchMedia && matchMedia("(max-width: 700px)").matches) $("#tab-vorschlaege .filters").open = false;
   showTab(savedTab()); // sofort anzeigen, Inhalt folgt nach dem Laden der Rezepte
   await loadData();
   ensureWeek();
