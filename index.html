@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261223d">
+  <link rel="stylesheet" href="style.css?v=20261223e">
 </head>
 <body>
   <header class="top">
@@ -28,7 +28,7 @@
   <main>
     <section id="tab-vorschlaege" class="tab active">
       <details class="filters" open>
-        <summary>Filter &amp; Sortierung</summary>
+        <summary>Filter &amp; Sortierung <span id="filter-count" class="count"></span></summary>
         <div class="filter-grid">
           <label>Eiweiß pro Mahlzeit (deine Portion) ≥ <b><span data-out="minP"></span> g</b>
             <input type="range" min="0" max="120" step="5" data-filter="minP"></label>
@@ -178,11 +178,11 @@
     </div>
   </div>
 
-  <script src="prices.js?v=20261223d"></script>
-  <script src="allergens.js?v=20261223d"></script>
-  <script src="library.js?v=20261223d"></script>
-  <script src="app.js?v=20261223d"></script>
-  <script src="sync.js?v=20261223d"></script>
+  <script src="prices.js?v=20261223e"></script>
+  <script src="allergens.js?v=20261223e"></script>
+  <script src="library.js?v=20261223e"></script>
+  <script src="app.js?v=20261223e"></script>
+  <script src="sync.js?v=20261223e"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
