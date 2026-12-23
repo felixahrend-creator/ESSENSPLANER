@@ -474,3 +474,12 @@ button.left-chip { background: var(--card); color: var(--ink); border: 1.5px sol
 .left-box .meta:empty { display: none; }
 .left-note { font-size: 13px; background: var(--note-y); padding: 4px 8px; border-radius: 3px; align-self: flex-start; }
 .ing li.left-hit { background: var(--note-y); }
+
+/* Vorrat eintippen */
+.pantry-form { display: flex; gap: 8px; max-width: 520px; margin: 10px 0 0; }
+.pantry-form input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 12px; }
+.pantry-msg { margin: 8px 0 0; font-size: 14px; }
+.pantry-msg:empty { display: none; }
+.pantry-hits { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.pantry-hits:empty { margin: 0 0 10px; }
+.pantry-hits button.secondary.on { background: var(--note-g); border-color: var(--green); color: var(--green); }

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261223i">
+  <link rel="stylesheet" href="style.css?v=20261223j">
 </head>
 <body>
   <header class="top">
@@ -154,6 +154,12 @@
       </div>
       <h2>Vorrat</h2>
       <p class="hint">Diese Zutaten hast du immer zu Hause, sie landen nie auf der Einkaufsliste.</p>
+      <form id="pantry-form" class="pantry-form" autocomplete="off">
+        <input type="text" id="pantry-add" aria-label="Zutat für den Vorrat" placeholder="z.B. Salz, Olivenöl, Reis" enterkeyhint="done" autocapitalize="sentences">
+        <button>Eintragen</button>
+      </form>
+      <p id="pantry-msg" class="pantry-msg" role="status"></p>
+      <div id="pantry-hits" class="pantry-hits"></div>
       <div id="always-list"></div>
       <h2>Eigene Preise</h2>
       <p class="hint">Die Preise sind grob geschätzt (Discounter, Ende 2026). Wo du es genauer weißt, trag deinen Preis ein, z.B. in der Einkaufsliste per Tipp auf den Preis.</p>
@@ -190,14 +196,15 @@
     </div>
   </div>
 
-  <script src="aisles.js?v=20261223i"></script>
-  <script src="prices.js?v=20261223i"></script>
-  <script src="allergens.js?v=20261223i"></script>
-  <script src="library.js?v=20261223i"></script>
-  <script src="zutaten.js?v=20261223i"></script>
-  <script src="reste.js?v=20261223i"></script>
-  <script src="app.js?v=20261223i"></script>
-  <script src="sync.js?v=20261223i"></script>
+  <script src="aisles.js?v=20261223j"></script>
+  <script src="prices.js?v=20261223j"></script>
+  <script src="allergens.js?v=20261223j"></script>
+  <script src="library.js?v=20261223j"></script>
+  <script src="zutaten.js?v=20261223j"></script>
+  <script src="reste.js?v=20261223j"></script>
+  <script src="vorrat.js?v=20261223j"></script>
+  <script src="app.js?v=20261223j"></script>
+  <script src="sync.js?v=20261223j"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
