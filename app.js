@@ -92,12 +92,12 @@ async function loadData() {
     $("#data-info").textContent = WEB.length + " Rezepte aus dem Netz, Stand " + (db.generated || "?");
     const srcs = Array.from(new Set(RECIPES.map(r => r.src))).sort();
     const sel = $('[data-filter="src"]');
-    sel.innerHTML = '<option value="all">alle</option>' + srcs.map(s => `<option>${esc(s)}</option>`).join("");
+    sel.innerHTML = '<option value="all">egal</option>' + srcs.map(s => `<option>${esc(s)}</option>`).join("");
     sel.value = state.filters.src;
     const counts = {};
     RECIPES.forEach(r => { const c = cuisineOf(r); counts[c] = (counts[c] || 0) + 1; });
     const csel = $('[data-filter="cui"]');
-    csel.innerHTML = '<option value="all">alle</option>' + CUISINES.map(c => c[0]).concat(["Sonstige"])
+    csel.innerHTML = '<option value="all">egal</option>' + CUISINES.map(c => c[0]).concat(["Sonstige"])
       .filter(c => counts[c]).map(c => `<option value="${esc(c)}">${esc(c)} (${counts[c]})</option>`).join("");
     csel.value = state.filters.cui;
     if (csel.value !== state.filters.cui) csel.value = "all";
@@ -187,20 +187,29 @@ function filtered(maxTimeOverride, filters) {
   return sorted(RECIPES.filter(r => !state.hidden[r.id] && passes(r, filters || state.filters, maxTimeOverride)));
 }
 
+// Regler mit Obergrenze (data-any-at-max): ganz rechts heißt "egal", gespeichert als 0
+function showFilterValue(el) {
+  const v = state.filters[el.dataset.filter];
+  if (el.type === "checkbox") el.checked = !!v;
+  else el.value = "anyAtMax" in el.dataset && !v ? el.max : v;
+}
+function readFilterValue(el) {
+  if (el.type === "checkbox") return el.checked;
+  if ("anyAtMax" in el.dataset && el.value === el.max) return 0;
+  return el.type === "range" || el.dataset.filter === "maxCx" ? Number(el.value) : el.value;
+}
+
 function bindFilters() {
   $all("[data-filter]").forEach(el => {
-    const key = el.dataset.filter;
-    if (el.type === "checkbox") el.checked = !!state.filters[key]; else el.value = state.filters[key];
+    showFilterValue(el);
     el.addEventListener("input", () => {
-      if (el.type === "checkbox") { state.filters[key] = el.checked; save(); shown = PAGE; renderCards(); return; }
-      const v = el.type === "range" || el.tagName === "SELECT" && key === "maxCx" ? Number(el.value) : el.value;
-      state.filters[key] = v;
+      state.filters[el.dataset.filter] = readFilterValue(el);
       save(); shown = PAGE; renderOutputs(); renderCards();
     });
   });
   $("#reset-filters").addEventListener("click", () => {
     state.filters = JSON.parse(JSON.stringify(DEFAULTS.filters));
-    save(); $all("[data-filter]").forEach(el => { if (el.type === "checkbox") el.checked = !!state.filters[el.dataset.filter]; else el.value = state.filters[el.dataset.filter]; });
+    save(); $all("[data-filter]").forEach(showFilterValue);
     shown = PAGE; renderOutputs(); renderCards();
   });
 }
@@ -258,7 +267,14 @@ function allergenDetail(r) {
 
 function renderOutputs() {
   const f = state.filters;
-  const out = { minP: f.minP, minDens: f.minDens, maxTime: f.maxTime ? f.maxTime + " Min" : "egal", minRating: f.minRating || "egal", minHealth: f.minHealth, maxPrice: f.maxPrice ? fmtEur(f.maxPrice) : "egal" };
+  const out = {
+    minP: f.minP ? `mind. ${fmt(f.minP)} g` : "egal",
+    minDens: f.minDens ? `mind. ${fmt(f.minDens, 1)} g` : "egal",
+    maxTime: f.maxTime ? `höchstens ${f.maxTime} Min` : "egal",
+    minRating: f.minRating ? `mind. ${fmt(f.minRating, 1)} / 5` : "egal",
+    minHealth: f.minHealth > 1 ? `mind. ${f.minHealth} / 5` : "egal",
+    maxPrice: f.maxPrice ? `höchstens ${fmtEur(f.maxPrice)}` : "egal",
+  };
   $all("[data-out]").forEach(el => { el.textContent = out[el.dataset.out]; });
   const n = Object.keys(DEFAULTS.filters).filter(k => k !== "sort" && f[k] !== DEFAULTS.filters[k]).length;
   const fc = $("#filter-count"); if (fc) fc.textContent = n ? `${n} geändert` : "";
