@@ -105,6 +105,16 @@
         <button id="clear-plan" class="secondary">Plan leeren</button>
       </div>
       <p class="hint">Abends wird für 2 Mahlzeiten gekocht, die Reste gibt es am nächsten Tag mittags. Die Filter aus „Vorschläge“ gelten auch hier, die Kochzeit kommt aus den Einstellungen pro Wochentag.</p>
+      <details class="filters" id="quick-box">
+        <summary>Lückenfüller: <span id="quick-sum"></span></summary>
+        <p class="hint">Für Mahlzeiten, bei denen es sehr schnell gehen muss. Hier ankreuzen, dann setzt „Woche automatisch füllen“ dort nur sehr schnelle Gerichte ein. Die Auswahl bleibt, auch wenn du den Plan leerst.</p>
+        <div id="quick-slots"></div>
+        <div class="form-row">
+          <label>Höchstens <select id="quick-max"><option value="10">10 Min</option><option value="15">15 Min</option><option value="20">20 Min</option><option value="25">25 Min</option></select></label>
+        </div>
+        <label class="row"><span><input type="checkbox" id="quick-cold"> auch kalte Gerichte (Salate, Sandwiches)</span></label>
+        <p class="meta" id="quick-info"></p>
+      </details>
       <p class="meta" id="plan-cost"></p>
       <div id="plan-grid" class="plan-grid"></div>
       <div id="freezer"></div>
