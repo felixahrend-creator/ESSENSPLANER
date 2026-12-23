@@ -379,6 +379,17 @@ def run_chefkoch(src, seen, recipes):
 
 # ---------------------------------------------------------------- Hauptprogramm
 
+def is_transient(status):
+    """Sperren (403/429), Serverfehler und Verbindungsprobleme hängen oft vom Actions-Rechner ab."""
+    return status in ("HTTP 403", "HTTP 429") or status.startswith("HTTP 5") or status in (
+        "Fehler: ConnectionError", "Fehler: ReadTimeout", "Fehler: ConnectTimeout", "Fehler: SSLError",
+        "Fehler: ChunkedEncodingError", "Fehler: Timeout")
+
+
+def done_before(seen, url):
+    return url in seen and not is_transient(seen[url])
+
+
 def main():
     db = load_json(DATA, {"recipes": []})
     seen = load_json(SEEN, {})
@@ -394,10 +405,14 @@ def main():
             print(f"    Ergebnis: {stats}")
             summary.append((src["name"], stats))
             continue
-        candidates = [u for u in discover(src) if u not in seen and u not in recipes]
+        candidates = [u for u in discover(src) if not done_before(seen, u) and u not in recipes]
         print(f"    {len(candidates)} neue Kandidaten, probiere bis zu {MAX_PER_SOURCE}")
         stats = {}
+        blocked_in_row = 0
         for url in candidates[:MAX_PER_SOURCE]:
+            if blocked_in_row >= 5:
+                print("    Seite blockt gerade, nächster Versuch beim nächsten Lauf")
+                break
             try:
                 html = fetch(url)
                 rec, status = build_record(url, src, html)
@@ -408,7 +423,12 @@ def main():
             stats[status] = stats.get(status, 0) + 1
             if VERBOSE:
                 print(f"      {status:18s} {url}")
-            seen[url] = status if status != "ok" else "ok"
+            if is_transient(status):
+                # Sperre oder Serverfehler: nicht merken, beim nächsten Lauf neu probieren
+                blocked_in_row += 1
+                continue
+            blocked_in_row = 0
+            seen[url] = status
             if rec:
                 recipes[url] = rec
         print(f"    Ergebnis: {stats}")

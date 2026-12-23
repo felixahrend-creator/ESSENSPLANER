@@ -157,27 +157,11 @@
     "sitemaps": true
   },
   {
-    "name": "Panlasang Pinoy",
-    "lang": "en",
-    "pattern": "^https://panlasangpinoy\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
-    "base": "https://panlasangpinoy.com",
-    "sitemaps": true
-  },
-  {
     "name": "Recipes by Nora",
     "lang": "en",
     "pattern": "^https://www\\.recipesbynora\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
     "seeds": [],
     "base": "https://www.recipesbynora.com",
-    "sitemaps": true
-  },
-  {
-    "name": "Cook with Manali",
-    "lang": "en",
-    "pattern": "^https://www\\.cookwithmanali\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
-    "base": "https://www.cookwithmanali.com",
     "sitemaps": true
   },
   {
