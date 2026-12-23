@@ -38,8 +38,12 @@ function saveOfferCache() {
   try { localStorage.setItem(OFFER_STORE, JSON.stringify(OFFERS)); } catch (e) { /* voll: dann eben ohne Zwischenspeicher */ }
 }
 
+// Fertigprodukte und Snacks, die zwar wie eine Zutat heißen, aber keine sind („Mozzarella-Sticks“)
+const OFFER_REJECT = /sticks|snack|nuggets|patties|burger|riegel|drink|pudding|dessert|aufstrich|chips|croissant|pizza|fertig|salat\b|rolle|polpa|kaviar|caviar|suppenfleisch/i;
+
 // Produktname -> Zutaten-Schlüssel aus dem Wörterbuch, oder null
 function offerKey(name) {
+  if (OFFER_REJECT.test(name || "")) return null;
   let n = String(name || "").split(/\s+(?:in|mit|oder|&)\s+|[,(/]/i)[0];
   n = n.replace(OFFER_STOP, " ").replace(OFFER_STOP, " ").replace(/\s+-|-\s+/g, " ").replace(/\s+/g, " ").trim();
   if (!n) return null;
@@ -149,10 +153,11 @@ async function fetchOffers(force) {
     const keys = await mgKeys();
     const items = new Map();
     const retailers = new Map();
-    const add = d => {
-      ((d.filters && d.filters.retailers) || []).forEach(r => retailers.set(r.name, r.id));
-      (d.results || []).forEach(o => { const it = offerItem(o); if (markets.includes(it.mid)) items.set(it.id, it); });
-    };
+    const add = d => (d.results || []).forEach(o => {
+      const it = offerItem(o);
+      if (it.mid) retailers.set(it.market, it.mid); // Händler aus den Treffern: nur solche mit Lebensmittel-Angeboten
+      if (markets.includes(it.mid)) items.set(it.id, it);
+    });
     // Erste Suche ohne Händlerfilter: zeigt, welche Händler es für diese PLZ gibt
     add(await mgSearch(keys, MG_TERMS[0], zip, ""));
     const rest = Array.from(new Set(MG_TERMS.slice(1)));

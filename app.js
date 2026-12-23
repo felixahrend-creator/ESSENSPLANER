@@ -177,7 +177,7 @@ function sorted(list) {
     cx: (a, b) => a.cx - b.cx,
     new: (a, b) => (b.added || "").localeCompare(a.added || ""),
     price: (a, b) => mealPrice(a) - mealPrice(b),
-    offer: (a, b) => recipePrice(b).offers.length - recipePrice(a).offers.length || mealPrice(a) - mealPrice(b),
+    offer: (a, b) => mealSaving(b) - mealSaving(a) || mealPrice(a) - mealPrice(b),
     mine: (a, b) => myRating(b.id) - myRating(a.id) || myP(b) - myP(a),
   }[k] || ((a, b) => 0);
   return list.slice().sort(by);
@@ -279,15 +279,19 @@ function chips(r) {
   </div>`;
 }
 
+// Ab dieser Ersparnis pro Mahlzeit gilt ein Rezept als „im Angebot“ (sonst wäre es fast jedes, wegen Milch oder Zwiebeln)
+const OFFER_MIN_SAVE = 0.3;
 function offerChip(r) {
-  const of = recipePrice(r).offers;
-  if (!of.length) return "";
-  return `<span class="chip offer" title="${esc(of.map(offerLabel).join("\n"))}">${of.length === 1 ? "1 Zutat" : of.length + " Zutaten"} im Angebot</span>`;
+  const sv = mealSaving(r);
+  if (sv < OFFER_MIN_SAVE) return "";
+  const top = recipePrice(r).offers.filter(x => x.save > 0).map(x => x.o.name + " (" + x.o.market + ")");
+  return `<span class="chip offer" title="Im Angebot: ${esc(top.join(", "))}">Angebot: ${fmtEur(sv)} günstiger</span>`;
 }
 function offerLines(r) {
   const of = recipePrice(r).offers;
   if (!of.length) return "";
-  return `<div class="offer-note"><b>Im Angebot</b> (Preis oben schon damit gerechnet):<ul>${of.map(o => `<li>${esc(offerLabel(o))}</li>`).join("")}</ul></div>`;
+  const sv = mealSaving(r);
+  return `<div class="offer-note"><b>Im Angebot</b>${sv >= 0.01 ? `, spart ca. ${fmtEur(sv)} pro Mahlzeit` : ""} (Preis oben schon damit gerechnet):<ul>${of.map(x => `<li>${esc(offerLabel(x.o))}</li>`).join("")}</ul></div>`;
 }
 
 function kicker(r) {

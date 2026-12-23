@@ -253,34 +253,45 @@ function ingredientPrice(key, q, u, skey) {
     }
     return { eur: gramsOf(q, u, o) / 1000 * own.e, known: true };
   }
-  // Wochenangebot eines gewählten Markts (angebote.js) geht vor die Tabelle
-  const off = typeof offerPrice === "function" ? offerPrice(skey || key, rule) : null;
+  const table = o.stk != null
+    ? { eur: (pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100)) * o.stk, known: !!rule }
+    : { eur: gramsOf(q, u, o) / 1000 * o.kg, known: !!rule };
+  // Wochenangebot eines gewählten Markts (angebote.js) geht vor die Tabelle; save = Ersparnis gegenüber der Tabelle
+  // Verglichen wird mit dem Tabellenpreis des Einkaufsnamens, der ist verlässlicher als der Originaltext
+  // („Beefsteakhack“ träfe sonst den Steak-Preis)
+  const srule = (skey && priceRule(skey)) || rule;
+  const off = typeof offerPrice === "function" ? offerPrice(skey || key, srule) : null;
   if (off) {
     const amount = off.per === "Stk" ? (pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100)) : gramsOf(q, u, o) / 1000;
-    return { eur: amount * off.e, known: true, offer: off.o };
+    const eur = amount * off.e;
+    // Mengen immer mit derselben Umrechnung (o) wie bisher, nur der Preis kommt vom Einkaufsnamen
+    const base = !srule ? null : srule.stk != null ? (pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100)) * srule.stk : gramsOf(q, u, o) / 1000 * srule.kg;
+    return { eur, known: true, offer: off.o, save: base != null ? Math.max(0, base - eur) : 0 };
   }
-  if (o.stk != null) {
-    const pieces = pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100);
-    return { eur: pieces * o.stk, known: !!rule };
-  }
-  return { eur: gramsOf(q, u, o) / 1000 * o.kg, known: !!rule };
+  return table;
 }
 
 // Rezeptpreis pro Rezeptportion (Cache, wird bei Preisänderungen geleert)
 const recipePriceCache = new Map();
 function recipePrice(r) {
   if (recipePriceCache.has(r)) return recipePriceCache.get(r);
-  let eur = 0, unknown = 0;
-  const offers = [];
+  let eur = 0, unknown = 0, save = 0;
+  const offers = []; // [{ o: Angebot, save: Ersparnis fürs ganze Rezept }]
   for (const i of r.ing || []) {
     const key = i.k || String(i.n || "").toLowerCase();
     if (!key || i.q == null) continue;
     const p = ingredientPrice(key, i.q, i.u, shopNameOf(i).key);
     eur += p.eur;
     if (!p.known) unknown++;
-    if (p.offer && !offers.includes(p.offer)) offers.push(p.offer);
+    if (p.offer) {
+      const hit = offers.find(x => x.o === p.offer);
+      if (hit) hit.save += p.save; else offers.push({ o: p.offer, save: p.save });
+      save += p.save;
+    }
   }
-  const res = { perServing: r.servings ? eur / r.servings : eur, unknown, offers };
+  offers.sort((a, b) => b.save - a.save);
+  const n = r.servings || 1;
+  const res = { perServing: eur / n, unknown, offers, savePerServing: save / n };
   recipePriceCache.set(r, res);
   return res;
 }
@@ -288,6 +299,8 @@ function clearPriceCache() { recipePriceCache.clear(); }
 
 // Preis einer Mahlzeit in deiner Portionsgröße
 function mealPrice(r) { return recipePrice(r).perServing * factorFor(r); }
+// Ersparnis durch Angebote für eine Mahlzeit in deiner Portionsgröße
+function mealSaving(r) { return recipePrice(r).savePerServing * factorFor(r); }
 function fmtEur(x) { return x == null ? "–" : Number(x).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"; }
 
 // ------------------------------------------------------------------ Mengen in Klammern
