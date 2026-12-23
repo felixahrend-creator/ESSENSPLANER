@@ -2,16 +2,19 @@ name: Quellen testen
 on:
   push:
     branches: ["claude/**"]
-    paths: ["scraper/probe*"]
-  workflow_dispatch:
+    paths: ["scraper/**", ".github/workflows/probe.yml"]
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -r scraper/requirements.txt
-      - run: python scraper/probe.py
-        env: {DELAY: "1.0"}
+      - run: python scraper/scrape.py
+        env:
+          DELAY: "1.0"
+          MAX_PER_SOURCE: "8"
+          VERBOSE: "1"
+          ONLY_SOURCES: "The Woks of Life,China Sichuan Food,Pickled Plum,Panlasang Pinoy,Recipes by Nora,Cook with Manali,Tea for Turmeric,Mexico in my Kitchen,Daring Gourmet,Natasha's Kitchen,Spend with Pennies,Foodie Crush,Jo Cooks,Inspired Taste,HelloFresh UK,HelloFresh AU,Marley Spoon US,Maltes Kitchen"

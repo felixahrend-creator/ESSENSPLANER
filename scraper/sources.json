@@ -131,5 +131,149 @@
     "seeds": [],
     "sitemaps": true,
     "base": "https://www.recipetineats.com"
+  },
+  {
+    "name": "The Woks of Life",
+    "lang": "en",
+    "pattern": "^https://thewoksoflife\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://thewoksoflife.com",
+    "sitemaps": true
+  },
+  {
+    "name": "China Sichuan Food",
+    "lang": "en",
+    "pattern": "^https://www\\.chinasichuanfood\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.chinasichuanfood.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Pickled Plum",
+    "lang": "en",
+    "pattern": "^https://pickledplum\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://pickledplum.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Panlasang Pinoy",
+    "lang": "en",
+    "pattern": "^https://panlasangpinoy\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://panlasangpinoy.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Recipes by Nora",
+    "lang": "en",
+    "pattern": "^https://www\\.recipesbynora\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.recipesbynora.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Cook with Manali",
+    "lang": "en",
+    "pattern": "^https://www\\.cookwithmanali\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.cookwithmanali.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Tea for Turmeric",
+    "lang": "en",
+    "pattern": "^https://www\\.teaforturmeric\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.teaforturmeric.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Mexico in my Kitchen",
+    "lang": "en",
+    "pattern": "^https://www\\.mexicoinmykitchen\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.mexicoinmykitchen.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Daring Gourmet",
+    "lang": "en",
+    "pattern": "^https://www\\.daringgourmet\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.daringgourmet.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Natasha's Kitchen",
+    "lang": "en",
+    "pattern": "^https://natashaskitchen\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://natashaskitchen.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Spend with Pennies",
+    "lang": "en",
+    "pattern": "^https://www\\.spendwithpennies\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.spendwithpennies.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Foodie Crush",
+    "lang": "en",
+    "pattern": "^https://www\\.foodiecrush\\.com/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.foodiecrush.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Jo Cooks",
+    "lang": "en",
+    "pattern": "^https://www\\.jocooks\\.com/recipes/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.jocooks.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Inspired Taste",
+    "lang": "en",
+    "pattern": "^https://www\\.inspiredtaste\\.net/\\d+/[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.inspiredtaste.net",
+    "sitemaps": true
+  },
+  {
+    "name": "HelloFresh UK",
+    "lang": "en",
+    "pattern": "^https://www\\.hellofresh\\.co\\.uk/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
+    "seeds": [],
+    "base": "https://www.hellofresh.co.uk",
+    "sitemaps": true
+  },
+  {
+    "name": "HelloFresh AU",
+    "lang": "en",
+    "pattern": "^https://www\\.hellofresh\\.com\\.au/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
+    "seeds": [],
+    "base": "https://www.hellofresh.com.au",
+    "sitemaps": true
+  },
+  {
+    "name": "Marley Spoon US",
+    "lang": "en",
+    "pattern": "^https://marleyspoon\\.com/menu/\\d+-(?!void)[a-z0-9-]+$",
+    "seeds": [],
+    "base": "https://marleyspoon.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Maltes Kitchen",
+    "lang": "de",
+    "pattern": "^https://www\\.malteskitchen\\.de/(?!wp-|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|[a-z0-9-]*-recipes/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.malteskitchen.de",
+    "sitemaps": true
   }
 ]

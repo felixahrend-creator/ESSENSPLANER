@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261220d">
+  <link rel="stylesheet" href="style.css?v=20261223a">
 </head>
 <body>
   <header class="top">
@@ -48,6 +48,8 @@
             <select data-filter="lang"><option value="all">alle</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></label>
           <label>Quelle
             <select data-filter="src"><option value="all">alle</option></select></label>
+          <label>Küche
+            <select data-filter="cui"><option value="all">alle</option></select></label>
           <label>Suche
             <input type="search" placeholder="z.B. Hähnchen, Curry …" data-filter="q"></label>
           <label class="row"><span><input type="checkbox" data-filter="warm"> nur warme Gerichte (ohne Salate, Sandwiches)</span></label>
@@ -155,10 +157,10 @@
     </div>
   </div>
 
-  <script src="prices.js?v=20261220d"></script>
-  <script src="library.js?v=20261220d"></script>
-  <script src="app.js?v=20261220d"></script>
-  <script src="sync.js?v=20261220d"></script>
+  <script src="prices.js?v=20261223a"></script>
+  <script src="library.js?v=20261223a"></script>
+  <script src="app.js?v=20261223a"></script>
+  <script src="sync.js?v=20261223a"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

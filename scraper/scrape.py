@@ -207,6 +207,12 @@ def health(kcal, p, fib, sug, satf, sodium):
     return max(1, min(5, round(h)))
 
 
+def cuisine_text(v):
+    if isinstance(v, (list, tuple)):
+        v = ", ".join(str(x) for x in v)
+    return str(v or "")[:80]
+
+
 def build_record(url, source, html):
     s = scrape_html(html, org_url=url, supported_only=False)
     title = safe(s.title)
@@ -262,6 +268,7 @@ def build_record(url, source, html):
         "rating": rating,
         "ratingCount": safe(s.ratings_count),
         "cat": cat if isinstance(cat, str) else ", ".join(cat),
+        "cuisine": cuisine_text(safe(s.cuisine, "")),
         "kw": kw[:12],
         "ing": [parse_ingredient(i) for i in ings],
         "steps": [st.strip() for st in steps if st and st.strip()],
