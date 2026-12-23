@@ -177,7 +177,7 @@ label.row { display: flex; gap: 8px; align-items: baseline; margin: 8px 0; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .form-error { color: var(--accent); font-weight: 600; }
 .shop-total { font-family: var(--serif); font-size: 18px; margin: 4px 0; }
-.shop-item .name { flex: 1; }
+.shop-item .name { flex: 1; min-width: 0; overflow-wrap: anywhere; } /* lange Wörter umbrechen, sonst wird die Seite breiter als das Handy */
 .shop-item .price { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; text-decoration: none; padding: 0; }
 #plan-cost { font-style: italic; font-family: var(--serif); font-size: 14px; }
 #price-list .chip, #always-list .chip, #hidden-list .chip { display: inline-block; margin: 2px 12px 2px 0; }
