@@ -1,0 +1,949 @@
+/* Zutaten für die Einkaufsliste aufräumen.
+   1. cleanIngredients(): Zutatenlisten der Quellen bereinigen. Manche Seiten liefern ganze Blöcke
+      ("Orange sauce 1 tablespoon … 1 tablespoon …") und danach dieselben Zutaten noch einmal einzeln.
+      Doppelte Blöcke fliegen raus, echte Sammelzeilen werden zerlegt, Hinweise ("Note: …") verschwinden.
+   2. shopEntry(): Zutatentext -> deutscher Einkaufsname. "fresh ginger", "ginger, paste" -> "Ingwer".
+      Nur wenn alle übrigen Wörter bekannte Beiwörter sind (STOP), sonst bleibt der Originalname stehen.
+      So wird aus unbekannter "cashew milk" nicht versehentlich "Milch".
+   3. addToShop() / shopAmount(): Mengen zusammenzählen und so runden, wie man einkauft.
+   Läuft beim Laden in der App, gilt also auch für alle künftig gesammelten Rezepte. */
+"use strict";
+
+// ------------------------------------------------------------------ Wörterbuch
+
+/* Abschnitt: [Abteilung (aisles.js), frisch, Vorratszutat, Zeilen]. Eine Zeile:
+   Einzahl~Mehrzahl ; Art ; Gramm pro Stück bzw. pro Dose | weitere Schreibweisen
+   Art: s = Stück, g = Gewicht, h = frisches Kraut (Bund), w = Gewürz (Löffel), l = flüssig/Paste, d = Dose, - = Einheit der Quelle
+   Einzahl/Mehrzahl-Endungen werden beim Vergleich ignoriert (stem). ! am Zeilenanfang = lange haltbar trotz frischem Abschnitt. */
+const SHOP_DICT = [
+  ["obst", true, false, `
+!Zwiebel~Zwiebeln;s;100|onion,yellow onion,brown onion,white onion,spanish onion,sweet onion,vidalia onion,gemüsezwiebel,weiße zwiebel,gelbe zwiebel,speisezwiebel,küchenzwiebel,cooking onion
+!Rote Zwiebel~Rote Zwiebeln;s;100|red onion
+!Schalotte~Schalotten;s;40|shallot,eschalot
+Frühlingszwiebel~Frühlingszwiebeln;s;15|green onion,scallion,spring onion,lauchzwiebel,salad onion,green onion stalk
+!Knoblauchzehe~Knoblauchzehen;s;5|garlic,garlic clove,garlic glove,garlic paste,knoblauch,knoblauchpaste,crushed garlic
+!Ingwer;g;30|ginger,ginger root,gingerroot,ginger paste,ingwerknolle,ingwerwurzel,ingwerpaste,root ginger,stem ginger
+!Knoblauch-Ingwer-Paste;l|ginger garlic paste,garlic ginger paste
+!Galgant;g;30|galangal
+!Möhre~Möhren;s;100|carrot,karotte,mohrrübe,baby carrot,matchstick carrot,bundmöhre,baby möhre,fingermöhre
+!Kartoffel~Kartoffeln;g;150|potato,russet potato,red potato,yukon gold potato,gold potato,yellow potato,white potato,baby potato,new potato,fingerling potato,maris piper potato,ofenkartoffel,festk kartoffel,vorw festk kartoffel,mehligk kartoffel,drillinge,neue kartoffel,rote kartoffel,kartoffelwürfel,waxy potato,floury potato,idaho potato,charlotte potato,king edward potato,baking potato
+!Süßkartoffel~Süßkartoffeln;g;300|sweet potato,süsskartoffel,yam,kumara
+Tomate~Tomaten;s;100|tomato,roma tomato,plum tomato,vine tomato,beefsteak tomato,campari tomato,heirloom tomato,strauchtomate,fleischtomate,rispentomate,tomato on the vine
+Kirschtomaten;g;15|cherry tomato,grape tomato,cocktailtomate,rote kirschtomate,cherrytomate,baby plum tomato,bunte kirschtomate,datteltomate
+Rote Paprika;s;160|red bell pepper,red pepper,rote paprikaschote,red capsicum,rote spitzpaprika,sweet red pepper,romano pepper,spitzpaprika,pointed red pepper
+Grüne Paprika;s;160|green bell pepper,green pepper,grüne paprikaschote,green capsicum
+Gelbe Paprika;s;160|yellow bell pepper,yellow pepper,orange bell pepper,orange pepper,gelbe paprikaschote,yellow orange bell pepper,orange paprika,yellow capsicum
+Paprika;s;160|bell pepper,paprikaschote,paprika multicolor,capsicum,mini sweet pepper,sweet pepper,mixed pepper,bunte paprika
+Poblano-Chili~Poblano-Chilis;s;120|poblano,poblano pepper,poblano chile,poblano chili,chile poblano
+Jalapeño~Jalapeños;s;20|jalapeno,jalapeno pepper,jalapeno chile,jalapeno chili
+Chilischote~Chilischoten;s;15|chili,chile,chilli,chili pepper,chile pepper,chilli pepper,rote chilischote,grüne chilischote,rote chili,grüne chili,red chili,red chilli,green chili,green chile,green chilli,serrano,serrano pepper,serrano chile,serrano chili,thai chili,thai chile,bird eye chili,bird eye chilli,bird s eye chili,bird s eye chilli,red chile,fresno pepper,red fresno pepper,fresno chile,habanero,habanero pepper,scotch bonnet,scotch bonnet pepper,peperoni,pfefferschote,grüne pfefferschote,red chili pepper,green chile pepper,green chili pepper,longhorn pepper,long green pepper,cayenne chili
+Zucchini;s;250|courgette,yellow squash,summer squash,green zucchini
+Aubergine~Auberginen;s;300|eggplant,chinese eggplant,japanese eggplant
+Brokkoli;s;400|broccoli,broccoli floret,brokkoliröschen,broccoli crown,brocoli
+Bimi (wilder Brokkoli);g|bimi,bimi brokkoli,broccolini,tenderstem,tenderstem broccoli,brokkolini,broccoli rabe,wilder brokkoli
+Blumenkohl;s;800|cauliflower,cauliflower floret,blumenkohlröschen
+Blumenkohlreis;g|cauliflower rice,riced cauliflower
+Rosenkohl;g|brussels sprout,brussel sprout
+Spinat;g|spinach,baby spinach,babyspinat,blattspinat,english spinach
+Mangold;g|chard,swiss chard,rainbow chard
+Rucola;g|arugula,rocket,baby arugula,rauke
+Grünkohl;g|kale,tuscan kale,lacinato kale,curly kale,baby kale,cavolo nero
+Gurke~Gurken;s;400|cucumber,salatgurke,english cucumber,persian cucumber,mini cucumber,lebanese cucumber,schlangengurke,schmorgurke,minigurke
+Römersalat;s;250|romaine,romaine lettuce,romaine heart,römersalatherz,salatherz,little gem,little gem lettuce,cos lettuce,romana salat,romanasalat,baby gem lettuce,romaine leaf
+Eisbergsalat;s;400|iceberg,iceberg lettuce
+Kopfsalat;s;250|butter lettuce,boston lettuce,bibb lettuce,lettuce,lettuce leaf,butterhead lettuce,lettuce cup,salatblatt,salatblätter,green leaf lettuce,red leaf lettuce
+Blattsalat;g|mixed greens,salad greens,mixed green salad,mixed salad,blattsalatmischung,salatmischung,spring mix,mesclun,pflücksalat,gemischter blattsalat,gemischte blattsalate,mixed salad leaves,salad leaves,salad mix,salat,baby greens,salad,gemischte salatblätter,frisee salat,friseesalat
+Feldsalat;g|lamb s lettuce,lambs lettuce,mache
+Brunnenkresse;h|watercress
+Kresse;h|cress,beet kresse,grüne kresse,gartenkresse
+Chicorée;s;150|chicoree,endive,belgian endive,kolben chicoree
+Champignons;g;20|mushroom,button mushroom,white mushroom,cremini mushroom,cremini,crimini mushroom,baby bella mushroom,baby bella,chestnut mushroom,braune champignon,egerling,brown mushroom,cup mushroom,swiss brown mushroom,pilze
+Portobello-Pilz~Portobello-Pilze;s;100|portobello,portobello mushroom,portobello mushroom cap,portobello cap,riesenchampignon,portobellopilz
+Shiitake-Pilze;g;15|shiitake,shiitake mushroom,shiitakepilz
+Austernpilze;g|oyster mushroom,austernpilz
+Kräuterseitlinge;g|king oyster mushroom,kräuterseitling
+Pfifferlinge;g|chanterelle
+Enoki-Pilze;g|enoki,enoki mushroom
+Lauchstange~Lauchstangen;s;300|leek,lauch,porree,stange lauch,stange porree,stangen porree
+Stange Staudensellerie~Stangen Staudensellerie;s;50|celery,celery stalk,celery stick,celery rib,staudensellerie,stangensellerie,sellerie,rib celery,stick celery
+!Knollensellerie;s;800|celeriac,celery root,sellerieknolle
+!Fenchelknolle~Fenchelknollen;s;300|fennel,fennel bulb,fenchel,knolle fenchel,knollen fenchel
+Spargel;g;30|asparagus,asparagus spear,grüner spargel,weißer spargel
+!Kürbis;g;1000|pumpkin,squash,butternut squash,butternut,butternusskürbis,butternut kürbis,butterkürbis,hokkaido,hokkaido kürbis,hokkaidokürbis,kürbisfruchtfleisch,acorn squash,kabocha
+Spaghettikürbis;s;1200|spaghetti squash
+!Weißkohl;s;1200|cabbage,green cabbage,white cabbage,head cabbage,weisskohl
+!Rotkohl;s;1000|red cabbage,purple cabbage,rotkraut,blaukraut
+Spitzkohl;s;800|pointed cabbage,sweetheart cabbage,hispi cabbage
+Chinakohl;s;800|napa cabbage,chinese cabbage,nappa cabbage,chinese leaf
+Wirsing;s;1000|savoy cabbage,wirsingkohl
+Pak Choi;s;150|bok choy,baby bok choy,pak choy,bok choi,pakchoi
+Krautsalat-Mix;g|coleslaw mix,broccoli slaw,cabbage slaw,shredded coleslaw
+!Rote Bete;s;150|beet,beetroot,rote beete,red beet
+!Pastinake~Pastinaken;s;120|parsnip
+!Petersilienwurzel~Petersilienwurzeln;s;100|parsley root
+!Steckrübe~Steckrüben;s;500|rutabaga,swede,turnip
+!Suppengrün;-|suppengemüse,soup vegetable
+Kohlrabi;s;300|kohlrabies
+Radieschen;s;15|radish
+Rettich;s;300|daikon,daikon radish,white radish,mooli
+Topinambur;g|jerusalem artichoke,sunchoke
+Zuckerschoten;g|sugar snap pea,snap pea,snow pea,sugar snap,mangetout,mange tout,zuckererbsen
+Grüne Bohnen;g|green bean,buschbohne,french bean,string bean,prinzessbohne,stangenbohne,schneidebohne,brechbohne,haricot vert,runner bean
+Wachsbohnen;g|wax bean
+Maiskolben;s;250|corn on the cob,corn cob,ear corn,ears corn,corn ear,corn on cob,kolben mais,sweetcorn cob
+Sojasprossen;g|bean sprout,beansprout,mungbohnensprosse,mung bean sprout,sprossen
+Okra;g|okraschoten
+Artischocke~Artischocken;s;200|artichoke
+Tomatillos;g;50|tomatillo
+Jicama;s;400|yam bean
+Yuca (Maniok);g;400|yucca,yuca,cassava,maniok
+Kochbanane~Kochbananen;s;200|plantain
+Nopales (Kaktus);g|nopal,nopales,cactus
+Avocado~Avocados;s;150|haas avocado,hass avocado,mashed avocado
+Zitrone~Zitronen;s;100|lemon,lemon wedge,lemon slice,lemon zest,lemon rind,lemon peel,lemon peel or zest,zitronenschale,zitronenabrieb,zitronenschnitz,zitronenspalte,zitronenscheibe,bio zitrone
+Limette~Limetten;s;70|lime,lime wedge,lime slice,lime zest,lime rind,key lime,limettenschale,limettenabrieb,bio limette,limettenspalte
+Orange~Orangen;s;200|navel orange,orange zest,orange peel,orangenschale,bio orange,orangenabrieb,orange slice
+Mandarine~Mandarinen;s;80|mandarin,clementine,tangerine
+Apfel~Äpfel;s;180|apple,granny smith apple,granny smith,green apple,gala apple,fuji apple,honeycrisp apple
+Birne~Birnen;s;150|pear,asian pear,nashi
+Banane~Bananen;s;120|banana
+Mango~Mangos;s;300|mangoes
+Ananas;g;1000|pineapple,pineapple chunk,ananasstück
+Pfirsich~Pfirsiche;s;150|peach
+Nektarine~Nektarinen;s;150|nectarine
+Pflaume~Pflaumen;s;40|plum
+Aprikose~Aprikosen;s;45|apricot
+Weintrauben;g|grape,trauben,red grape,rote weintrauben,helle weintrauben
+Granatapfel~Granatäpfel;s;250|pomegranate,pomegranate seed,pomegranate aril,granatapfelkerne
+Kiwi~Kiwis;s;80|kiwifruit
+Papaya;s;400|green papaya
+Wassermelone;g|watermelon
+Erdbeeren;g|strawberry
+Heidelbeeren;g|blueberry,blaubeeren
+Himbeeren;g|raspberry
+Beerenmischung;g|mixed berry,berry
+Petersilie;h|parsley,flat leaf parsley,italian parsley,curly parsley,glatte petersilie,krause petersilie,petersilie glatt,parsley leaf,flatleaf parsley,flat leaf or curly parsley,flat parsley
+Koriander;h|cilantro,coriander,coriander leaf,cilantro leaf,koriandergrün,corianderleaf,fresh coriander,cilantro stem,coriander stem
+Basilikum;h|basil,basil leaf,basilikumblätter,italian basil
+Thai-Basilikum;h|thai basil,thai basilikum,holy basil
+Schnittlauch;h|chive,schnittlauchröllchen,schnittlauchhalme,asiatischer schnittlauch,chinese chive,garlic chive
+Dill;h|dill weed,dillspitzen,dil,dillweed
+Minze;h|mint,mint leaf,minzblätter,peppermint
+Rosmarin;h|rosemary,rosmarinnadel,rosmarinzweig
+Thymian;h|thyme,thyme leaf,thymianzweig,thymianblättchen
+Salbei;h|sage,sage leaf,salbeiblätter
+Oregano;h|mexican oregano,oregano leaf,greek oregano
+Majoran;h|marjoram
+Estragon;h|tarragon
+Kerbel;h|chervil
+Liebstöckel;h|lovage
+Gemischte Kräuter;h|mixed herb,herb,kräuter,garden herb,kräutermischung
+Epazote;h|epazote leaf
+Zitronengras;s;20|lemongrass,lemon grass,lemongrass stalk,stangen zitronengras
+Curryblätter;-|curry leaf
+Limettenblätter;s;1|kaffir lime leaf,lime leaf,makrut lime leaf
+`],
+  ["fleisch", true, false, `
+Hähnchenbrustfilet;g;180|chicken breast,chicken breast fillet,hähnchenbrust,hähnchenfilet,hühnerbrust,hühnerbrustfilet,chicken cutlet,chicken tender,chicken breast tender,chicken tenderloin,hähncheninnenfilet,hähncheninnenbrustfilet,hähnchenschnitzel,chicken fillet,chicken breast cutlet,hähnchen brustfilet,chicken breast half,white chicken meat
+Hähnchengeschnetzeltes;g|hähnchenbruststreifen,chicken strip,chicken stir fry strip,diced chicken breast,chopped chicken breast
+Hähnchenschenkel;g;150|chicken thigh,chicken leg,hähnchenkeule,hähnchenoberkeule,hähnchenunterkeule,hähnchenoberschenkel,chicken thigh fillet,drumstick,chicken drumstick,hühnerkeule,hähnchenschenkelfilet,hähnchenoberkeulenfilet,chicken leg quarter,chicken thigh cutlet
+Hähnchenflügel;g;90|chicken wing,wing,chicken wingette
+Hähnchenfleisch;g;180|chicken,hähnchen,huhn,chicken meat,chicken piece,hühnchen,hühnerfleisch,chicken chunk
+Ganzes Hähnchen~Ganze Hähnchen;s;1300|whole chicken,bauernhähnchen,poularde,maispoularde,brathähnchen,suppenhuhn,roasting chicken
+Gegartes Hähnchen;g;180|rotisserie chicken,cooked chicken,cooked chicken breast,grilled chicken,grilled chicken breast,rotisserie chicken meat,leftover chicken,shredded chicken,roast chicken,rotisserie white chicken meat,poached chicken,cooked shredded chicken
+Grillhähnchen;s;1000|whole rotisserie chicken
+Hähnchenhackfleisch;g|ground chicken,chicken mince,minced chicken,geflügelhackfleisch,hähnchenhack
+Putenbrust;g;180|turkey breast,putenbrustfilet,putenfilet,turkey breast meat,turkey tenderloin,putenschnitzel,turkey cutlet,turkey breast fillet,turkey steak,truthahnbrust
+Putenhackfleisch;g|ground turkey,turkey mince,minced turkey,putenhack,ground turkey breast,turkey meat
+Putenfleisch;g|turkey,pute,cooked turkey,putenleber,roast turkey
+Putenbrust-Aufschnitt;g;20|turkey lunch meat,deli turkey,sliced turkey,geräucherte putenbrust,geräuchertes putenbrustfilet,deli turkey breast,turkey ham
+Putenbacon;g;15|turkey bacon
+Entenbrust;g;300|duck breast,entenbrustfilet,duck,ente
+Entenkeule~Entenkeulen;s;300|duck leg
+Rinderhackfleisch;g|ground beef,beef mince,minced beef,rinderhack,lean ground beef,ground chuck,ground sirloin,hackfleischzubereitung vom weiderind,rinderhackfleischzubereitung,hackfleisch vom rind,beefsteakhack,hamburger meat,beef,ground round,steak mince
+Gemischtes Hackfleisch;g|hackfleisch,hack,gemischte hackfleischzubereitung,ground meat,mince,minced meat,gemischtes hack,faschiertes,hackfleisch halb und halb
+Schweinehackfleisch;g|ground pork,pork mince,minced pork,schweinehack,schweinemett,mett
+Lammhackfleisch;g|ground lamb,lamb mince,minced lamb,lammhack
+Bisonhackfleisch;g|ground bison,bison
+Rindersteak;g;200|steak,beef steak,sirloin steak,sirloin,flank steak,skirt steak,ribeye,ribeye steak,rib eye steak,rib eye,strip steak,new york strip,new york strip steak,rump steak,rumpsteak,hüftsteak,rinderhüftsteak,rinderhüfte,flat iron steak,hanger steak,striploin,striploin steak,top sirloin,top sirloin steak,entrecote,hüftsteak vom weiderind,beefsteak,bavette,bavette steak,top round steak,round steak,london broil,rinder huftsteak,scotch fillet,porterhouse steak,t bone steak,carne asada,flap steak
+Rinderfilet;g;180|beef tenderloin,filet mignon,beef fillet,rinderfiletsteak,fillet steak,tenderloin steak,beef eye fillet
+Rindergulasch;g|stewing beef,stew beef,beef stew meat,beef chunk,diced beef,gulasch,gulaschfleisch,braising steak,braising beef,stew meat,stewing steak,beef stew,cubed beef
+Rinderschmorbraten;g|chuck roast,beef chuck,beef chuck roast,chuck steak,beef brisket,brisket,rinderschulter,rinderbraten,pot roast,beef roast,schmorfleisch,rinderbrust,beef shin,beef shank,chuck,gravy beef,rinderkeule,bottom round roast,rump roast
+Rinderbeinscheibe~Rinderbeinscheiben;s;350|beinscheibe
+Rinderrippchen;g|beef short rib,short rib,beef rib
+Rindfleisch;g|beef strip,rinderstreifen,rinderstreifen,suppenfleisch,rindfleischstreifen,shaved beef,beef sirloin,rindergeschnetzeltes,rouladen fleisch,flank
+Roastbeef;g|roast beef,rinderlende
+Suppenknochen;g|beef bone,fleischknochen,soup bone
+Kalbsfilet;g|veal fillet
+Kalbsschnitzel;g;150|veal cutlet,veal,kalbfleisch
+Schweinefilet;g;400|pork tenderloin,pork fillet,schweinefiletmedaillon,schweinemedaillon,pork medallion,schweinelende
+Schweineschnitzel;g;150|pork cutlet,pork schnitzel,pork loin cutlet,schweinelachssteak,schweinesteak,pork steak,schnitzel
+Schweinekotelett~Schweinekoteletts;g;200|pork chop,kotelett,pork loin chop,schweinekotelette
+Schweinerücken;g|pork loin,pork loin roast,pork sirloin,schweinelachs
+Schweineschulter;g|pork shoulder,pork butt,boston butt,schweinenacken,pork shoulder butt,schweinebraten,pork neck,pork roast,pork shoulder roast,boston butt pork
+Schweinebauch;g|pork belly,krustenbraten,schweinekrustenbraten
+Schweinefleisch;g|pork,schweinegulasch,schweinefleischstreifen mariniert,diced pork,pork strip,schweinegeschnetzeltes,schweinefleischstreifen,pork meat,pork stew meat
+Spareribs;g|pork rib,baby back rib,rippchen,rib,back rib
+Kasseler;g|kassler,kasselernacken,kasselerkotelett
+Lammkotelett~Lammkoteletts;g;90|lamb chop,lamb cutlet,lammstielkotelett,lamb loin chop
+Lammkeule;g|lamb leg,leg of lamb,leg lamb
+Lammfleisch;g|lamb,lamb shoulder,lammschulter,lammfilet,lammrückenfilet,lamb stew meat,diced lamb,lamb shank,lammrücken,lammgulasch,lammkarree
+Bacon;g;15|streaky bacon,center cut bacon,frühstücksspeck,bacon strip,bacon rasher,smoked bacon,cooked bacon,bacon bit,smoked streaky bacon
+Speckwürfel;g|pancetta,speck,schinkenspeck,schinkenwürfel,bacon lardon,lardon,guanciale,bauchspeck,panchetta,diced pancetta
+Kochschinken;g;20|ham,cooked ham,gekochter schinken,schinken,ham steak,deli ham,hinterschinken
+Rohschinken;g;15|prosciutto,parma ham,parmaschinken,serrano ham,serranoschinken,serrano schinken,lachsschinken,roher schinken,capicola
+Salami;g;10|genoa salami,italienische salami,pepperoni,turkey pepperoni
+Chorizo;g;80|mexican chorizo,spanish chorizo,chorizo sausage,pork chorizo,fresh chorizo
+Bratwurst~Bratwürste;g;100|sausage,pork sausage,italian sausage,mild italian sausage,hot italian sausage,sweet italian sausage,grobe bratwurst,salsicce,salsiccia,italian sausage link,sausage link,sausage meat,breakfast sausage,ground sausage,spicy italian sausage,italian pork sausage
+Geflügelbratwurst~Geflügelbratwürste;g;100|chicken sausage,turkey sausage,italian chicken sausage,italian turkey sausage,smoked chicken sausage
+Räucherwurst;g;100|smoked sausage,kielbasa,andouille,andouille sausage,smoked turkey sausage,krakauer,mettwurst,polish sausage,cabanossi,chicken andouille sausage
+Lachsfilet;g;125|salmon,salmon fillet,lachs,norwegisches lachsfilet,wild salmon,salmon filet,center cut salmon,atlantic salmon,sockeye salmon
+Räucherlachs;g|smoked salmon,lox,graved lachs
+Räucherforelle;g|geräuchertes forellenfilet,geräucherte forelle,smoked trout,smoked mackerel
+Zanderfilet~Zanderfilets;g;150|zander
+Chinesische Wurst (Lap Cheong);g|lap cheong,chinese sausage
+Kabeljaufilet;g;125|cod,cod fillet,kabeljau,dorsch,dorschfilet,cod loin,cod filet,cod fish
+Seelachsfilet;g;125|pollock,seelachs,pollack,alaska seelachs
+Weißes Fischfilet;g;125|white fish,white fish fillet,fish fillet,fischfilet,fish,firm white fish,firm white fish fillet,halibut,halibut fillet,haddock,haddock fillet,heilbutt,mahi mahi,snapper,red snapper,sea bass,seabass,sea bass fillet,basa,hake,seehecht,rotbarschfilet,weiße fischfilet,barramundi,flounder,sole,swordfish
+Tilapiafilet;g;125|tilapia,tilapia fillet,buntbarsch tilapia filet,buntbarsch
+Forelle~Forellen;g;250|trout,forellenfilet,wild trout,trout fillet
+Thunfischsteak~Thunfischsteaks;g;150|tuna steak,thunfischfilet,ahi tuna,sushi grade tuna
+Garnelen;g;20|shrimp,prawn,jumbo shrimp,king prawn,tiger prawn,riesengarnele,großgarnele,jumbo prawn,shrimps,garnelen ohne schale,cooked shrimp,cooked prawn,raw prawn,gambas,scampi,tiger shrimp
+Jakobsmuscheln;g;30|scallop,sea scallop,bay scallop,jakobsmuschel
+Miesmuscheln;g|mussel,muscheln
+Venusmuscheln;g|clam,littleneck clam
+Tintenfisch;g|squid,calamari,tintenfischtube,calamari ring
+Krabbenfleisch;g|crab meat,crabmeat,crab,lump crab meat,nordseekrabbe,lump crabmeat
+`],
+  ["kuehl", true, false, `
+Ei~Eier;s;60|egg,eggs,hard boiled egg,boiled egg,whole egg,hartgekochtes ei,hartgekochte eier,fried egg,hard boiled eggs,boiled eggs,whole eggs,free range egg,free range eggs,hühnerei
+Eiweiß (von Eiern);s;33|egg white,eiweiß,eiklar,liquid egg white
+Eigelb;s;20|egg yolk,yolk,eidotter
+Milch;l|milk,whole milk,skim milk,kuhmilch,semi skimmed milk,low fat milk,1 milk,2 milk,skimmed milk,vollmilch,full cream milk
+Buttermilch;l|buttermilk
+Sahne;l|cream,heavy cream,whipping cream,heavy whipping cream,schlagsahne,double cream,single cream,kochsahne,thickened cream,light cream,sahne zum kochen,cooking cream,half and half,kochsahne leicht,süße sahne,table cream
+Saure Sahne;g|sour cream,sauerrahm,light sour cream,mexican crema,mexican cream,crema,crema mexicana,crema fresca
+Schmand;g|
+Crème fraîche;g|creme fraiche,cr me fra che
+Joghurt;g|yogurt,yoghurt,naturjoghurt,plain yogurt,plain yoghurt,natural yogurt,natural yoghurt,sahnejoghurt,vollmilchjoghurt,vollmilch joghurt,magermilchjoghurt,rahmjoghurt,curd,whole milk yogurt
+Griechischer Joghurt;g|greek yogurt,greek yoghurt,griechischer sahnejoghurt,plain greek yogurt,fage greek yogurt,greek style yogurt
+Skyr;g|
+Quark;g|magerquark,speisequark,sahnequark
+Butter;g|unsalted butter,salted butter,stick butter
+Margarine;g|pflanzliche margarine,vegan butter
+Butter oder Margarine;g|
+Butterschmalz;g|ghee,clarified butter
+Schmalz;g|lard,pork lard
+Frischkäse;g|cream cheese,philadelphia,neufchatel cheese,kräuterfrischkäse,soft cheese,doppelrahm frischkäse
+Hüttenkäse;g|cottage cheese,körniger frischkäse
+Ricotta;g|ricotta cheese
+Mascarpone;g|mascarpone cheese
+Mozzarella;g;125|mozzarella cheese,mozzarella pearl,büffelmozzarella,fresh mozzarella,mozzarella ball,bocconcini,part skim mozzarella,mini mozzarellakugel,mozzarella käse,buffalo mozzarella,low moisture mozzarella,skim mozzarella
+Burrata;g;125|
+Feta;g|feta cheese,hirtenkäse,schafskäse,feta crumble,hirtenkäse leicht,schafkäse
+Halloumi;g|halloumi cheese,grillkäse
+Parmesan;g|parmesan cheese,parmigiano reggiano,parmigiano,grana padano,pecorino,pecorino romano,pecorino romano cheese,hartkäse,parmigiano reggiano cheese,parmesan or pecorino,vegetarischer hartkäse,hartkäse ital art,pecorino cheese,parmesan rind,hartkäse geraspelt,parmesan d o p,romano cheese
+Cheddar;g|cheddar cheese,sharp cheddar,sharp cheddar cheese,cheddarkäse,mild cheddar,white cheddar,extra sharp cheddar,extra sharp cheddar cheese,mature cheddar,white cheddar cheese
+Gouda;g|goudakäse,junger gouda,gouda cheese,gereifter gouda,maasdamer käse,edamer
+Geriebener Käse;g|shredded cheese,mexican cheese,mexican cheese blend,mexican blend cheese,grated cheese,cheese,käse,streukäse,colby jack cheese,colby jack,shredded mexican cheese,gratinkäse,cheese blend,pizza cheese,tasty cheese,cheese slice,american cheese,fiesta blend cheese,jack cheese,shredded mexican cheese blend,reibekäse
+Bergkäse;g|gruyere,gruyere cheese,gruyère,emmentaler,emmentaler käse,swiss cheese,swiss,greyerzer käse,gruyère käse,provolone,provolone cheese,fontina,fontina cheese,raclette käse
+Monterey-Jack-Käse (oder junger Gouda);g|monterey jack,monterey jack cheese,pepper jack,pepper jack cheese,oaxaca cheese,queso oaxaca,queso quesadilla,oaxacan cheese,quesillo
+Cotija (oder Feta);g|cotija,cotija cheese,cotija queso,queso fresco,queso cotija,queso fresco cheese
+Ziegenkäse;g|goat cheese,ziegenfrischkäse,ziegenweichkäse,goat cheese crumble,goat s cheese,goats cheese
+Blauschimmelkäse;g|blue cheese,gorgonzola,blue cheese crumble,roquefort,stilton
+Paneer;g|paneer cheese
+Tofu;g|extra firm tofu,firm tofu,silken tofu,soft tofu,naturtofu,räuchertofu,smoked tofu,medium firm tofu
+Tempeh;g|
+Seitan;g|
+Pesto;g|basil pesto,basilikumpesto,basilikumpaste,pesto sauce,grünes pesto
+Tomatenpesto;g|pesto rosso,sun dried tomato pesto,rotes pesto
+Hummus;g|
+Gnocchi;g|potato gnocchi,kartoffelgnocchi
+Schupfnudeln;g|
+Kimchi;g|napa cabbage kimchi
+Sauerkraut;g|
+Pizzateig;-|pizza dough
+Blätterteig;-|puff pastry
+Kräuterbutter;g|herb butter,garlic butter
+Mandelmilch;l|almond milk,almondmilk,almond breeze,vanilla almond milk
+Hafermilch;l|oat milk,haferdrink
+Sojamilch;l|soy milk,sojadrink
+Orangensaft;l|orange juice
+`],
+  ["brot", false, false, `
+Weizentortillas;s;60|flour tortilla,wheat tortilla,whole wheat tortilla,tortilla,tortilla wrap,wrap,whole wheat wrap,weizentortilla,low carb wheat tortilla,burrito size tortilla,carb balance tortilla,soft tortilla
+Maistortillas;s;30|corn tortilla,maistortilla
+Taco-Schalen;s;15|taco shell,hard taco shell,crunchy taco shell,tostada,tostada shell
+Tortillachips;g|tortilla chip,corn chip,nacho chip,tortilla strip
+Fladenbrot~Fladenbrote;s;250|flatbread,pita,pita bread,pitabrot,mini fladenbrot,pita brot,turkish bread,pita pocket,lavash,lavash bread,wheat lavash bread
+Naan-Brot~Naan-Brote;s;120|naan,naan bread,wheat naan,wheat naan bread,garlic naan
+Toastbrot;-|toast,sandwich bread,white bread,bread,whole wheat bread,bread slice,brot,whole grain bread,weißbrot
+Vollkornbrot;-|rye bread,wholegrain bread
+Sauerteigbrot;-|sourdough,sourdough bread,sourdough toast,toasted sourdough bread,crusty bread,toasted italian bread
+Baguette;-|french bread,italian bread,crusty baguette,garlic bread,whole wheat french bread
+Ciabatta;-|ciabattabrötchen,ciabatta roll,ciabatta bread
+Brötchen;s;60|bread roll,semmel,dinner roll,roll,hoagie roll,sub roll,bolillo,bolillo roll,telera roll
+Bagel~Bagels;s;90|
+Cornflakes;g|corn flake
+Burgerbrötchen;s;70|burger bun,hamburger bun,brioche bun,brioche burger bun,bun,whole grain bun,brioche hamburger bun,mini brioche hamburger bun,vegane brioche burger bun,slider bun
+Paniermehl;g|breadcrumb,bread crumb,semmelbrösel,italian breadcrumb,seasoned breadcrumb,dry breadcrumb,whole wheat breadcrumb,dried breadcrumb,italian bread crumb,seasoned bread crumb,seasoned whole wheat breadcrumb
+Panko;g|panko breadcrumb,pankomehl,panko bread crumb,panko crumb,seasoned panko,wheat panko
+`],
+  ["trocken", false, true, `
+Reis;g|rice,white rice,long grain rice,long grain white rice,langkornreis,parboiled reis,cooked rice,cooked white rice,steamed rice,medium grain rice,short grain rice,calrose rice,gegarter reis,mexican rice
+Basmatireis;g|basmati,basmati rice,white basmati rice,cooked basmati rice,gegarter basmatireis,brown basmati rice
+Jasminreis;g|jasmine rice,duftreis,cooked jasmine rice,white jasmine rice,thailändischer duftreis
+Naturreis;g|brown rice,cooked brown rice,vollkornreis,long grain brown rice,short grain brown rice,brown rice and jasmine rice
+Risottoreis;g|arborio rice,risotto rice,arborio
+Wildreis;g|wild rice,black rice,wild rice blend,langkorn wildreis mischung,wild mixed rice,cooked wild mixed rice
+Sushireis;g|sushi rice
+Quinoa;g|cooked quinoa,quinoa tricolor,white quinoa,tri color quinoa
+Couscous;g|pearl couscous,israeli couscous,perlencouscous,pearled couscous,giant couscous
+Bulgur;g|bulgur wheat,bulghur,dry bulgur
+Graupen;g|barley,pearl barley,pearled barley,perlgraupen
+Farro (oder Dinkel);g|farro,dinkelkörner,spelt
+Polenta;g|cornmeal,corn meal,maisgrieß,grits
+Grieß;g|semolina,hartweizengrieß,hartweizen grieß
+Nudeln;g|pasta,short pasta,vollkornnudel,whole wheat pasta,dried pasta,dry pasta,cooked pasta,protein pasta,elbow pasta,small pasta
+Spaghetti;g|spaghettini,angel hair pasta,angel hair,spaghetti nudel,whole wheat spaghetti,thin spaghetti,capellini,spaghetti pasta
+Penne;g|penne pasta,ziti,penne rigate,whole wheat penne,whole wheat penne pasta
+Fusilli;g|rotini,rotini pasta,cavatappi,cavatappi pasta,fusilli pasta
+Rigatoni;g|rigatoni pasta
+Farfalle;g|bow tie pasta,farfalle pasta,bowtie pasta
+Linguine;g|linguine pasta
+Tagliatelle;g|pappardelle,bandnudeln,egg pasta,pappardelle pasta
+Fettuccine;g|fettuccini,fettuccine pasta
+Makkaroni;g|macaroni,elbow macaroni,elbow noodle,elbow,kurze makkaroni,macaroni pasta
+Muschelnudeln;g|conchiglie,pasta shell,shell pasta,small shell,jumbo pasta shell,medium shell,jumbo shell
+Orzo;g|orzo pasta,orzo nudeln,kritharaki,risoni
+Orecchiette;g|orecchiette nudel
+Lasagneplatten;g|lasagna noodle,lasagne sheet,lasagna sheet,lasagneplatte,lasagna,lasagne noodle
+Eiernudeln;g|egg noodle,wide egg noodle,mie nudel,mienudel,chow mein noodle,lo mein noodle,medium egg noodle
+Spätzle;g|eierspätzle
+Ramen-Nudeln;g|ramen,ramen noodle,instant ramen,wheat noodle,instant noodle,chinese noodle
+Udon-Nudeln;g|udon,udon noodle
+Soba-Nudeln;g|soba,soba noodle,buckwheat noodle
+Reisnudeln;g|rice noodle,rice vermicelli,vermicelli,reisbandnudel,brown rice noodle,flat brown rice noodle,flat rice noodle,vermicelli noodle,rice stick noodle,rice vermicelli noodle,pad thai noodle,vermicelli rice noodle,rice stick
+Glasnudeln;g|glass noodle,cellophane noodle,sweet potato noodle,mung bean noodle,mung bean vermicelli
+Shirataki-Nudeln;g|shirataki,shirataki noodle,tofu shirataki noodle,konjak nudel,konjac noodle
+Haferflocken;g|oat,rolled oat,oats,old fashioned oat,quick oat,oatmeal
+Rote Linsen;g|red lentil,split red lentil,masoor dal
+Linsen;g|lentil,brown lentil,green lentil,braune linse,berglinse,beluga linse,puy lentil,black lentil,french lentil,tellerlinse
+`],
+  ["trocken", false, false, `
+Stückige Tomaten;d;400|diced tomato,canned diced tomato,crushed tomato,chopped tomato,gehackte tomaten,canned tomato,tinned tomato,fire roasted tomato,fire roasted diced tomato,petite diced tomato,tomatenpolpa,geschälte tomaten,san marzano tomato,whole tomato,pizzatomaten,dosentomaten,canned crushed tomato,tinned chopped tomato,whole peeled tomato,stewed tomato,rotel,rotel tomato,canned chopped tomato,peeled tomato,crushed canned tomato,cherry tomato can
+Passierte Tomaten;l|tomato sauce,passata,tomato puree,tomato passata,tomatensugo,canned tomato sauce,strained tomato,can tomato sauce,tomatensauce
+Tomatenmark;l|tomato paste
+Marinara-Sauce;l|marinara,marinara sauce,pasta sauce,spaghetti sauce,pizza sauce,pizza or marinara sauce,tomato pasta sauce
+Tomatensaft;l|tomato juice,clamato
+Kokosmilch;d;400|coconut milk,lite coconut milk,light coconut milk,full fat coconut milk,coconut cream,kokoscreme,canned coconut milk,reduced fat coconut milk
+Kidneybohnen;d;250|kidney bean,red kidney bean,red bean,dark red kidney bean,kidney bohnen
+Schwarze Bohnen;d;250|black bean,black turtle bean
+Weiße Bohnen;d;250|white bean,cannellini bean,cannellini,great northern bean,navy bean,butter bean,butterbohne,white kidney bean,haricot bean,lima bean,weiße riesenbohne,weiße bohnenkerne
+Pintobohnen;d;250|pinto bean,peruano bean,mayocoba bean,borlotti bean
+Dicke Bohnen;g|broad bean,fava bean
+Refried Beans (Bohnenmus);d;400|refried bean,refried black bean
+Kichererbsen;d;250|chickpea,chick pea,garbanzo bean,garbanzo
+Mais;d;285|corn,sweetcorn,sweet corn,corn kernel,maiskörner,canned corn,whole kernel corn,gemüsemais,sweet corn kernel
+Hominy (Pozole-Mais);d;400|hominy,white hominy
+Mini-Maiskolben;d;200|baby corn
+Bambussprossen;d;200|bamboo shoot,bambus schösslinge
+Wasserkastanien;d;200|water chestnut
+Thunfisch (Dose);d;150|tuna,canned tuna,thunfisch im eigenen saft,thunfisch,white albacore tuna,albacore tuna,tuna in water,tuna in oil,tuna in spring water
+Sardellen;g;4|anchovy,anchovy fillet,sardellenfilet,anchovy paste,sardellenpaste
+Milde grüne Chilis (Dose);d;120|mild green chile,mild green chili,diced green chile,diced green chili,green chilies,canned green chile,canned green chili,hatch green chile
+Chipotle in Adobo (Dose);-|chipotle pepper in adobo,chipotle pepper in adobo sauce,chipotle in adobo,chipotle chili in adobo sauce,chipotle chile in adobo,chipotle in adobo sauce,adobo sauce,chipotle paste,chipotle chile in adobo sauce,chipotle pepper,chipotle chili in adobo,chipotle
+Artischockenherzen;d;240|artichoke heart,marinated artichoke heart
+Geröstete Paprika (Glas);g;80|roasted red pepper,roasted red bell pepper,jarred roasted red pepper,paprika antipasti,roasted bell pepper
+Getrocknete Tomaten;g;5|sun dried tomato,sundried tomato,sun dried tomato in oil
+Schwarze Oliven;g;4|black olive,kalamata olive,kalamata,kalamata oliven,oliven,olive
+Grüne Oliven;g;4|green olive,castelvetrano olive,manzanilla olive
+Kapern;g|caper
+Gewürzgurken;s;40|pickle,dill pickle,gherkin,cornichon,pickled cucumber,gewürzgurke
+Peperoni (Glas);g|pepperoncini,pickled pepperoncini,banana pepper,pickled jalapeno,eingelegte peperoni,pickled jalapeno slice,pickled chili
+Eingelegte rote Zwiebeln;g|pickled red onion
+Gemüsebrühe;l|vegetable broth,vegetable stock,veggie broth,veggie stock,brühe,klare brühe,klassische gemüsebrühe,mediterrane gemüsebrühe,broth,stock,vegetable bouillon
+Hühnerbrühe;l|chicken broth,chicken stock,geflügelbrühe,hähnchenbrühe,chicken bone broth,geflügelfond,bone broth,hühnerfond,turkey broth
+Rinderbrühe;l|beef broth,beef stock,rindfleischbrühe,rinderfond,beef bone broth,fleischbrühe,beef consomme
+Fischfond;l|fish stock,seafood stock,fischbrühe,fish broth,seafood broth
+Kalbsfond;l|veal stock
+Mandeln;g|almond,mandelkerne,sliced almond,slivered almond,mandelblättchen,flaked almond,gehobelte mandel,mandelstift,blanched almond
+Cashewkerne;g|cashew,cashew nut,cashews
+Erdnüsse;g|peanut,erdnusskerne,erdnuss
+Walnüsse;g|walnut,walnusskerne,walnut piece,walnuss
+Pekannüsse;g|pecan,pekanusskerne,pecan half
+Haselnüsse;g|hazelnut,haselnusskerne
+Pistazien;g|pistachio
+Pinienkerne;g|pine nut
+Gemischte Nüsse;g|mixed nut,gem nüsse
+Sesam;g|sesame seed,sesamsamen,sesamsaat,white sesame seed,toasted sesame seed,black sesame seed,sesame
+Kürbiskerne;g|pumpkin seed,pepita
+Sonnenblumenkerne;g|sunflower seed
+Chiasamen;g|chia seed
+Leinsamen;g|flax seed,flaxseed,ground flaxseed,flaxseed meal
+Rosinen;g|raisin,golden raisin,sultanas,sultaninen,sultana
+Getrocknete Cranberrys;g|dried cranberry,cranberry,cranberries
+Datteln;g;20|date,medjool date
+Getrocknete Aprikosen;g|dried apricot
+Kokosraspeln;g|shredded coconut,desiccated coconut,kokosflocken,coconut flake
+Erdnussbutter;g|peanut butter,natural peanut butter,creamy peanut butter,smooth peanut butter,crunchy peanut butter
+Mandelmus;g|almond butter,nut butter,natural nut butter
+Tahini;g|tahini paste,sesampaste,sesame paste,chinese sesame paste,sesammus
+Kokosjoghurt;g|coconut yogurt
+Proteinpulver;g;30|protein powder,whey protein,whey protein powder,vanilla whey protein,vanilla protein powder,whey isolate protein powder,vanilla protein,flavored whey protein
+Getrocknete Shiitake;g;3|dried shiitake,dried shiitake mushroom,dried mushroom,getrocknete pilze,dried chinese mushroom,dried porcini,dried porcini mushroom,getrocknete steinpilze,getrocknete muerr pilze,wood ear mushroom,dried wood ear mushroom,wood ear
+Nori-Blätter;s;3|nori,nori sheet,seaweed,nori strip
+Reispapier;s;10|rice paper,rice paper wrapper,spring roll wrapper
+Wan-Tan-Blätter;s;8|wonton wrapper,wonton skin,dumpling wrapper,gyoza wrapper
+Hefeflocken;g|nutritional yeast
+Masa Harina (Maismehl für Tortillas);g|masa harina,maseca,masa
+Kartoffelpüreeflocken;g|kartoffelpüree flocken
+Apfelmus;g|applesauce,apple sauce
+Kakaopulver;g|cocoa powder,cacao powder,unsweetened cocoa powder,raw cacao powder,cocoa,kakao
+Dunkle Schokolade;g|dark chocolate,mexican chocolate,zartbitterschokolade
+Backpulver;w|baking powder
+Natron;w|baking soda,bicarbonate of soda,bicarb soda
+Trockenhefe;w|yeast,instant yeast,active dry yeast,dry yeast
+Gelbe Schälerbsen;g|yellow split pea,split pea,chana dal,toor dal,toor daal,moong dal,mung dal,urad dal,split mung bean,mung bean
+Kichererbsenmehl;g|chickpea flour,besan,gram flour
+Reismehl;g|rice flour,glutinous rice flour,sticky rice flour
+Kondensmilch;l|evaporated milk
+Gezuckerte Kondensmilch;l|condensed milk,sweetened condensed milk
+Bratensoße (Pulver);w|gravy granule,beef gravy granule,brown gravy mix,gravy mix
+Cremesuppe (Dose);d;300|cream of mushroom soup,cream of chicken soup,condensed cream of chicken soup,condensed cream of mushroom soup,cream of celery soup
+Koreanische Reiskuchen;g|rice cake,korean rice cake,tteok
+Kombu;g|dried kombu,kelp
+Bonitoflocken;g|bonito flake,katsuobushi
+Getrocknete Garnelen;g|dried shrimp
+Mohn;w|poppy seed
+`],
+  ["trocken", false, true, `
+Mehl;g|flour,all purpose flour,plain flour,weizenmehl,wheat flour,whole wheat flour,ap flour,white flour,bread flour,self raising flour,weizen vollkornmehl
+Mandelmehl;g|almond flour,almond meal
+Hafermehl;g|oat flour
+Speisestärke;w|cornstarch,corn starch,cornflour,maisstärke,stärke,potato starch,kartoffelstärke,arrowroot,arrowroot powder,arrowroot starch,arrowroot flour,tapioca starch,tapioca flour,tapiokastärke
+Zucker;w|sugar,white sugar,granulated sugar,caster sugar,cane sugar,rock sugar,castor sugar
+Brauner Zucker;w|brown sugar,light brown sugar,dark brown sugar,coconut sugar,rohrzucker,palm sugar,kokosblütenzucker,vollrohrzucker,piloncillo,kokoszucker,soft brown sugar,muscovado sugar
+Puderzucker;w|powdered sugar,icing sugar,confectioners sugar
+Honig;l|honey,flüssiger honig,raw honey,runny honey,organic honey
+Ahornsirup;l|maple syrup,pure maple syrup
+Agavendicksaft;l|agave,agave nectar,agave syrup
+Melasse;l|molasses,treacle
+Soßenbinder;w|saucenbinder,dunkler soßenbinder,heller soßenbinder
+`],
+  ["gewuerz", false, true, `
+Salz;w|salt,sea salt,kosher salt,meersalz,table salt,flaky salt,flaky sea salt,mineral salt,himalayan salt,pink salt,celtic salt,speisesalz,himalayan pink salt,coarse salt,salz für kochwasser,grobes meersalz,flaked salt
+Pfeffer;w|pepper,black pepper,cracked pepper,ground pepper,ground black pepper,schwarzer pfeffer,cracked black pepper,pfefferkörner,schwarze pfefferkörner,black peppercorn,peppercorn,whole black peppercorn,bunter pfeffer,whole peppercorn
+Weißer Pfeffer;w|white pepper,ground white pepper,white pepper powder,weisser pfeffer
+Paprikapulver;w|sweet paprika,paprikapulver edelsüß,edelsüßes paprikapulver,edelsüßpaprika,edelsüß paprika,hungarian paprika,paprika powder,paprika edelsüß,rosenscharfes paprikapulver,rosenpaprika
+Geräuchertes Paprikapulver;w|smoked paprika,geräuchertes paprika,smoked paprika powder,piment n de la vera,sweet smoked paprika
+Kreuzkümmel;w|cumin,ground cumin,cumin powder,kumin,cumin seed,gemahlener kreuzkümmel,kreuzkümmelsamen
+Kurkuma;w|turmeric,ground turmeric,turmeric powder,kurkumapulver,gemahlene kurkuma
+Koriandersamen (gemahlen);w|ground coriander,coriander powder,coriander seed,koriandersamen,gemahlener koriander,ground coriander seed
+Chilipulver;w|chili powder,chilli powder,red chili powder,kashmiri chili powder,kashmiri chilli powder,ancho chili powder,chipotle powder,chipotle chili powder,ground chipotle,mild chili powder,red chilli powder,chile powder,ancho chile powder,chipotle chile powder,ground chipotle chile
+Chiliflocken;w|red pepper flake,chili flake,chilli flake,crushed red pepper,red chili flake,crushed red pepper flake,milder chili mix,pul biber,gochugaru,sichuan chili flake,crushed red chili,hot pepper flake,aleppo pepper,korean chili flake,korean red pepper flake
+Cayennepfeffer;w|cayenne,cayenne pepper,ground cayenne pepper,ground cayenne
+Knoblauchpulver;w|garlic powder,granulated garlic,knoblauchgranulat,garlic granule
+Zwiebelpulver;w|onion powder,granulated onion,onion granule,dried minced onion,dried onion powder,onion flake
+Muskatnuss;w|nutmeg,ground nutmeg,geriebene muskatnuss,muskat,geriebene muskat,muskatpulver
+Zimt;w|cinnamon,ground cinnamon,gemahlener zimt,zimtpulver,ceylon cinnamon
+Zimtstange~Zimtstangen;s;3|cinnamon stick,cinnamon bark
+Lorbeerblatt~Lorbeerblätter;s;1|bay leaf,bay leaves,lorbeer,lorbeerblätter,dried bay leaves,indian bay leaf
+Gewürznelken;w|clove,ground clove,nelke,whole clove
+Piment;w|allspice,ground allspice,pimentkörner,allspice berry
+Kardamom;w|cardamom,ground cardamom,cardamom pod,green cardamom,green cardamom pod,gemahlener kardamom,black cardamom,black cardamom pod
+Sternanis;s;2|star anise,anis,anise star
+Fenchelsamen;w|fennel seed,ground fennel,ground fennel seed,fennel powder
+Senfkörner;w|mustard seed,black mustard seed,yellow mustard seed,braune senfsamen,brown mustard seed,senfsamen
+Kümmel;w|caraway,caraway seed,gemahlener kümmel
+Bockshornklee;w|fenugreek,fenugreek leaf,kasoori methi,kasuri methi,dried fenugreek leaf,fenugreek seed
+Ingwerpulver;w|ground ginger,ginger powder,dried ginger
+Senfpulver;w|mustard powder,dry mustard,ground mustard,dry mustard powder
+Safran;w|saffron,saffron thread,safranfäden,safranfaden
+Currypulver;w|curry powder,curry,madras currypulver,madras curry pulver,madras curry powder,mild curry powder,yellow curry powder
+Garam Masala;w|
+Fünf-Gewürze-Pulver;w|five spice,five spice powder,chinese five spice,chinese five spice powder
+Sichuanpfeffer;w|sichuan peppercorn,szechuan peppercorn,sichuan pepper,sichuan peppercorn powder,ground sichuan peppercorn
+Selleriesalz;w|celery salt
+Selleriesamen;w|celery seed
+Wacholderbeeren;w|juniper berry
+Ras el Hanout;w|ras el hanout gewürzmischung
+Zatar;w|zaatar,za atar
+Sumach;w|sumac
+Italienische Kräuter;w|italian seasoning,italian herb,dried italian herb,italian herb seasoning,getrocknete ital kräuter,dried italian seasoning,dried mixed herb,dried herb
+Kräuter der Provence;w|herbs de provence,herbes de provence
+Gewürzmischung;w|seasoning,spice mix,spice blend,land seasoning,paleo seasoning,all purpose seasoning
+Taco-Gewürz;w|taco seasoning,taco seasoning mix,fajita seasoning,mexican seasoning,fajita spice mix,taco spice mix,taco spice
+Cajun-Gewürz;w|cajun seasoning,creole seasoning,cajun spice,southern creole,cajun blend,old bay seasoning,old bay,cajun spice mix,cajun gewürzmischung,southern creole cajun blend,southern creole cajun seasoning,cajun gewürz,blackening seasoning,blackened seasoning
+Grill-Gewürz;w|bbq seasoning,steak seasoning,poultry seasoning,bbq rub,montreal steak seasoning,seasoned salt,seasoning salt
+Kräuter-Knoblauch-Gewürz;w|herb and garlic blend,garlic and herb seasoning,garlic and herb blend,garlic herb seasoning,herb garlic blend,everyday blend
+Zitronenpfeffer;w|lemon pepper,lemon pepper seasoning
+Achiote-Paste;w|achiote,achiote powder,achiote paste,annatto,annatto seed,annatto powder
+Getrocknete Ancho-Chilis;s;15|ancho chile,ancho chili,dried ancho chile,dried ancho chili,dried ancho,ancho,ancho pepper,ancho chile pepper
+Getrocknete Guajillo-Chilis;s;7|guajillo chile,guajillo chili,dried guajillo,dried guajillo chile,dried guajillo chili,guajillo,guajillo pepper,guajillo chile pepper
+Getrocknete Pasilla-Chilis;s;8|pasilla chile,dried pasilla chile,pasilla,pasilla pepper,dried pasilla,dried pasilla pepper
+Getrocknete Chipotle-Chilis;s;4|dried chipotle chile,dried chipotle,dried morita,dried mortita,morita chile,chile morita,dried chipotle pepper
+Getrocknete Arbol-Chilis;s;1|chile de arbol,arbol chile,arbol chili,dried arbol chile,chiles de arbol,arbol pepper,dried chile de arbol
+Getrocknete Chilischoten;s;1|dried chili,dried chile,dried red chili,dried red chilli,dried chilli,getrocknete chilischote,dried chili pepper,dried red chili pepper,dried red chile,dried chile pepper
+Brühpulver;w|bouillon,bouillon cube,chicken bouillon,bouillon powder,chicken bouillon powder,beef bouillon,chicken stock powder,gemüsebrühpulver,instant brühe,gekörnte gemüsebrühe,chicken bouillon cube,stock cube,stock powder,gemüsebrühpulver,vegetable stock cube,chicken stock cube,beef stock cube,beef bouillon cube,brühwürfel,better than bouillon,chicken powder,vegetable stock powder,beef stock powder
+MSG;w|monosodium glutamate,glutamat
+Tajín (Chili-Limetten-Salz);w|tajin,tajin seasoning,tajin or chamoy sauce,green chile lime seasoning,chile lime seasoning
+Adobo-Gewürz;w|adobo seasoning,sazon,sazon seasoning,sazon goya
+Jerk-Gewürz;w|jerk seasoning
+Ranch-Gewürz;w|ranch seasoning,ranch seasoning mix
+Dashi-Pulver;w|dashi,dashi powder,hondashi,dashi stock
+Asafoetida;w|hing,asafoetida powder
+Mangopulver;w|amchur,dried mango powder,mango powder
+Schwarzkümmel;w|nigella seed,kalonji
+Flüssigrauch;w|liquid smoke
+Garnelenpaste;w|shrimp paste,belacan
+Olivenöl;l|olive oil,extra virgin olive oil,light olive oil,natives olivenöl extra,evoo,virgin olive oil
+Öl;l|oil,fett,vegetable oil,sonnenblumenöl,rapsöl,canola oil,pflanzenöl,sunflower oil,neutral oil,cooking oil,peanut oil,erdnussöl,grapeseed oil,traubenkernöl,frittieröl,safflower oil,speiseöl,groundnut oil,corn oil,rapeseed oil,neutral flavored oil,öl zum frittieren,bratöl
+Avocadoöl;l|avocado oil
+Kokosöl;l|coconut oil
+Sesamöl;l|sesame oil,toasted sesame oil,geröstetes sesamöl,dark sesame oil,roasted sesame oil
+Walnussöl;l|walnut oil
+Kochspray (Öl);l|cooking spray,olive oil spray,avocado oil spray,spray avocado oil,spray olive oil,spray oil,oil spray,olive oil cooking spray,nonstick cooking spray,spray coconut oil,non stick cooking spray,nonstick spray,olive oil non stick spray,non stick spray,coconut oil spray,vegetable oil spray,canola oil spray
+Chiliöl;l|chili oil,chilli oil,chili crisp,garlic chili crisp,chili garlic oil
+Essig;l|vinegar,white vinegar,distilled white vinegar,weinessig,branntweinessig,kräuteressig
+Weißweinessig;l|white wine vinegar,weißwein essig,weisswein essig
+Rotweinessig;l|red wine vinegar,rotwein essig
+Apfelessig;l|apple cider vinegar,cider vinegar,obstessig
+Reisessig;l|rice vinegar,rice wine vinegar,seasoned rice vinegar,unseasoned rice vinegar
+Sherryessig;l|sherry vinegar
+Schwarzer Reisessig;l|black vinegar,chinese black vinegar,chinkiang vinegar,chinese black vinegar,zhenjiang vinegar
+Balsamico-Essig;l|balsamic vinegar,balsamicoessig,balsamessig,balsamico essig,balsamico,balsam essig,dunkler balsamessig,balsamico rosso
+Weißer Balsamico-Essig;l|white balsamic vinegar,weißer balsamessig,weißer balsamicoessig
+Balsamicocreme;l|balsamic glaze,balsamico creme
+Sojasauce;l|soy sauce,sojasoße,light soy sauce,soja sauce,low sodium soy,tamari,helle sojasauce,all purpose soy sauce,japanese soy sauce,coconut amino,liquid amino,shoyu,soy,soy sauce or tamari
+Dunkle Sojasauce;l|dark soy sauce
+Fischsauce;l|fish sauce,fischsoße
+Austernsauce;l|oyster sauce,austernsoße
+Hoisin-Sauce;l|hoisin,hoisin sauce,hoisinsoße
+Teriyaki-Sauce;l|teriyaki sauce,teriyakisoße,teriyaki
+Bulgogi-Sauce;l|bulgogisoße
+Asia-Sauce;l|asiasoße
+Worcestersauce;l|worcestershire sauce,worcestershire,worcester sauce,worcestersoße
+Sriracha;l|sriracha sauce
+Scharfe Sauce;l|hot sauce,tabasco,tabasco sauce,louisiana hot sauce,frank s redhot,frank s red hot,buffalo sauce,cholula,favorite hot sauce,valentina
+Sweet-Chili-Sauce;l|sweet chili sauce,sweet chili soße,thai chili sauce,sweet chilli sauce,thai sweet chili sauce
+Chilisauce;l|chili sauce,chili soße,chilli sauce,chili garlic sauce,red chili pepper sauce,sambal oelek,sambal,chili paste,red chili paste,asia chilisoße,sambal badjak,chile garlic sauce
+Scharfe Bohnenpaste (Doubanjiang);l|doubanjiang,spicy bean paste,broad bean paste,chili bean paste,spicy bean sauce,chili bean sauce,pixian doubanjiang,sichuan doubanjiang,black bean sauce,black bean garlic sauce
+Fermentierte schwarze Bohnen;g|fermented black bean,douchi
+Gochujang;l|gochujang paste,korean chili paste
+Harissa;l|harissa paste,harissa sauce
+Currypaste;l|curry paste,red curry paste,green curry paste,yellow curry paste,rote currypaste,gelbe currypaste,grüne currypaste,gelbe thai currypaste,korma paste,thai red curry paste,massaman curry paste,rote thai currypaste
+Miso-Paste;l|miso,miso paste,vegane weiße misopaste,white miso,white miso paste,weiße misopaste,misopaste
+Tamarindenpaste;l|tamarind paste,tamarind,tamarind concentrate,tamarind puree
+Senf;l|mustard,chinese mustard,hot chinese mustard,dijon mustard,yellow mustard,mittelscharfer senf,dijon senf,scharfer senf,dijon,brown mustard,american mustard,english mustard,süßer senf,spicy brown mustard
+Körniger Senf;l|whole grain mustard,wholegrain mustard,grainy mustard,grober senf,grobkörniger senf,stone ground mustard,grober dijon senf
+Ketchup;l|tomato ketchup,tomatenketchup
+Mayonnaise;l|mayo,light mayo,light mayonnaise,salatmayonnaise,reduced fat mayonnaise,reduced fat olive oil mayonnaise,kewpie mayonnaise,kewpie mayo,salatcreme,vegane mayonnaise
+BBQ-Sauce;l|bbq sauce,barbecue sauce,bbq soße,organic bbq sauce
+Salsa;l|pico de gallo,salsa verde,tomaten salsa soße,mild salsa,mild salsa verde,green salsa,chunky salsa,tomato salsa,red salsa,tomatillo salsa,salsa roja
+Enchiladasauce;l|enchilada sauce,red enchilada sauce,green enchilada sauce,mild red enchilada sauce
+Ajvar;l|mildes ajvar
+Ranch-Dressing;l|ranch dressing,ranch
+Meerrettich;l|horseradish,prepared horseradish
+Zitronensaft;l|lemon juice
+Limettensaft;l|lime juice
+Mirin;l|sweet rice wine
+Shaoxing-Wein (oder trockener Sherry);l|shaoxing wine,shaohsing wine,chinese cooking wine,shaoxing,rice wine,chinese rice wine,shaoxing rice wine,shao xing wine,reiswein,sake,cooking sake,dry sherry,sherry,trockener sherry,cream sherry,cooking wine
+Vanilleextrakt;w|vanilla,vanilla extract
+`],
+  ["sonst", false, false, `
+Weißwein;l|white wine,dry white wine,trockener weißwein,sauvignon blanc
+Rotwein;l|red wine,dry red wine,trockener rotwein
+Bier;l|beer,helles bier,lager,mexican beer
+Holzspieße;s;1|schaschlikspieße,wooden skewer,skewer,bamboo skewer
+`],
+  ["tk", false, false, `
+TK-Erbsen;g|pea,peas,frozen pea,green pea,erbse,tk erbse,frozen green pea,tiefgefrorene erbse,garden pea,petit pois,junge erbsen
+TK-Edamame;g|edamame,shelled edamame,frozen shelled edamame,frozen edamame
+TK-Mais;g|frozen corn,frozen corn kernel
+TK-Spinat;g|frozen spinach,tk blattspinat,tiefkühlspinat,tk spinat
+TK-Brokkoli;g|frozen broccoli
+TK-Gemüsemischung;g|frozen mixed vegetable,mixed vegetable,frozen vegetable,frozen pea and carrot,pea carrot,frozen stir fry vegetable,stir fry vegetable,mixed veggies,veggies
+Pommes frites;g|french fry,frozen french fry,french fries
+`],
+];
+
+/* Beiwörter, die für den Einkauf keine Rolle spielen (englisch und deutsch). Bleibt nach dem Treffer im
+   Wörterbuch ein Wort übrig, das hier nicht steht, gilt die Zutat als unbekannt. */
+const STOP = new Set();
+const STOP_WORDS = `a an the and or of in on with without for to from into as at by plus each about approx approximately any your choice favorite favourite preferred optional more some such
+fresh freshly ripe raw cooked uncooked dry dried frozen canned tinned jarred packed heaping heaped scant level generous large medium small big jumbo extra mini tiny thin thick thinly thickly long short whole half halved quarter quartered piece chunk bite size sized
+chopped finely roughly coarsely minced diced sliced slice slices grated shredded crushed peeled unpeeled deveined seeded deseeded cored trimmed cut torn julienned cubed cube mashed pressed drained rinsed squeezed melted softened soft room temp temperature cold warm hot lukewarm toasted roasted steamed boiled unsalted salted unsweetened sweetened seasoned ground
+boneless skinless bone skin free range organic grass fed wild caught lean extra-lean low lower less reduced fat full nonfat non lowfat light lite sodium no salt added sugar gluten natural pure plain good quality best premium store bought homemade prepared
+taste serve serving garnish garnishing topping sprinkling drizzle drizzling needed desired available note leaf leaves stalk stem sprig bunch bunches head clove rib stick spear floret wedge strip fillet filet patty link ball inch cm ounce oz g gram kg lb lbs pound can jar tin package pkg packet bag box container cup tablespoon tbsp teaspoon tsp pint quart handful pinch pinches dash knob thumb jars cans total weight thumb-sized
+loosely lightly cleaned scrubbed washed picked separated divided reserved leftover day old boiling new baby young tender center centre pieces halves quarters rounds matchstick matchsticks diagonal diagonally crosswise lengthwise white green part parts only bias beaten lightly-beaten cooled chilled tightly firmly wedges round
+the fit cook land chunks cubes crumbled crumble stemmed removed discarded ends stems bones skins reserved us uk metric imperial kosher style type variety brand like you can use used if not is are be it i 
+kleine kleiner kleines kleinen klein große großer großes großen groß mittelgroße mittelgroßer mittelgroßes mittelgroß mittel mittlere mittlerer dicke dicker dünne dünner dünn lange langer kurze reife reifer reifes frische frischer frisches frischen frisch getrocknet getrocknete getrockneter getrocknetes gerebelt gerebelter gemahlen gemahlene gemahlener gemahlenen gerieben geriebene geriebener geriebenes gerieb gehackt gehackte gehackter gehacktes grob grobe grober fein feine feiner geschält geschälte geschälter ungeschälte geputzt geputzte geputzter gewürfelt gewürfelte geschnitten geschnittene gegart gegarte vorgegarte gekocht gekochte gekochter geröstet geröstete gerösteter tiefgekühlt tiefgefroren tk küchenfertig küchenfertige entsteint entsteinte ohne mit stein haut schale knochen kernlos kernlose bio unbehandelt unbehandelte unbehandelter weiche weich kalte kalter warm warme heiße heißer flüssig flüssiger mild milde milder leicht leichte mager magere fettarm fettreduziert fettreduzierter festkochend festkochende festkochenden vorwiegend mehligkochend mehligkochende
+nach geschmack belieben zum garnieren braten frittieren anbraten bestreuen bestäuben servieren formen für die den der das dem des ein eine einer eines einige einiger etwas evtl eventuell ca circa etwa je und oder von vom zur in im am aus stück stücke stücken scheibe scheiben stange stangen stiel stiele zweig zweige blatt blätter kopf köpfe knolle knollen kolben kugel kugeln bund topf töpfchen kästchen zehe zehen dose dosen packung packungen glas flasche becher würfel würfeln streifen flöckchen röschen ringe ringen garnitur dekorieren deko arbeitsfläche gute guter hochwertig italienische italienischer beutel abgetropft gewaschen halbiert halbierte bunte bunter grüner grüne grünes gehobelt gehobelte gehobelter schwarze bestimmt gestr gestrichen gestrichene gehäuft gehäufte gehäufter el tl lake mühle xxl xl
+packages cooks delallo brands fine coarse additional extra-virgin divided plus halal hothouse vine nice few several couple peeling hulled shelled unshelled tail tails off shell shells removed deboned butterflied scrub dusting frying greasing brushing marinade marinating rolling sauteing cooking sub overnight soaked ready made regular sprouted giant baked calorie carb carbohydrate skim skinned favourites wheat bragg kelapo labrada annie naturals
+ungesalzene ungesalzen gesalzen gesalzene würzig würziger würzige altbacken altbackene ausgelöst ausgelöste ausgelöster ausgelöstes eingelegt eingelegte eingelegter runde flache geraspelt geraspelte geraspelter blanchiert fertige gewürzt gewürzter spritzer walnussgroß walnussgroßes vortag trakaya knackiger kräftige gekühlt gekühlte passende zimmerwarm zimmerwarme zerdrückt zerdrückte gepresst gepresste gestückelt beliebige einfach einfache normale`;
+
+function shopNorm(s) {
+  return String(s || "").toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9%]+/g, " ").trim();
+}
+// Einzahl/Mehrzahl gleich machen: "tomatoes"/"tomato", "Möhren"/"Möhre", "berries"/"berry"
+function stem(w) {
+  w = w.replace(/y$/, "i");
+  if (w.length === 4 && /[^s]s$/.test(w)) return w.slice(0, 3); // peas, eggs, pods
+  while (w.length > 4 && /(s|n|e|er)$/.test(w)) w = w.replace(/(er|s|n|e)$/, "");
+  return w.replace(/leav$/, "leaf");
+}
+function stems(s) { return shopNorm(s).split(" ").filter(Boolean).map(stem); }
+
+const SHOP_BY_KEY = {};         // "möhren" -> Eintrag
+const SHOP_PHRASES = new Map(); // "mohr" -> Eintrag
+const PHRASE_WORDS = new Set();
+let PHRASE_MAX = 1;
+STOP_WORDS.split(/\s+/).forEach(w => stems(w).forEach(s => STOP.add(s)));
+for (const [aisle, fresh, basic, lines] of SHOP_DICT) {
+  for (const line of lines.trim().split("\n")) {
+    const [head, syn] = line.split("|");
+    const [names, mode, st] = head.replace(/^!/, "").split(";");
+    const [one, many] = names.split("~");
+    const name = many || one;
+    const e = { key: name.toLowerCase(), one, name, mode, st: st ? Number(st) : null, aisle, fresh: fresh && line[0] !== "!", basic };
+    SHOP_BY_KEY[e.key] = e;
+    for (const p of [one, name, one.replace(/\(.*?\)/g, "")].concat((syn || "").split(","))) {
+      const ss = stems(p); if (!ss.length) continue;
+      const k = ss.join(" ");
+      if (!SHOP_PHRASES.has(k)) SHOP_PHRASES.set(k, e);
+      ss.forEach(s => PHRASE_WORDS.add(s));
+      PHRASE_MAX = Math.max(PHRASE_MAX, ss.length);
+    }
+  }
+}
+
+// Wörter, die in jedem Fall übergangen werden dürfen: Zahlen, "2%", Beiwörter
+function skippable(w) { return STOP.has(w) || /\d/.test(w); }
+
+function matchWords(words) {
+  for (let len = Math.min(PHRASE_MAX, words.length); len > 0; len--) {
+    for (let a = words.length - len; a >= 0; a--) {
+      const e = SHOP_PHRASES.get(words.slice(a, a + len).join(" "));
+      if (e && words.every((w, i) => (i >= a && i < a + len) || skippable(w))) return { e, len };
+    }
+  }
+  return null;
+}
+const LITTLE = new Set(["of", "and", "the", "or", "on", "in", "und", "oder"]);
+function matchText(text) {
+  const words = stems(text);
+  if (!words.length) return null;
+  const all = matchWords(words);
+  // "ground lean beef": Beiwörter, die in keinem Wörterbucheintrag vorkommen, stören zwischen den Wörtern
+  const plain = words.filter(w => !(skippable(w) && !PHRASE_WORDS.has(w)));
+  const less = [plain, plain.filter(w => !LITTLE.has(w))].map(matchWords).filter(Boolean).sort((a, b) => b.len - a.len)[0];
+  return less && (!all || less.len > all.len) ? less.e : all ? all.e : null;
+}
+
+const HERB_FRESH = /\b(fresh|freshly|chopped|leaf|leaves|sprigs?|bunch|frische?[rs]?|gehackte?[rs]?|bund|stiele?|zweige?|topf|töpfchen|torn|blätter|stems?|blättchen|for serving|to serve|garnish)\b/i;
+const HERB_DRIED = /\b(dried|dry|getrocknete?[rs]?|gerebelte?[rs]?|ground|gemahlene?[rs]?)\b/i;
+const HERB_SPICE = ["oregano", "majoran"]; // ohne weitere Angabe fast immer getrocknet gemeint
+
+/* Name für die Einkaufsliste. Gibt { key, name, e } zurück; e = Wörterbucheintrag oder null. */
+const shopCache = new Map();
+function shopEntry(text, unit) {
+  const ck = (unit || "") + "|" + text;
+  if (shopCache.has(ck)) return shopCache.get(ck);
+  const res = findShopEntry(String(text || ""), unit || "");
+  shopCache.set(ck, res);
+  return res;
+}
+function findShopEntry(text, unit) {
+  const given = SHOP_BY_KEY[text.toLowerCase().trim()];
+  if (given && !(given.mode === "h" && unit)) return { key: given.key, name: given.name, e: given };
+  if (/, getrocknet$/.test(text)) {
+    const h = SHOP_BY_KEY[text.toLowerCase().replace(/, getrocknet$/, "")];
+    if (h && h.mode === "h") return driedHerb(h.name);
+  }
+  const flat = text.replace(/\([^()]*\)?/g, " ").replace(/\s+/g, " ").trim() || text;
+  let e = null;
+  // "fat from canned pork", "juice from can": gemeint ist nicht die Zutat dahinter
+  if (/^(fat|broth|juice|liquid|water) from\b/i.test(flat)) return { key: "~" + shopNorm(flat), name: flat, e: null };
+  // Gemüsemischungen ("Karotte, Brokkoli, Babymais") bleiben ein Posten
+  const mix = flat.split(",").map(p => matchText(p));
+  if (mix.length > 2 && mix.every(Boolean) && new Set(mix).size > 2) return { key: "~" + shopNorm(flat), name: flat, e: null };
+  // zuletzt mit Klammerinhalt: "boneless (skinless chicken breasts, cut into pieces)"
+  const tries = [flat.split(/[,;–]| - /)[0], flat.replace(/[,;]/g, " ")];
+  if (stems(flat).every(skippable)) tries.push(text.replace(/[()]/g, " ").split(",")[0]);
+  for (const t of tries) {
+    e = matchText(t) || alternatives(t);
+    if (e) break;
+  }
+  if (e && e.key === "passierte tomaten" && /\bpur[eé]e\b/i.test(text) && (unit === "EL" || unit === "TL")) e = SHOP_BY_KEY["tomatenmark"];
+  if (e && /brühe$/.test(e.key) && /\b(instant|powder)\b/i.test(text) && ["TL", "EL", "g"].includes(unit)) e = SHOP_BY_KEY["brühpulver"];
+  if (e && e.key === "stückige tomaten" && /\b(fresh|frische?)\b/i.test(text)) e = SHOP_BY_KEY["tomaten"];
+  if (e && e.key === "paprika" && /\bpaprika\b/i.test(flat) && (unit === "TL" || unit === "EL" || unit === "Prise" || unit === "Msp")) e = SHOP_BY_KEY["paprikapulver"];
+  if (!e) {
+    const name = plainName(flat);
+    // nur Beiwörter ohne Zutat ("large", "for serving") sagen nichts
+    const key = stems(name).filter(w => !STOP.has(w)).join(" ") || shopNorm(name);
+    return { key: "~" + key, name, e: null };
+  }
+  if (e.mode === "h" && !HERB_FRESH.test(text) &&
+      (HERB_DRIED.test(text) || unit === "TL" || unit === "Prise" || (HERB_SPICE.includes(e.key) && unit !== "Bund" && unit !== "Handvoll"))) return driedHerb(e.name);
+  if (e.mode === "h" && HERB_DRIED.test(text)) return driedHerb(e.name);
+  return { key: e.key, name: e.name, e };
+}
+const DRIED = {};
+function driedHerb(name) {
+  const key = name.toLowerCase() + ", getrocknet";
+  if (!DRIED[key]) DRIED[key] = { key, one: name + ", getrocknet", name: name + ", getrocknet", mode: "w", st: 1, aisle: "gewuerz", fresh: false, basic: true };
+  return { key, name: DRIED[key].name, e: DRIED[key] };
+}
+// "chicken or vegetable broth" -> chicken broth; "parsley or cilantro" -> parsley
+function alternatives(t) {
+  const parts = t.split(/\s+(?:or|oder|and\/or|bzw\.?)\s+|\s*\/\s*/i).map(s => s.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const last = parts[parts.length - 1].split(" ");
+  for (let n = Math.min(2, last.length); n > 0; n--) {
+    const e = matchText(parts[0] + " " + last.slice(-n).join(" "));
+    if (e) return e;
+  }
+  for (const p of parts) { const e = matchText(p); if (e) return e; }
+  return null;
+}
+// Unbekannte Zutat: Originalname ohne Anhängsel und ohne führende Beiwörter
+function plainName(s) {
+  let n = s.split(",")[0].replace(/^[\s*•·–-]+|[\s*:.–-]+$/g, "").trim();
+  if (!stems(n).some(w => !skippable(w))) n = s.replace(/[\s*:.,–-]+$/g, "").trim();
+  const words = n.split(" ");
+  while (words.length > 1 && stems(words[0]).every(w => skippable(w))) words.shift();
+  return words.join(" ");
+}
+
+// ------------------------------------------------------------------ Zutatenlisten der Quellen bereinigen
+
+const U_WORD = "(?:cups?|tablespoons?|tbsps?|tbs|teaspoons?|tsps?|oz|ounces?|lbs?|pounds?|g|kg|ml|cans?|cloves?|el|tl|dosen?|bund|zehen?)";
+const N_WORD = "(?:\\d+\\s+\\d+\\/\\d+|\\d+\\s*[½⅓⅔¼¾⅛]|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½⅓⅔¼¾⅛])";
+const AMOUNT = new RegExp("(?:^|\\s)(" + N_WORD + ")\\s*" + U_WORD + "\\b\\.?(?=\\s)", "gi");
+const NOTE_LINE = /^\W*(notes?|tips?|swaps?|veg swap|plant swap|substitut\w*|subs?|i (used|recommend)|you can|use your|your choice|get while|if (your|you)|remember|lower carb|store bought|or|instructions?|equipment)\b(?!\s*(sauce|bean))/i;
+const NOTE_TAIL = /\s*[*(]?\b(notes?:|tips?:|swaps?:|swap –|substitut\w*:?|sub:|i (used|recommend)|you can (use|also)|get while|remember for|to reduce fat).*$/i;
+const HEAD_WORD = /^\s*(optional( for added flavou?r)?|(for )?(the )?garnish(es)?|to serve|for serving|toppings?|plus|seasonings?|spices)\b\s*[:–-]*\s*/i;
+const GLUED = new RegExp("^\\s*(" + N_WORD + "(?:\\s*[-–]\\s*" + N_WORD + ")?)\\s*(lbs?|oz|g|kg|ml|cups?|tbsp|tsp)\\b\\.?\\s*", "i");
+const SIZE = "(?:kleine[rs]?|große[rs]?|mittelgroße[rs]?|small|large|medium|big|heaping|heaped|rounded|scant|level|packed|gehäufte[rs]?|gestrichene[rs]?|gestr\\.?|generous|\\(?~?\\d+(?:[.,]\\d+)?[- ]?(?:oz|ounces?|g|ml)\\.?\\)?|[-–])";
+const LATE_UNIT = new RegExp("^(?:" + SIZE + "\\s*)+(cans?|jars?|tins?|dosen?|gläser|glas|bund|bunch(?:es)?|pinch(?:es)?|cloves?|zehen?|el|tl|tablespoons?|tablepsoons?|tbsp|teaspoons?|tsp|packages?|packung(?:en)?|handfuls?|cups?)\\b\\.?\\s*(?:of\\s+)?", "i");
+
+function reparse(t) {
+  // "14oz shrimp", "1½ cups rice" -> mit Leerzeichen, damit Menge und Einheit erkannt werden.
+  // "2 tsp starch + 1 tbsp water", "flour + more for dusting" -> nur die eigentliche Zutat
+  // "2 x 400g cans beans" -> 2 Dosen, "2 x 200 g steaks" -> 400 g
+  t = String(t);
+  const x = t.match(/^(\d+)\s*x\s*(\d+)\s*(g|ml|kg|oz)\b\s*(cans?|tins?|jars?|dosen?|gläser|packs?|packets?|packungen)?\b/i);
+  const s = x ? (x[4] ? x[1] + " " + x[4].replace(/^packs?$/i, "package") : x[1] * x[2] + " " + x[3]) + t.slice(x[0].length) : t;
+  const p = parseIngredient(s.replace(/(\d)([½⅓⅔¼¾⅛])/g, "$1 $2").replace(GLUED, "$1 $2 ")
+    .replace(/\s*(\+|(mixed|cooked) with|steamed in)\s.*\b(water|broth|more|extra)\b.*$/i, ""));
+  p.t = t;
+  return p;
+}
+function fixIngredient(i) {
+  if (!i || i.pcs != null) return i;
+  let x = i;
+  const raw = String(i.t || i.n || "").replace(/\s+/g, " ").trim();
+  let t = raw.replace(NOTE_TAIL, "").trim() || raw;
+  if (/^[\d\s.,\/½¼¾⅓⅔]*\w*$/.test(t)) t = raw;
+  if (HEAD_WORD.test(t) && t.replace(HEAD_WORD, "").trim().length > 2) t = t.replace(HEAD_WORD, "").trim();
+  // "ca. 200 g Mehl", "evtl. etwas Öl", "je 1 Bund Petersilie"
+  const lead = t.replace(/^(?:(?:ca|circa|etwa|evtl|eventuell|je|about|approx|approximately|~|≈)\.?\s*)+(?=[\d½¼¾⅓⅔])/i, "");
+  // "juice from 1/2 lemon", "zest of 2 limes", "Saft einer halben Limette(n)"
+  const j = lead.match(/^(?:the\s+)?(?:juice|zest|saft|schale|abrieb)(?:\s+(?:and|und|&)\s+(?:juice|zest|saft|schale|abrieb))?\s+(?:from|of|von|)\s*(einer halben|half an?|an?|one|einer|\d+\s+\d+\/\d+|\d+\/\d+|[½¼¾]|\d+(?:[.,]\d+)?)\s+(.+)$/i);
+  if (j) {
+    const w = j[1].toLowerCase();
+    const q = /halben|half/.test(w) ? 0.5 : /^(an?|one|einer)$/.test(w) ? 1 : parseNum(j[1]);
+    const n = j[2].replace(/\(n\)/g, "").trim();
+    return { t: raw, q, u: "", n: n + (/^zest|^schale|^abrieb/i.test(lead) ? " (Schale)" : " (Saft)"), k: normalizeName(n) };
+  }
+  if (t !== raw || lead !== t || (GLUED.test(lead) && !i.u) || /^\d+\s*x\s*\d/i.test(lead) || /^\d[½⅓⅔¼¾⅛]/.test(lead) || /\+ \d.*water|(mixed|cooked) with|steamed in|\+ (more|extra)/i.test(i.n || "") || /^\d/.test(i.n || "") || (/^\s*\d+\s+\d+\/\d+\s/.test(raw) && i.q === parseInt(raw))) {
+    x = reparse(lead);
+    if (lead !== raw) x.t = raw;
+  }
+  // "1 kleine Dose Mais", "2 (15 oz) cans beans", "1 gehäufter TL Mehl"
+  if (x.q == null && x.u === "Bund") x = Object.assign({}, x, { q: 1 });
+  const m = !x.u && (x.q != null || /^\S+ (bunch|bund)\b/i.test(x.n)) && String(x.n).match(LATE_UNIT);
+  if (m) {
+    const u = ING_UNITS[m[1].toLowerCase().replace("tablepsoon", "tablespoon").replace(/^(bunche|pinche|handful)s$/, "$1").replace(/^bunche$/, "bunch").replace(/^pinche$/, "pinch").replace("gläser", "glas")];
+    const n = String(x.n).slice(m[0].length).trim();
+    if (u && n) x = Object.assign({}, x, { q: Math.round((x.q == null ? 1 : x.q) * u[1] * 100) / 100, u: u[0], n, k: normalizeName(n) });
+  }
+  return x;
+}
+
+function amountsIn(t) { return (t.replace(/\([^()]*\)/g, m => " ".repeat(m.length)).match(AMOUNT) || []).length; }
+// "Sauce: 1 tbsp honey 2 tsp soy sauce …" an jeder Menge trennen
+function splitBlock(t) {
+  const flat = t.replace(/\([^()]*\)/g, m => "\u0001".repeat(m.length));
+  const cuts = [];
+  let m; AMOUNT.lastIndex = 0;
+  while ((m = AMOUNT.exec(flat))) cuts.push(m.index);
+  AMOUNT.lastIndex = 0;
+  return cuts.map((c, n) => t.slice(c, cuts[n + 1]).trim());
+}
+
+const GENERIC = stems("mushroom pepper oil sauce powder");
+
+/* Bereinigt eine Zutatenliste. Mehrfach aufrufen ändert nichts weiter. */
+function cleanIngredients(list) {
+  const src = (list || []).filter(Boolean);
+  const text = src.map(i => String(i.t || i.n || "").replace(/\s+/g, " ").trim());
+  const out = [];
+  for (let a = 0; a < src.length; a++) {
+    const t = text[a];
+    if (!t && !src[a].n) continue;
+    // Folgen dieselben Zutaten noch einmal einzeln? Dann bleibt nur, was vor der ersten davon steht.
+    let pos = -1, first = -1, kids = 0;
+    for (let b = a + 1; b < src.length; b++) {
+      const c = text[b];
+      if (c.length < 4 || c.length >= t.length) break;
+      let at = t.indexOf(c, Math.max(pos, 0));
+      if (at < 0 || (at > 0 && /[^\s(–-]/.test(t[at - 1]))) break;
+      if (first < 0) first = at;
+      pos = at; kids++;
+    }
+    let item = src[a];
+    if (kids && first > 0) {
+      const own = t.slice(0, first).replace(/[\s:–(-]+$/, "").trim();
+      const hasQty = /^\W*[\d½¼¾⅓⅔]/.test(own);
+      const known = own && !!shopEntry(reparse(own).n).e;
+      if (!hasQty && (kids > 1 || !known) && (kids > 1 || amountsIn(t) || NOTE_LINE.test(text[a + 1]) || HEAD_WORD.test(own + " "))) continue; // nur eine Überschrift
+      if (known) item = reparse(own);
+      // Verschachtelte Zeile hinter einer Menge ist eine Alternative: "1 tbsp olive oil / avocado oil",
+      // "6 sprigs fresh thyme / 1.5 tsp dried thyme". Nur die erste zählt.
+      if (known && hasQty && kids === 1) {
+        const alt = text[a + 1], w = stems(own);
+        if (!/^\W*[\d½¼¾⅓⅔]/.test(alt) || stems(reparse(alt).n).some(x => !skippable(x) && !GENERIC.includes(x) && w.includes(x))) {
+          out.push(...splitPair(fixIngredient(item))); a++; continue;
+        }
+      }
+    } else if (amountsIn(t) >= 3 && !NOTE_LINE.test(t)) {
+      splitBlock(t).forEach(p => out.push(fixIngredient(reparse(p))));
+      continue;
+    }
+    if (NOTE_LINE.test(t) && src[a].pcs == null) continue;
+    const x = fixIngredient(item);
+    out.push(...splitPair(x));
+  }
+  return out;
+}
+// "Salz und Pfeffer", "sea salt & pepper to taste", "Dill/Petersilie" sind zwei Zutaten
+function splitPair(i) {
+  if (i.pcs != null) return [i];
+  const n = String(i.n || "");
+  const sp = /\b(salt|salz)\b/i.test(n) && /\b(pepper|pfeffer)\b/i.test(n);
+  const herbs = !sp && n.split("/").length === 2 && n.split("/").every(p => { const x = shopEntry(p).e; return x && x.mode === "h"; });
+  if (!sp && !herbs && !(i.q == null && /\s(&|and|und)\s|,/.test(n))) return [i];
+  const parts = n.replace(/\([^()]*\)/g, " ").split(herbs ? "/" : /\s*(?:&|,|\s(?:and|und|plus)\s)\s*/i).map(s => s.trim()).filter(Boolean);
+  const known = parts.map(p => shopEntry(p).e);
+  if (parts.length < 2 || known.some(e => !e) || new Set(known).size < 2) return [i];
+  return parts.map(p => ({ t: i.q == null ? p : i.t, q: i.q == null ? null : herbs ? i.q / 2 : i.q, u: i.u, n: p, k: normalizeName(p) }));
+}
+
+// ------------------------------------------------------------------ Einkaufsliste
+
+// Einkaufsname einer Zutatenzeile
+function shopNameOf(i) {
+  const s = shopEntry(i.n || i.t, i.u);
+  // "1 Dose Tomaten" sind stückige Tomaten, keine frischen
+  if (i.u === "Dose" || i.pu === "Dose" || /\b(canned|tinned|aus der dose)\b/i.test(i.t || "")) {
+    if (s.key === "tomaten") return shopEntry("Stückige Tomaten");
+  }
+  return s;
+}
+// Schlüssel für Vorrat und eigene Preise. Nimmt auch alte Schlüssel aus früheren Versionen an ("fresh ginger").
+function shopKey(k) {
+  k = String(k || "");
+  return k[0] === "~" ? k : shopEntry(k).key;
+}
+function shopLabel(k) {
+  k = String(k || "");
+  const e = SHOP_BY_KEY[k] || (/, getrocknet$/.test(k) ? shopEntry(k) : null);
+  return e ? e.name : k.replace(/^~/, "");
+}
+
+// Gekochte Mengen auf trockene Ware umrechnen (1 Tasse gekochter Reis ≈ 1/3 roh)
+const COOKED = /\b(cooked|gekochte?[rs]?|gegarte?[rs]?|steamed)\b/i;
+const NOT_COOKED = /\b(uncooked|cooked with|raw)\b/i;
+const GRAINS = /reis|quinoa|bulgur|couscous|nudeln|spaghetti|penne|graupen|linsen|farro/;
+const CAN_UNITS = ["Dose", "Glas", "Pck", "Becher"];
+
+// Gramm (bzw. ml) einer Zeile, für Zutaten aus dem Wörterbuch
+function shopGrams(i, e, q) {
+  const rule = priceRule(e.key) || {};
+  const o = Object.assign({}, rule, e.st ? (e.mode === "d" ? { dose: e.st, glas: e.st, pck: e.st } : { st: e.st }) : {});
+  if (e.mode === "l") {
+    if (i.u === "EL") return q * 15; if (i.u === "TL") return q * 5; if (i.u === "ml") return q;
+  }
+  let g = gramsOf(q, i.u, o);
+  if (i.u !== "g" && GRAINS.test(e.key) && COOKED.test(i.t || "") && !NOT_COOKED.test(i.t || "")) g *= 0.4;
+  return g;
+}
+
+/* Zählt eine Zutatenzeile (mal sc) zu einem Posten der Einkaufsliste dazu.
+   Posten: { e, u, q, g, weighed, loose }: g = Summe in Gramm/ml, weighed = mindestens eine Angabe war Gewicht/Volumen. */
+function addToShop(item, i, sc) {
+  if (i.q == null) return;
+  const e = item.e, q = i.q * sc;
+  item.n = (item.n || 0) + 1;
+  if (!e || e.mode === "-") { item.q = (item.q || 0) + q; return; }
+  if (e.mode === "s") {
+    let pieces;
+    const zest = /\b(zest|rind|peel|schale|abrieb)\b/i.test(i.t || "") && ["zitronen", "limetten", "orangen"].includes(e.key);
+    if (i.pcs != null && (i.pu === "" || i.pu === "Stk" || i.pu === "Zehe")) pieces = i.pcs * sc;
+    else if (i.u === "" || i.u === "Stk" || i.u === "Zehe" || i.u === "Scheibe") pieces = i.u === "Scheibe" && e.aisle === "obst" ? q / 8 : q;
+    else if (zest && (i.u === "TL" || i.u === "EL")) pieces = q * (i.u === "EL" ? 3 : 1) / 2;
+    else pieces = shopGrams(i, e, q) / (e.st || 100);
+    if (i.u === "g") item.weighed = (item.weighed || 0) + q; else item.unweighed = true;
+    item.q = (item.q || 0) + pieces;
+    return;
+  }
+  if (e.mode === "d") {
+    // "15 oz can black beans": die Zahl ist die Dosengröße
+    const one = i.u === "g" && /^\W*[\d.,½¼¾\/ ]+-?\s*(g|oz|ounces?)\.?\)?[- ]*(can|tin)\b/i.test(i.t || "");
+    if (one) { item.unweighed = true; item.q = (item.q || 0) + sc; return; }
+    const cans = CAN_UNITS.includes(i.pu) && i.pcs != null ? i.pcs * sc : CAN_UNITS.includes(i.u) ? q : null;
+    if (cans == null && !(i.u === "" || i.u === "Stk")) { item.weighed = (item.weighed || 0) + shopGrams(i, e, q); } else item.unweighed = true;
+    item.q = (item.q || 0) + (cans != null ? cans : i.u === "" || i.u === "Stk" ? q : shopGrams(i, e, q) / e.st);
+    return;
+  }
+  if (e.mode === "h") { // Bund à 25 g
+    item.q = (item.q || 0) + (i.u === "Bund" || i.u === "Pck" ? q : i.u === "" || i.u === "Stk" ? q * 3 / 25 : shopGrams(i, e, q) / 25);
+    return;
+  }
+  if (e.mode === "w") { // Teelöffel
+    const tl = i.u === "TL" ? q : i.u === "EL" ? q * 3 : i.u === "ml" ? q / 5 : i.u === "Prise" || i.u === "Msp" || i.u === "Schuss" ? q * 0.1 : i.u === "Pck" ? q * 4 : i.u === "Zehe" ? q : shopGrams(i, e, q) / 2.5;
+    item.q = (item.q || 0) + tl;
+    return;
+  }
+  item.q = (item.q || 0) + shopGrams(i, e, q);
+}
+
+function roundUp(v, step) { return Math.ceil(v / step - 0.4) * step; }
+
+/* Menge so, wie man sie im Laden braucht. Gibt { amt, name, extra } zurück. */
+function shopAmount(item) {
+  const e = item.e;
+  if (item.q == null || !(item.q > 0)) return { amt: "", name: item.name, extra: "" };
+  if (!e || e.mode === "-") {
+    const whole = ["", "Stk", "Bund", "Scheibe", "Zehe"].includes(item.u);
+    return { amt: fmtAmount(whole ? Math.max(1, Math.ceil(item.q - 0.1)) : item.q, item.u), name: item.name, extra: "" };
+  }
+  const weight = item.weighed && !item.unweighed ? "ca. " + fmtAmount(item.weighed, /milch$/.test(e.key) ? "ml" : "g") : "";
+  if (e.mode === "s") { const n = Math.max(1, Math.ceil(item.q - 0.15)); return { amt: fmt(n), name: n === 1 ? e.one : e.name, extra: weight }; }
+  if (e.mode === "d") { const n = Math.max(1, Math.ceil(item.q - 0.15)); return { amt: n + (n === 1 ? " Dose" : " Dosen"), name: e.name.replace(/ \(Dose\)$/, ""), extra: weight }; }
+  if (e.mode === "h") { return { amt: Math.max(1, Math.ceil(item.q - 0.2)) + " Bund", name: e.name, extra: "" }; }
+  if (e.mode === "w") return { amt: spoons(item.q), name: e.name, extra: "" };
+  if (e.mode === "l" && item.q < 100) return { amt: spoons(item.q / 5), name: e.name, extra: "" };
+  const v = item.q < 100 ? roundUp(item.q, 5) : item.q < 500 ? roundUp(item.q, 10) : roundUp(item.q, 50);
+  const extra = item.pcs && item.pcsOk ? fmt(Math.ceil(item.pcs - 0.1)) + " Stück" : "";
+  return { amt: fmtAmount(Math.max(5, v), e.mode === "l" ? "ml" : "g"), name: e.name, extra };
+}
+function spoons(tl) {
+  if (tl < 0.2) return "1 Prise";
+  if (tl < 3) return fmt(roundUp(tl, 0.5) || 0.5, 1).replace(/^0,5$/, "½").replace(",5", "½") + " TL";
+  return fmt(Math.ceil(tl / 3 - 0.1), 1) + " EL";
+}

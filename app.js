@@ -85,7 +85,7 @@ async function loadData() {
     const db = await res.json();
     WEB = (db.recipes || []).filter(r => r && r.kcal && r.p && r.servings);
     // Klammer-Mengen und Eiweiß prüfen (macht auch scraper/pruefen.js; hier für ältere Daten)
-    WEB.forEach(r => { r.ing = (r.ing || []).map(normalizeIng); checkProtein(r); });
+    WEB.forEach(r => { r.ing = cleanIngredients(r.ing).map(normalizeIng); checkProtein(r); });
     rebuildIndex();
     $("#data-info").textContent = WEB.length + " Rezepte aus dem Netz, Stand " + (db.generated || "?");
     const srcs = Array.from(new Set(RECIPES.map(r => r.src))).sort();
@@ -741,25 +741,27 @@ function shoppingItems() {
     const cookDay = slots.length ? parseInt(slots[0]) : 0;
     const sc = scaleFor(r, c.meals);
     for (const i of r.ing) {
-      const key = (i.k || i.n.toLowerCase());
-      if (!key || WATER.test(key)) continue;
+      const raw = (i.k || i.n.toLowerCase());
+      const { key, name, e } = shopNameOf(i); // deutscher Einkaufsname, gleiche Zutaten zusammen (zutaten.js)
+      if (!key || WATER.test(raw) || WATER.test(name)) continue;
       const canned = i.u === "Dose" || /\b(dose|can|canned|tk|tiefgekühlt|frozen|getrocknet|dried)\b/i.test(i.t);
       // Mittagessen am Einkaufstag wird schon vor dem Zwischeneinkauf gebraucht
       const late = cookDay > shopDay || (cookDay === shopDay && slots[0].endsWith("A"));
-      const fresh = FRESH.test(key) && !canned && !BASICS.test(key);
+      const fresh = (e ? e.fresh : FRESH.test(raw) && !BASICS.test(raw)) && !canned;
       const trip = late && fresh ? "zwischen" : "haupt";
-      const id = trip + "|" + key + "|" + (i.q == null ? "-" : i.u);
-      if (!items[id]) items[id] = { id, trip, key, name: i.n.replace(/\s*\(.*?\)\s*/g, " ").trim(), u: i.u, q: i.q == null ? null : 0, basic: BASICS.test(key) || i.q == null, uses: [], eur: 0, guessed: false, pcs: 0, pu: i.pu, pcsOk: true };
-      if (i.q != null && items[id].q != null) {
-        if (i.pcs != null && i.pu === items[id].pu) items[id].pcs += i.pcs * sc; else items[id].pcsOk = false;
-        items[id].q += i.q * sc;
-        const pr = ingredientPrice(key, i.q * sc, i.u);
+      // Zutaten aus dem Wörterbuch werden über alle Einheiten hinweg zusammengezählt
+      const id = trip + "|" + key + (e && e.mode !== "-" ? "" : "|" + (i.q == null ? "-" : i.u));
+      if (!items[id]) items[id] = { id, trip, key, e, name, u: i.u, q: null, basic: e ? e.basic : BASICS.test(raw) || /gewürz|seasoning/i.test(name) || i.q == null, uses: [], eur: 0, guessed: false, pcs: 0, pcsOk: true };
+      if (i.q != null) {
+        if (i.pcs != null && (i.pu === "" || i.pu === "Stk")) items[id].pcs += i.pcs * sc; else items[id].pcsOk = false;
+        addToShop(items[id], i, sc);
+        const pr = ingredientPrice(raw, i.q * sc, i.u, key);
         items[id].eur += pr.eur; if (!pr.known) items[id].guessed = true;
       }
       if (!items[id].uses.includes(r.title)) items[id].uses.push(r.title);
     }
   }
-  return Object.values(items);
+  return Object.values(items).map(x => Object.assign(x, { show: shopAmount(x) }));
 }
 
 function pantryDialog() {
@@ -783,8 +785,14 @@ function pantryDialog() {
   });
 }
 
+function shopAisle(i) {
+  if (!i.e) return aisleOf(i.name);
+  const a = AISLES.find(x => x[0] === i.e.aisle);
+  return a ? [a[0], a[1]] : AISLE_OTHER;
+}
+
 function currentList() {
-  const skip = new Set(state.pantry.always.concat(state.pantry.have));
+  const skip = new Set(state.pantry.always.concat(state.pantry.have).map(shopKey));
   return shoppingItems().filter(i => !skip.has(i.key));
 }
 
@@ -803,15 +811,15 @@ function renderShopping() {
   const skipped = shoppingItems().filter(i => !listed.has(i.id) && i.q != null);
   const html = groups.map(([trip, title, hint]) => {
     const list = items.filter(i => i.trip === trip)
-      .map(i => Object.assign(i, { aisle: aisleOf(i.key + " " + i.name) }))
+      .map(i => Object.assign(i, { aisle: shopAisle(i) }))
       .sort((a, b) => AISLE_ORDER.indexOf(a.aisle[0]) - AISLE_ORDER.indexOf(b.aisle[0]) || a.name.localeCompare(b.name));
     if (!list.length) return "";
     let last = "";
     return `<div class="shop-group"><h3 class="group-head"><span>${esc(title)}</span></h3><p class="hint">${esc(hint)}</p>
       ${list.map(i => (i.aisle[0] !== last ? `<div class="aisle">${esc((last = i.aisle[0], i.aisle[1]))}</div>` : "") + `<label class="shop-item ${state.checked[i.id] ? "done" : ""}">
         <input type="checkbox" data-check="${esc(i.id)}" ${state.checked[i.id] ? "checked" : ""}>
-        <span class="amt">${esc(fmtAmount(i.q, i.u))}</span>
-        <span class="name">${esc(i.name)}${i.pcsOk && i.pcs ? ` <span class="meta">(${esc(fmtAmount(i.pcs, i.pu))}${i.pu ? "" : " Stück"})</span>` : ""} <small class="uses" title="${esc(i.uses.join(", "))}">${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])}</small></span>
+        <span class="amt">${esc(i.show.amt)}</span>
+        <span class="name">${esc(i.show.name)}${i.show.extra ? ` <span class="meta">(${esc(i.show.extra)})</span>` : ""} <small class="uses" title="${esc(i.uses.join(", "))}">${i.uses.length > 1 ? i.uses.length + " Gerichte" : esc(i.uses[0])}</small></span>
         ${i.q != null ? `<button class="link small price" data-price="${esc(i.key)}" data-pname="${esc(i.name)}" title="Preis ändern">${state.prices[i.key] ? "" : "ca. "}${fmtEur(i.eur)}${i.guessed ? "?" : ""}</button>` : ""}</label>`).join("")}
       <div class="bon-total"><span>Summe ca.</span><span>${fmtEur(sum(list))}</span></div>
     </div>`;
@@ -825,12 +833,12 @@ function renderShopping() {
 function listAsText() {
   const items = currentList();
   return ["haupt", "zwischen"].map(trip => {
-    const l = items.filter(i => i.trip === trip).map(i => Object.assign(i, { aisle: aisleOf(i.key + " " + i.name) }))
+    const l = items.filter(i => i.trip === trip).map(i => Object.assign(i, { aisle: shopAisle(i) }))
       .sort((a, b) => AISLE_ORDER.indexOf(a.aisle[0]) - AISLE_ORDER.indexOf(b.aisle[0]) || a.name.localeCompare(b.name));
     if (!l.length) return "";
     let last = "";
     return (trip === "haupt" ? "HAUPTEINKAUF" : "ZWISCHENEINKAUF " + dayLabel(state.week.shopDay)) + " (ca. " + fmtEur(l.reduce((a, i) => a + i.eur, 0)) + ")\n" +
-      l.map(i => (i.aisle[0] !== last ? "\n" + (last = i.aisle[0], i.aisle[1]) + ":\n" : "") + "- " + (i.q != null ? fmtAmount(i.q, i.u) + " " : "") + i.name).join("\n");
+      l.map(i => (i.aisle[0] !== last ? "\n" + (last = i.aisle[0], i.aisle[1]) + ":\n" : "") + "- " + (i.show.amt ? i.show.amt + " " : "") + i.show.name + (i.show.extra ? " (" + i.show.extra + ")" : "")).join("\n");
   }).filter(Boolean).join("\n\n");
 }
 
@@ -842,7 +850,7 @@ function renderSettings() {
   $("#factor").value = s.factor; $("#kcal-meal").value = s.kcalMeal; $("#protein-day").value = s.proteinDay;
   $("#times").innerHTML = DAYS.map((d, i) => `<label>${d}<input type="number" min="0" max="240" step="5" data-time="${i}" value="${state.week.times[i]}"></label>`).join("");
   $("#always-list").innerHTML = state.pantry.always.length
-    ? state.pantry.always.map(k => `<span class="chip">${esc(k)} <button class="link small" data-unalways="${esc(k)}">×</button></span>`).join(" ")
+    ? state.pantry.always.map(k => `<span class="chip">${esc(shopLabel(k))} <button class="link small" data-unalways="${esc(k)}">×</button></span>`).join(" ")
     : '<p class="hint">Noch nichts markiert. Das geht bei der Vorrats-Abfrage mit ★.</p>';
   const hid = Object.keys(state.hidden);
   $("#hidden-list").innerHTML = hid.length

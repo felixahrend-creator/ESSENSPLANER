@@ -16,8 +16,8 @@ const ING_UNITS = {
   tl: ["TL", 1], teel: ["TL", 1], "teelöffel": ["TL", 1], tsp: ["TL", 1], teaspoon: ["TL", 1], teaspoons: ["TL", 1],
   cup: ["ml", 240], cups: ["ml", 240], tasse: ["ml", 240], tassen: ["ml", 240],
   oz: ["g", 28.35], ounce: ["g", 28.35], ounces: ["g", 28.35], lb: ["g", 453.6], lbs: ["g", 453.6], pound: ["g", 453.6], pounds: ["g", 453.6], tbs: ["EL", 1],
-  piece: ["Stk", 1], pieces: ["Stk", 1], cans: ["Dose", 1], tin: ["Dose", 1], pkg: ["Pck", 1], package: ["Pck", 1], packages: ["Pck", 1],
-  bunch: ["Bund", 1], clove: ["Zehe", 1], cloves: ["Zehe", 1], pinch: ["Prise", 1], slice: ["Scheibe", 1], slices: ["Scheibe", 1], jar: ["Glas", 1], handful: ["Handvoll", 1], dash: ["Schuss", 1],
+  piece: ["Stk", 1], pieces: ["Stk", 1], cans: ["Dose", 1], tin: ["Dose", 1], pkg: ["Pck", 1], package: ["Pck", 1], packet: ["Pck", 1], packets: ["Pck", 1], sachet: ["Pck", 1], tins: ["Dose", 1], jars: ["Glas", 1], packages: ["Pck", 1],
+  bunch: ["Bund", 1], pint: ["ml", 473], pints: ["ml", 473], quart: ["ml", 946], quarts: ["ml", 946], clove: ["Zehe", 1], cloves: ["Zehe", 1], pinch: ["Prise", 1], slice: ["Scheibe", 1], slices: ["Scheibe", 1], jar: ["Glas", 1], handful: ["Handvoll", 1], dash: ["Schuss", 1],
   stk: ["Stk", 1], "stück": ["Stk", 1], st: ["Stk", 1],
   dose: ["Dose", 1], dosen: ["Dose", 1], can: ["Dose", 1], pck: ["Pck", 1], "päckchen": ["Pck", 1], packung: ["Pck", 1],
   bund: ["Bund", 1], zehe: ["Zehe", 1], zehen: ["Zehe", 1], prise: ["Prise", 1], prisen: ["Prise", 1],
@@ -70,8 +70,20 @@ function healthOf(kcal, p) {
 
 let WEB = []; // Rezepte aus data/recipes.json, unverändert
 
+// Vorrat und eigene Preise aus älteren Versionen ("fresh ginger") auf die Einkaufsnamen ("ingwer") umstellen
+function migrateShopKeys() {
+  for (const f of ["always", "have"]) state.pantry[f] = Array.from(new Set((state.pantry[f] || []).map(shopKey)));
+  for (const k of Object.keys(state.prices || {})) {
+    const n = shopKey(k);
+    if (n === k) continue;
+    if (!state.prices[n]) state.prices[n] = Object.assign({}, state.prices[k], { name: shopLabel(n) });
+    delete state.prices[k];
+  }
+}
+
 function rebuildIndex() {
   const lib = state.lib || {};
+  migrateShopKeys();
   const webIds = new Set();
   RECIPES = [];
   for (const r of WEB) {
@@ -82,7 +94,7 @@ function rebuildIndex() {
   // eigene Rezepte und gemerkte, die es online nicht mehr gibt (Kopie aus der Bibliothek)
   for (const id of Object.keys(lib)) {
     const l = lib[id];
-    if (l && l.r && l.r.ing) l.r.ing = l.r.ing.map(normalizeIng);
+    if (l && l.r && l.r.ing) l.r.ing = (l.own ? l.r.ing : cleanIngredients(l.r.ing)).map(normalizeIng);
     if (!webIds.has(id) && l && l.r && l.r.kcal && l.r.p && l.r.servings) RECIPES.push(l.r);
   }
   BY_ID = {};
