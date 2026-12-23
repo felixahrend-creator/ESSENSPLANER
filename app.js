@@ -938,9 +938,23 @@ function bindData() {
 
 // ------------------------------------------------------------------ Start
 
-function switchTab(name) {
+// Bereich merken, damit Neuladen (z.B. Herunterziehen auf dem Handy) nicht zu den Vorschlägen springt.
+// sessionStorage: gilt bis die App geschlossen wird, ein frischer Start beginnt bei den Vorschlägen.
+const TAB_KEY = "essensplaner-tab";
+function rememberTab(name) { try { sessionStorage.setItem(TAB_KEY, name); } catch (e) {} }
+function savedTab() {
+  let name = null;
+  try { name = sessionStorage.getItem(TAB_KEY); } catch (e) {}
+  return name && $("#tab-" + name) ? name : "vorschlaege";
+}
+
+function showTab(name) {
   $all("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   $all(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + name));
+}
+
+function switchTab(name) {
+  rememberTab(name); showTab(name);
   if (name === "plan") renderPlan();
   if (name === "einkauf") renderShopping();
   if (name === "einstellungen") renderSettings();
@@ -1015,8 +1029,10 @@ function bindGlobal() {
 (async function init() {
   bindGlobal(); bindFilters(); bindDiet(); bindSettings();
   renderOutputs(); renderDiet();
+  showTab(savedTab()); // sofort anzeigen, Inhalt folgt nach dem Laden der Rezepte
   await loadData();
   ensureWeek();
   refreshAll();
+  switchTab(savedTab());
   if (typeof Sync !== "undefined") Sync.init();
 })();
