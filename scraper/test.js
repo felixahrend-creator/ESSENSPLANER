@@ -42,6 +42,22 @@ const INGREDIENTS = {
   "Salt and pepper": ["Salz", "Pfeffer"],
   "1 tsp Aussie spice blend": ["1 TL Aussie spice blend"],
   "32 wooden toothpicks": [],
+  // Ungewohnt geschrieben (zweiter Anlauf, looseEntry)
+  "1 pound boneless (, skinless chicken breast)": ["453.6 g Hähnchenbrustfilet"],
+  "1 medium (4 oz haas avocado, diced)": ["113.4 g Avocados"],
+  "200 ml ml Rinderbrühe": ["200 ml Rinderbrühe"],
+  "4 rashers of higher-welfare smoked streaky bacon": ["4 Bacon"],
+  "150 g Schinkenschnitzel aus der Oberschale vom Schwein": ["150 g Schinkenschnitzel"],
+  "1/2 cup / 125 ml lemon juice": ["120 ml Zitronensaft"],
+  "2 cups McCormick® beef flavored broth": ["480 ml Rinderbrühe"],
+  "1 x 1.6kg whole free-range chicken": ["1600 g Ganze Hähnchen"],
+  "2% Greek yogurt": ["Griechischer Joghurt"],
+  "2 red or yellow peppers": ["2 Rote Paprika"],
+  "Slice diagonally and cut into 1.5-inch pieces": [],
+  "3 pounds pork shoulder, rubbed with salt and freshly ground black pepper": ["1360.8 g Schweineschulter"],
+  "2-6 ounce filets Sockeye or Keta salmon": ["340.2 g Lachsfilet"],
+  "2-3 oz cheddar": ["56.7 g Cheddar"],
+  "toppings as desired (see notes)": [],
 };
 for (const t of Object.keys(INGREDIENTS)) {
   const a = lines(t);
