@@ -559,14 +559,6 @@
     "sitemaps": true
   },
   {
-    "name": "The Hidden Veggies",
-    "lang": "en",
-    "pattern": "^https://thehiddenveggies\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
-    "seeds": [],
-    "base": "https://thehiddenveggies.com",
-    "sitemaps": true
-  },
-  {
     "name": "Picky Eater Blog",
     "lang": "en",
     "pattern": "^https://pickyeaterblog\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
@@ -588,14 +580,6 @@
     "pattern": "^https://simple-veganista\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
     "seeds": [],
     "base": "https://simple-veganista.com",
-    "sitemaps": true
-  },
-  {
-    "name": "Vegan Heaven",
-    "lang": "en",
-    "pattern": "^https://veganheaven\\.org/recipe/[a-z0-9-]+/$",
-    "seeds": [],
-    "base": "https://veganheaven.org",
     "sitemaps": true
   },
   {
