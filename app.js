@@ -193,15 +193,14 @@ function filtered(maxTimeOverride, filters) {
 let draft = null;          // null = nichts Offenes
 let filtersApplied = false; // Bestätigung über den Rezepten zeigen
 
-// Regler mit Obergrenze (data-any-at-max): ganz rechts heißt "egal", gespeichert als 0
+// Bei allen Reglern heißt ganz links "egal"
 function showFilterValue(el) {
   const v = (draft || state.filters)[el.dataset.filter];
   if (el.type === "checkbox") el.checked = !!v;
-  else el.value = "anyAtMax" in el.dataset && !v ? el.max : v;
+  else el.value = v;
 }
 function readFilterValue(el) {
   if (el.type === "checkbox") return el.checked;
-  if ("anyAtMax" in el.dataset && el.value === el.max) return 0;
   return el.type === "range" || el.dataset.filter === "maxCx" ? Number(el.value) : el.value;
 }
 function showFilters() { $all("[data-filter]").forEach(showFilterValue); renderOutputs(); }
