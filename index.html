@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261224b">
+  <link rel="stylesheet" href="style.css?v=20261224c">
 </head>
 <body>
   <header class="top">
@@ -108,11 +108,13 @@
     </section>
 
     <section id="tab-plan" class="tab">
-      <div class="page-head"><h2 class="page-title">Diese Woche</h2><p class="meta" id="plan-cost"></p></div>
+      <div class="page-head"><h2 class="page-title" id="plan-title">Diese Woche</h2><p class="meta" id="plan-cost"></p></div>
       <div class="plan-head">
-        <label>Woche ab <input type="date" id="week-start"></label>
+        <label>Plan ab <input type="date" id="week-start"></label>
+        <label>Zeitraum <select id="plan-days"></select></label>
         <label>Zwischeneinkauf am <select id="shop-day"></select></label>
-        <button id="autoplan">Woche automatisch füllen</button>
+        <label id="shop-day2-box" class="hidden">Zweiter am <select id="shop-day2"></select></label>
+        <button id="autoplan">Plan automatisch füllen</button>
         <button id="clear-plan" class="secondary">Plan leeren</button>
       </div>
       <div class="plan-filters" id="plan-filters">
@@ -121,10 +123,10 @@
         <p id="plan-filter-info"></p>
         <button type="button" class="small secondary" id="plan-filter-edit">Filter ändern</button>
       </div>
-      <p class="hint">Abends wird für 2 Mahlzeiten gekocht, die Reste gibt es am nächsten Tag mittags. Bereits geplante Gerichte bleiben beim Füllen stehen. Die Kochzeit pro Wochentag kommt aus den Einstellungen, ist im Filter eine kürzere Zeit gewählt, gilt die kürzere.</p>
+      <p class="hint">Abends wird für 2 Mahlzeiten gekocht, die Reste gibt es am nächsten Tag mittags. Bereits geplante Gerichte bleiben beim Füllen stehen. Keine Lust auf eins davon? „Ersetzen“ auf dem Zettel sucht mit deinen aktuellen Filtern ein neues. Die Kochzeit pro Wochentag kommt aus den Einstellungen, ist im Filter eine kürzere Zeit gewählt, gilt die kürzere.</p>
       <details class="filters" id="quick-box">
         <summary>Lückenfüller: <span id="quick-sum"></span></summary>
-        <p class="hint">Für Mahlzeiten, bei denen es sehr schnell gehen muss. Hier ankreuzen, dann setzt „Woche automatisch füllen“ dort nur sehr schnelle Gerichte ein. Die Auswahl bleibt, auch wenn du den Plan leerst.</p>
+        <p class="hint">Für Mahlzeiten, bei denen es sehr schnell gehen muss. Hier ankreuzen, dann setzt „Plan automatisch füllen“ dort nur sehr schnelle Gerichte ein. Die Auswahl bleibt, auch wenn du den Plan leerst.</p>
         <div id="quick-slots"></div>
         <div class="form-row">
           <label>Höchstens <select id="quick-max"><option value="10">10 Min</option><option value="15">15 Min</option><option value="20">20 Min</option><option value="25">25 Min</option></select></label>
@@ -218,17 +220,17 @@
     </div>
   </div>
 
-  <script src="aisles.js?v=20261224b"></script>
-  <script src="prices.js?v=20261224b"></script>
-  <script src="allergens.js?v=20261224b"></script>
-  <script src="vegetarisch.js?v=20261224b"></script>
-  <script src="library.js?v=20261224b"></script>
-  <script src="zutaten.js?v=20261224b"></script>
-  <script src="reste.js?v=20261224b"></script>
-  <script src="vorrat.js?v=20261224b"></script>
-  <script src="angebote.js?v=20261224b"></script>
-  <script src="app.js?v=20261224b"></script>
-  <script src="sync.js?v=20261224b"></script>
+  <script src="aisles.js?v=20261224c"></script>
+  <script src="prices.js?v=20261224c"></script>
+  <script src="allergens.js?v=20261224c"></script>
+  <script src="vegetarisch.js?v=20261224c"></script>
+  <script src="library.js?v=20261224c"></script>
+  <script src="zutaten.js?v=20261224c"></script>
+  <script src="reste.js?v=20261224c"></script>
+  <script src="vorrat.js?v=20261224c"></script>
+  <script src="angebote.js?v=20261224c"></script>
+  <script src="app.js?v=20261224c"></script>
+  <script src="sync.js?v=20261224c"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
