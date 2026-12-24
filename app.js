@@ -1,6 +1,6 @@
 /* Essensplaner – läuft komplett im Browser. Rezepte kommen aus data/recipes.json,
    alle persönlichen Daten (Plan, Einstellungen, Vorrat, Bibliothek, Bewertungen, Preise) liegen im localStorage.
-   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js · Allergene: allergens.js · Reste: reste.js · Vorrat eintippen: vorrat.js */
+   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js · Allergene: allergens.js · Vegetarisch: vegetarisch.js · Reste: reste.js · Vorrat eintippen: vorrat.js */
 "use strict";
 
 const STORE_KEY = "essensplaner.v1";
@@ -9,7 +9,7 @@ const PAGE = 36;
 
 const DEFAULTS = {
   settings: { mode: "factor", factor: 1.5, kcalMeal: 900, proteinDay: 150 },
-  filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, maxPrice: 0, lang: "all", src: "all", cui: "all", q: "", sort: "p", warm: true, onlyLib: false },
+  filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, maxPrice: 0, lang: "all", src: "all", cui: "all", q: "", sort: "p", warm: true, veg: false, onlyLib: false },
   diet: { avoid: [], words: "", unsure: false }, // Allergene und Unverträglichkeiten (allergens.js)
   week: { start: "", shopDay: 3, times: [30, 30, 30, 30, 30, 60, 60] },
   plan: { cooks: {}, slots: {} },
@@ -155,6 +155,7 @@ function passesFilters(r, f, maxTimeOverride) {
   if (f.minRating && (r.rating == null || r.rating < f.minRating)) return false;
   if (r.health < f.minHealth) return false;
   if (f.onlyLib && !inLib(r.id)) return false;
+  if (f.veg && !vegOf(r).ok) return false;
   if (f.maxPrice && (!hasPrice(r) || mealPrice(r) > f.maxPrice)) return false;
   if (f.lang !== "all" && r.lang !== f.lang) return false;
   if (f.src !== "all" && r.src !== f.src) return false;
@@ -300,6 +301,13 @@ function allergenDetail(r) {
     <p class="hint">Automatisch aus dem Rezepttext erkannt, ohne Gewähr. Spuren sind nicht erfasst. Bei einer echten Allergie immer Originalrezept und Etiketten prüfen.</p></details>`;
 }
 
+// Hinweis im Rezept: vegetarisch, aber einzelne Zutaten gibt es auch mit Fleisch, Fisch oder tierischem Lab
+function vegNote(r) {
+  const v = vegOf(r);
+  if (!v.ok || !v.check.length) return "";
+  return `<p class="check-note">Vegetarisch, aber achte beim Kauf auf die vegetarische Variante: ${esc(v.check.join(", "))}.</p>`;
+}
+
 function renderOutputs() {
   const f = draft || state.filters;
   const out = {
@@ -326,6 +334,7 @@ function chips(r) {
     <span class="chip p" title="Eine Mahlzeit in deiner Portionsgröße">${fmt(myP(r))} g Eiweiß pro Mahlzeit</span>
     <span class="chip">${fmt(myKcal(r))} kcal</span>
     <span class="chip">${r.time ? r.time + " Min" : "Zeit ?"}</span>
+    ${vegOf(r).ok ? '<span class="chip">Vegetarisch</span>' : ""}
     <span class="chip">${CX[r.cx]}</span>
     <span class="chip"${hasPrice(r) ? "" : ` title="${NO_PRICE_WHY}"`}>${mealPriceText(r)}</span>
     ${offerChip(r)}
@@ -502,6 +511,7 @@ function recipeDetail(id, meals) {
       <small class="meta">(Faktor ${fmt(sc, 2)} aufs Rezept)</small></h3>
     <p class="meta">Alle ${meals} Mahlzeiten zusammen: ${fmt(myP(r) * meals)} g Eiweiß, ${fmt(myKcal(r) * meals)} kcal${r.pEst != null && r.pSrc == null ? ". Eiweiß mit den Zutaten gegengeprüft" : ""}.</p>
     <ul class="ing">${r.ing.map(i => `<li${terms.some(t => leftLineHit(i, t)) ? ' class="left-hit"' : ""}>${ingLine(i, sc)}</li>`).join("")}</ul>
+    ${vegNote(r)}
     ${allergenDetail(r)}
     ${r.steps && r.steps.length ? `<h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     <p class="more-actions">
@@ -637,6 +647,7 @@ function renderQuick() {
 function filterWords(f) {
   const optText = k => { const o = $all(`[data-filter="${k}"] option`).find(x => x.value === String(f[k])); return o ? o.textContent : f[k]; };
   return [
+    f.veg && "nur vegetarisch",
     f.minP && `mind. ${fmt(f.minP)} g Eiweiß`,
     f.minDens && `mind. ${fmt(f.minDens, 1)} g Eiweiß pro 100 kcal`,
     f.maxTime && `höchstens ${f.maxTime} Min`,
