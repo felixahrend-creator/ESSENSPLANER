@@ -72,7 +72,7 @@ function check(recipes) {
 // Kennzahlen, an denen man sieht, ob eine neue Quelle schlecht gelesen wird
 function stats(recipes) {
   const src = {}, unknown = {};
-  const all = { n: 0, lines: 0, known: 0, noPrice: 0, corrected: 0, unsure: 0 };
+  const all = { n: 0, lines: 0, known: 0, noPrice: 0, corrected: 0, unsure: 0, veg: 0 };
   for (const r of recipes) {
     const s = src[r.src] || (src[r.src] = { n: 0, lines: 0, known: 0, noPrice: 0, corrected: 0 });
     for (const x of [s, all]) {
@@ -80,6 +80,7 @@ function stats(recipes) {
       if (K.recipePrice(r).incomplete) x.noPrice++;
       if (r.pSrc != null || r.servSrc != null) x.corrected++;
     }
+    if (K.vegOf(r).ok) all.veg++;
     if (K.allergensOf(r).incomplete) all.unsure++;
     for (const i of r.ing) {
       const e = K.shopNameOf(i);
@@ -100,6 +101,7 @@ function report(res, total) {
     `- Zutaten erkannt (deutscher Einkaufsname, Preis): ${pct(s.all.known, s.all.lines)}`,
     `- Eiweiß oder Portionszahl gegenüber der Quelle berichtigt: ${s.all.corrected}`,
     `- Ohne Preis, weil Mengen fehlen: ${s.all.noPrice}`,
+    `- Als vegetarisch erkannt: ${s.all.veg}`,
     `- Zutatenliste der Quelle offenbar unvollständig (die App warnt dann bei Allergenen): ${s.all.unsure}`, ``, `## In diesem Lauf`, ``];
   const c = Object.entries(res.counts);
   out.push(...(c.length ? c.map(([k, n]) => `- ${k}: ${n}`) : ["- nichts zu berichtigen"]));

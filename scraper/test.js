@@ -113,6 +113,20 @@ function ALLERGY() {
   return [["200 g flour", "gluten"], ["250 ml Sahne", "milk"], ["2 eggs", "egg"], ["3 tbsp soy sauce", "soy"], ["200 g shrimp", "crustacean"], ["300 g Lachsfilet", "fish"], ["50 g peanuts", "peanut"], ["50 g cashews", "nuts"]];
 }
 
+// ---------------------------------------------------------------- Vegetarisch
+const veg = (t, over) => K.vegOf(Object.assign({ title: "Gericht", steps: [], ing: [t, "1 Zwiebel", "Salz", "Pfeffer"].map(K.parseIngredient) }, over));
+for (const t of ["500 g Hähnchenbrustfilet", "2 chicken breasts", "1 lb ground beef", "300 g Rinderhackfleisch", "100 g Speckwürfel", "4 slices bacon", "1 Perlhuhn", "1 poussin", "2 lb wings and drumlettes",
+  "100% lean grass-fed ground buffalo", "1 can Spam", "500 g monkfish fillet", "2 barramundi", "1 Pulpo", "200 g Garnelen", "3 anchovies", "1 tbsp fish sauce", "2 EL Austernsauce", "1 kilo de pollo", "100 g Kabanossi",
+  "4 Blatt Gelatine", "1 tbsp lard", "50 g Schweineschmalz", "1 l Hühnerbrühe", "500 ml beef stock", "2 cups leftover picadillo", "1 cup chili con carne", "500 g chicken or tofu", "1 lb goat meat", "4 lamb chops",
+  "2 Maultaschen", "3 boneless thighs"]) eq("Nicht vegetarisch: " + t, veg(t).ok, false);
+for (const t of ["200 g Tofu", "2 eggs", "200 g halloumi", "250 g oyster mushrooms", "200 g Austernpilze", "2 beefsteak tomatoes", "3 Fleischtomaten", "300 g Kürbisfruchtfleisch", "2 cauliflower steaks", "250 g veganes Hack",
+  "200 g plant-based mince", "2 vegetarian sausages", "150 g vegane Filetstücke Hähnchen-Art", "400 g kidney beans", "50 g Butterschmalz", "1 tsp chicken seasoning", "2 rib celery", "100 g goat cheese", "grated rind of 1 lemon", "1 tsp lemon rind",
+  "1 cup chicken or vegetable broth", "500 ml Hühner- oder Gemüsebrühe", "1 l Gemüsebrühe", "2 cloves garlic, minced", "Wasser zum Kochen", "150 g buffalo mozzarella", "4 burger buns"]) eq("Vegetarisch: " + t, veg(t).ok, true);
+eq("Fleisch nur im Titel", veg("200 g rice", { title: "Roast Beef" }).ok, false);
+eq("Fleisch nur in der Zubereitung", veg("200 g rice", { steps: ["Add the ground meat and cook."] }).ok, false);
+eq("Vegetarischer Titel mit Fleischnamen", veg("200 g lentils", { title: "Vegetarische Frikadellen" }).ok, true);
+eq("Hinweis bei Brühe und Parmesan", [veg("1 l Brühe").check.length, veg("50 g Parmesan").check.length, veg("1 l Gemüsebrühe").check.length], [1, 1, 0]);
+
 if (fails.length) {
   console.error(`${fails.length} von ${n} Prüfungen fehlgeschlagen:\n\n` + fails.join("\n"));
   process.exit(1);

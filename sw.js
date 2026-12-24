@@ -3,7 +3,7 @@
    bei fehlendem/langsamem Netz die zuletzt gespeicherte Version nehmen. */
 "use strict";
 
-const CACHE = "essensplaner-v20";
+const CACHE = "essensplaner-v21";
 const CORE = [
   "./",
   "index.html",
@@ -15,6 +15,7 @@ const CORE = [
   "fonts/plexmono-400.woff2",
   "fonts/plexmono-600.woff2",
   "allergens.js",
+  "vegetarisch.js",
   "library.js",
   "zutaten.js",
   "reste.js",
