@@ -23,6 +23,7 @@ const ING_UNITS = {
   dose: ["Dose", 1], dosen: ["Dose", 1], can: ["Dose", 1], pck: ["Pck", 1], "päckchen": ["Pck", 1], packung: ["Pck", 1],
   bund: ["Bund", 1], zehe: ["Zehe", 1], zehen: ["Zehe", 1], prise: ["Prise", 1], prisen: ["Prise", 1],
   scheibe: ["Scheibe", 1], scheiben: ["Scheibe", 1], becher: ["Becher", 1], glas: ["Glas", 1],
+  packungen: ["Pck", 1], bunde: ["Bund", 1], pkgs: ["Pck", 1], pks: ["Pck", 1], packs: ["Pck", 1], drizzle: ["EL", 1], splash: ["EL", 1], knob: ["EL", 1],
   handvoll: ["Handvoll", 1], msp: ["Msp", 1], schuss: ["Schuss", 1], spritzer: ["Schuss", 1],
 };
 const NUM_RE = "(?:\\d+\\s+\\d+/\\d+|\\d+[.,]\\d+|\\d+\\s*/\\s*\\d+|\\d+(?:\\s+[½⅓⅔¼¾⅕⅛⅜⅝⅞])?|[½⅓⅔¼¾⅕⅛⅜⅝⅞])";
@@ -39,7 +40,15 @@ function parseNum(s) {
   const n = Number(s); return isNaN(n) ? null : n;
 }
 function normalizeName(name) {
-  let n = name.toLowerCase().replace(/\(.*?\)/g, " ").split(",")[0];
+  const low = String(name).toLowerCase();
+  // "große, rote Paprika", "(15 oz white beans)": das erste Stück, in dem nach den Beiwörtern noch etwas steht
+  for (const part of low.replace(/\(.*?\)/g, " ").split(",").concat(low.replace(/[(),]/g, " "))) {
+    const n = bareName(part);
+    if (n) return n;
+  }
+  return "";
+}
+function bareName(n) {
   n = n.replace(/(^|\s)(of|frisch|frische|frischer|fresh|large|medium|small|groß|große|großer|klein|kleine|kleiner|mittelgroße|mittelgroßer)(?=\s|$)/g, " ");
   return n.replace(/[^a-zäöüß0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -70,6 +79,7 @@ function healthOf(kcal, p) {
 // ------------------------------------------------------------------ Index aus Web-Rezepten + Bibliothek
 
 let WEB = []; // Rezepte aus data/recipes.json, unverändert
+let ALIAS = {}; // id eines aussortierten doppelten Rezepts -> id des behaltenen
 
 // Vorrat und eigene Preise aus älteren Versionen ("fresh ginger") auf die Einkaufsnamen ("ingwer") umstellen
 function migrateShopKeys() {
@@ -100,6 +110,14 @@ function rebuildIndex() {
   }
   BY_ID = {};
   RECIPES.forEach(r => { BY_ID[r.id] = r; });
+  // Doppelte Rezepte werden aussortiert; Plan, Bewertung und Merkliste laufen dann über das behaltene weiter
+  for (const id of Object.keys(ALIAS)) {
+    const r = BY_ID[ALIAS[id]];
+    if (!r || BY_ID[id]) continue;
+    BY_ID[id] = r;
+    if (state.ratings[id] && !state.ratings[r.id]) { state.ratings[r.id] = state.ratings[id]; delete state.ratings[id]; }
+    if (state.hidden[id]) { state.hidden[r.id] = state.hidden[id]; delete state.hidden[id]; }
+  }
   clearPriceCache();
 }
 

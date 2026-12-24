@@ -9,6 +9,7 @@
 // kg = Euro pro kg bzw. Liter · st = Gramm pro Stück · stk = Euro pro Stück (statt kg)
 // bund = Gramm pro Bund · dose = Gramm pro Dose · pck = Gramm pro Packung · dens = Gramm pro ml
 // pr = Eiweiß in g pro 100 g (für die Plausibilitätsprüfung der Nährwerte, eher großzügig angesetzt)
+// prc = dasselbe für Ware aus der Dose oder gekocht (Hülsenfrüchte)
 const W = "(^| )"; const E = "( |$)";
 const PRICE_TABLE = [
   ["wasser|water|eiswürfel", { kg: 0 , pr: 0 }],
@@ -36,7 +37,7 @@ const PRICE_TABLE = [
   ["olivenöl|olive oil", { kg: 10 , dens: 0.5 , pr: 0 }],
   ["sesamöl|sesame oil", { kg: 12 , pr: 0 }],
   ["cooking spray|kochspray", { kg: 10 , pr: 0 }],
-  ["öl|oil", { kg: 3 , pr: 0 }],
+  ["öl( |$)|(?<![fb])oil(s?)( |$)", { kg: 3 , pr: 0 }],
   ["kokosmilch|coconut milk|kokoscreme|coconut cream", { kg: 4, dose: 400 , pr: 2 }],
   ["erdnussbutter|peanut butter|mandelmus|tahini|tahin|sesampaste", { kg: 8 , pr: 25 }],
   ["buttermilch|buttermilk", { kg: 1.5 , pr: 3.5 }],
@@ -56,9 +57,10 @@ const PRICE_TABLE = [
   // Paprika und Chili als Gemüse (nach dem Pulver)
   ["bell pepper|red pepper( |$)|green pepper( |$)|yellow pepper|paprika|spitzpaprika|peperoni|poblano", { kg: 3.5, st: 160 , dens: 0.5 , pr: 1 }],
   ["chili|jalapeñ|jalapen|chilischote|peperoncini", { kg: 10, st: 15 , dens: 0.5 , pr: 2 }],
-  ["pfeffer|pepper", { kg: 25, st: 1 , pr: 3 }],
+  ["pfeffer(?!minz)|pepper", { kg: 25, st: 1 , pr: 3 }],
   [W + "(salz|salt|meersalz|sea salt)" + E, { kg: 0.6 , pr: 0 }],
   // Fleisch, Fisch, Eier
+  ["soja-?(hack|schnetzel|granulat|geschnetzel)|textured (soy|vegetable)|(^| )tvp( |$)", { kg: 10 , pr: 45 }],
   ["racks? .*rib", { kg: 9, st: 900, pr: 18 }],
   ["hähnchenbrust|hühnerbrust|hähnchenfilet|hähnchen filet|hähnchengeschnetzeltes|chicken breast|chicken tender|hähnchenschnitzel", { kg: 10, st: 180 , dens: 0.6 , pr: 24 }],
   ["hähnchenschenkel|hähnchenkeule|hühnerkeule|chicken thigh|chicken leg|drumstick", { kg: 6, st: 150 , pr: 19 }],
@@ -72,8 +74,8 @@ const PRICE_TABLE = [
   ["hüftsteak|rumpsteak|entrecote|steak|sirloin|flank|roastbeef", { kg: 28, st: 200 , pr: 23 }],
   ["rind|beef|gulasch", { kg: 16, st: 200 , pr: 22 }],
   ["schweinefilet|pork tenderloin", { kg: 13, st: 400 , pr: 22 }],
-  ["speck|bacon|pancetta|schinkenwürfel|guanciale", { kg: 14, sch: 15, pck: 125 , pr: 15 }],
-  ["schinken|" + W + "ham" + E + "|prosciutto|serrano", { kg: 22, sch: 15, pck: 100 , pr: 22 }],
+  ["speck|bacon|pancetta|schinkenwürfel|guanciale", { kg: 14, st: 15, sch: 15, pck: 125 , pr: 15 }],
+  ["schinken|" + W + "ham" + E + "|prosciutto|serrano(?! ?-?(chil|pep))", { kg: 22, st: 15, sch: 15, pck: 100 , pr: 22 }],
   ["chorizo|salami|wurst|sausage|bratwurst|würstchen|kabanos|mettwurst", { kg: 12, st: 100 , pr: 18 }],
   ["schwein|pork|kotelett|schnitzel|nacken", { kg: 9, st: 180 , pr: 22 }],
   ["lamm|lamb", { kg: 20, st: 150 , pr: 20 }],
@@ -81,7 +83,7 @@ const PRICE_TABLE = [
   ["thunfisch|tuna", { kg: 10, dose: 150 , pr: 26 }],
   ["garnele|shrimp|prawn|scampi|krabben|gambas", { kg: 20 , st: 20 , pr: 19 }],
   ["kabeljau|seelachs|dorsch|cod|pollock|tilapia|forelle|trout|zander|seehecht|seezunge|rotbarbe|hering|dorade|wolfsbarsch|fisch|fish|pangasius|alaska", { kg: 14, st: 125 , pr: 20 }],
-  ["jakobsmuschel|scallop|muschel|mussel|tintenfisch|calamar|squid", { kg: 30 , pr: 17 }],
+  ["jakobsmuschel|scallop|muschel(?!nudel)|mussel|tintenfisch|calamar|squid", { kg: 30, st: 25 , pr: 17 }],
   ["tofu", { kg: 7, pck: 200 , pr: 15 }],
   ["tempeh|seitan", { kg: 12, pck: 200 , pr: 22 }],
   ["eiweiß|egg white|eiklar", { kg: 4, st: 33 , pr: 11 }],
@@ -95,12 +97,12 @@ const PRICE_TABLE = [
   ["frischkäse|cream cheese|ricotta|mascarpone", { kg: 6, pck: 200 , pr: 8 }],
   ["mozzarella|burrata", { kg: 8, st: 125, pck: 125 , dens: 0.45 , pr: 19 }],
   ["feta|hirtenkäse|schafskäse|halloumi|grillkäse", { kg: 10, pck: 200 , dens: 0.5 , pr: 18 }],
-  ["parmesan|hartkäse|grana|pecorino|parmigiano", { kg: 18 , dens: 0.4 , pr: 35 }],
-  ["käse|cheese|cheddar|gouda|emmentaler|bergkäse|gruyere|edamer|monterey", { kg: 10, sch: 25 , dens: 0.45 , pr: 27 }],
+  ["parmesan|hartkäse|grana( |$)|pecorino|parmigiano", { kg: 18, st: 40, pck: 40 , dens: 0.4 , pr: 35 }],
+  ["käse|cheese|cheddar|gouda|emmentaler|bergkäse|gruyere|edamer|monterey", { kg: 10, st: 30, sch: 25 , dens: 0.45 , pr: 27 }],
   ["saure sahne|sauerrahm|schmand|crème fraîche|creme fraiche|cr me fra che|sour cream|crème|creme", { kg: 4.5, becher: 200 , pr: 3 }],
   ["sahne|cream|rahm", { kg: 4, becher: 200 , pr: 2.5 }],
   ["milch|milk|drink", { kg: 1.1 , pr: 3.5 }],
-  ["butter(?!nut|milch|milk|schmalz)|margarine", { kg: 9 , pr: 1 }],
+  ["butter(?!nut|milch|milk|schmalz)|margarine", { kg: 9, st: 113 , pr: 1 }],
   // Beilagen und Getreide
   ["süßkartoffel|sweet potato|süsskartoffel", { kg: 3, st: 300 , dens: 0.5 , pr: 1.6 }],
   ["kartoffel|potato|drillinge", { kg: 1.5, st: 150 , dens: 0.5 , pr: 2 }],
@@ -117,11 +119,11 @@ const PRICE_TABLE = [
   ["brot|toast|bread|brötchen|burger bun|baguette|ciabatta|bagel", { kg: 4, st: 70, sch: 35 , pr: 10 }],
   // Hülsenfrüchte
   ["sojasprossen|bean sprout|mungbohnensprossen|sprossen", { kg: 6, dens: 0.4 , pr: 3 }],
-  ["kichererbse|chickpea|garbanzo", { kg: 3 , dens: 0.65 , pr: 20 }],
-  ["linsen|lentil", { kg: 3 , dens: 0.65 , pr: 24 }],
+  ["kichererbse|chickpea|garbanzo", { kg: 3 , dens: 0.65 , pr: 20, prc: 7 }],
+  ["linsen|lentil", { kg: 3 , dens: 0.8 , pr: 24, prc: 7 }],
   ["grüne bohnen|buschbohnen|brechbohnen|green bean|prinzessbohnen|stangenbohnen", { kg: 6 , dens: 0.65 , pr: 2 }],
   ["edamame", { kg: 8 , dens: 0.65 , pr: 12 }],
-  ["bohne|bean|kidney", { kg: 2.5 , dens: 0.65 , pr: 22 }],
+  ["bohne|bean|kidney", { kg: 2.5 , dens: 0.65 , pr: 22, prc: 7 }],
   ["zuckerschote|snap pea|snow pea|mangetout", { kg: 10 , dens: 0.65 , pr: 3 }],
   ["erbse|peas?" + E, { kg: 3 , dens: 0.65 , pr: 7 }],
   ["mais|corn", { kg: 3, dose: 285, st: 250 , dens: 0.65 , pr: 4 }],
@@ -142,11 +144,11 @@ const PRICE_TABLE = [
   ["rucola|arugula|rocket", { kg: 15, bund: 80 , dens: 0.15 , pr: 3 }],
   ["gurke|cucumber", { kg: 2, st: 400 , pr: 1 }],
   ["salat|greens|mesclun|watercress|kresse|lettuce|romaine|eisberg|kopfsalat|radicchio|endivie|chicorée", { kg: 8, st: 250 , dens: 0.15 , pr: 1.5 }],
-  ["champignon|pilz|mushroom|shiitake|egerling|kräuterseitling", { kg: 5 , dens: 0.3 , pr: 3.5 }],
+  ["champignon|pilz|mushroom|shiitake|egerling|kräuterseitling", { kg: 5, st: 20 , dens: 0.3 , pr: 3.5 }],
   ["lauch|porree|leek", { kg: 2.5, st: 300 , dens: 0.5 , pr: 2 }],
   ["knollensellerie|celeriac|celery root", { kg: 2, st: 800, dens: 0.5 , pr: 1.5 }],
   ["sellerie|celery|staudensellerie", { kg: 2.5, st: 50, bund: 500 , dens: 0.5 , pr: 1.5 }],
-  ["spargel|asparagus", { kg: 8, bund: 500 , pr: 2.5 }],
+  ["spargel|asparagus", { kg: 8, st: 25, bund: 500 , pr: 2.5 }],
   ["kürbis|pumpkin|squash|butternut", { kg: 2, st: 1000 , dens: 0.5 , pr: 1.5 }],
   ["kohl|cabbage|wirsing|pak choi|bok choy|kale|grünkohl", { kg: 2, st: 1000 , dens: 0.5 , pr: 2.5 }],
   ["rote bete|rote beete|beetroot|beets?" + E, { kg: 2, st: 150 , dens: 0.5 , pr: 2 }],
@@ -154,7 +156,7 @@ const PRICE_TABLE = [
   ["pastinake|petersilienwurzel|suppengrün|suppengemüse|steckrübe|topinambur|parsnip|turnip", { kg: 2, bund: 600, st: 150, dens: 0.5 , pr: 1.5 }],
   ["radieschen|radish|rettich", { kg: 5, bund: 200, st: 15 , dens: 0.5 , pr: 1 }],
   ["ingwer|ginger", { kg: 5, st: 30 , pr: 2 }],
-  ["oliven|olive|kapern|caper", { kg: 10, glas: 150 , pr: 1.5 }],
+  ["oliven|olive|kapern|caper", { kg: 10, st: 4, glas: 150 , pr: 1.5 }],
   ["avocado", { stk: 1.0, st: 150 , dens: 0.5 , pr: 2 }],
   // Obst
   ["zitrone|lemon", { stk: 0.5, st: 100 , pr: 1 }],
@@ -165,13 +167,13 @@ const PRICE_TABLE = [
   ["banane|banana", { kg: 1.5, st: 120 , pr: 1.2 }],
   ["mango", { stk: 1.5, st: 300 , dens: 0.5 , pr: 0.8 }],
   ["ananas|pineapple", { kg: 3, st: 1000 , dens: 0.5 , pr: 0.5 }],
-  ["beere|berry|berries|himbeer|blaubeer|heidelbeer|erdbeer", { kg: 10 , dens: 0.6 , pr: 1 }],
-  ["rosine|raisin|cranberr|datteln|dates", { kg: 8 , dens: 0.6 , pr: 3 }],
+  ["beere|berry|berries|himbeer|blaubeer|heidelbeer|erdbeer|juniper|wacholder", { kg: 10, st: 8 , dens: 0.6 , pr: 1 }],
+  ["rosine|(^| )raisin|cranberr|datteln|dates", { kg: 8, st: 10 , dens: 0.6 , pr: 3 }],
   // Nüsse, Kerne
   ["pinienkern|pine nut", { kg: 35 , dens: 0.6 , pr: 14 }],
   ["sonnenblumenkern|kürbiskern|pumpkin seed|sunflower seed|leinsamen|chia", { kg: 5 , dens: 0.6 , pr: 22 }],
-  ["sesam|sesame", { kg: 8 , dens: 0.6 , pr: 18 }],
-  ["erdnuss|erdnüsse|peanut|cashew|walnuss|walnüsse|walnut|mandel|almond|haselnuss|hazelnut|pistazie|pistachio|pekannuss|pecan|nüsse|nuts", { kg: 14 , dens: 0.6 , pr: 22 }],
+  ["sesam|sesame", { kg: 8, pck: 15 , dens: 0.6 , pr: 18 }],
+  ["erdnuss|erdnüsse|peanut|cashew|walnuss|walnüsse|walnut|mandel|almond|haselnuss|hazelnut|pistazie|pistachio|pekannuss|pecan|nüsse|nuts", { kg: 14, st: 2, pck: 50 , dens: 0.6 , pr: 22 }],
   ["zucker|sugar|puderzucker", { kg: 1 , dens: 0.85 , pr: 0 }],
   ["schokolade|chocolate|kakao|cocoa", { kg: 10 , pr: 8 }],
   // Seltenere und internationale Zutaten
@@ -199,7 +201,7 @@ const PRICE_TABLE = [
   ["nori|kombu|bonito|wan[ -]tan|wonton", { kg: 30, st: 5 , pr: 8 }],
   ["melasse|molasses", { kg: 7 , pr: 0 }],
   ["sternanis|star anise|kümmel|bockshornklee|soßenbinder|zatar|achiote|msg|asafoetida|mohn", { kg: 25, st: 1, dens: 0.5 , pr: 0 }],
-  ["safran|saffron", { kg: 4000, st: 0.1, dens: 0.1 , pr: 0 }],
+  ["safran|saffron", { kg: 4000, st: 0.1, pck: 0.1, dens: 0.1 , pr: 0 }],
   ["vanilleextrakt|vanilla", { kg: 80 , pr: 0 }],
   ["bier|beer", { kg: 2 , pr: 0.5 }],
   ["bulgogi|asia[ -]sauce|scharfe sauce|adobo", { kg: 9 , pr: 1 }],
@@ -214,6 +216,48 @@ function priceRule(key) {
   for (const [re, o] of PRICE_RULES) { if (re.test(key)) { hit = o; break; } }
   priceCache.set(key, hit);
   return hit;
+}
+
+// Einkaufsnamen, die über die Muster an der falschen Stelle landen würden -> Suchwort für die Tabelle
+const RULE_ALIAS = {
+  "lammkoteletts": "lamm", "kalbsschnitzel": "kalb", "thunfischsteaks": "thunfisch", "bbq-gewürzmischung": "gewürz",
+  "scharfe bohnenpaste (doubanjiang)": "currypaste", "gegartes hähnchen": "hähnchenfleisch", "zitronengras": "lemongrass",
+  "tajín (chili-limetten-salz)": "gewürz", "cremesuppe (dose)": "tomatensauce", "krautsalat-mix": "kohl", "gelbe schälerbsen": "chana dal", "veganes hack": "soja-hack",
+};
+const COOKED_GRAIN = /^(cooked|gekochte[rs]?) /;
+// Einzelne Blätter, Röschen, Stücke: viel leichter als ein ganzer Kopf. [Muster, höchstens so viel Gramm pro Stück]
+const SMALL_PIECES = [
+  [/(^| )((baby|new|fingerling|mini) potato(es)?|drillinge?)( |$)/, 40], [/(^| )((mini|persian|lebanese|baby) cucumbers?|minigurken?)( |$)/, 120],
+  [/(^| )(leaf|leaves|blatt|blätter)( |$)/, 15], [/(^| )(florets?|röschen|chunks?|cubes?|würfel)( |$)/, 15],
+  [/(^| )(spears?|sticks?)( |$)/, 40], [/(^| )(rings?|ringe?|slices?|scheiben?|strips?|streifen)( |$)/, 30],
+];
+const WHOLE = /(^| )(heads?|kopf|köpfe|bunch|bund|loaf|block|sticks? butter)( |$)/;
+const CUT_AFTER = / (cut (in|into|to|lengthwise|crosswise)|sliced|quartered|halved|chopped|broken|pulled|torn|deseeded|peeled|finely|strip steaks?)( .*|$)/;
+// Höchstgewicht eines Stücks ("2 cabbage leaves"), sonst null. "4 chicken breasts cut into chunks" sind ganze Brüste.
+function smallPiece(key) {
+  if (!key || WHOLE.test(key)) return null;
+  const k = key.replace(CUT_AFTER, "");
+  for (const [re, max] of SMALL_PIECES) if (re.test(k)) return max;
+  return null;
+}
+
+/* Tabelleneintrag für eine Zutat. Der deutsche Einkaufsname (zutaten.js) ist verlässlicher als der Originaltext:
+   "flour tortillas" sind Tortillas und kein Mehl, "serrano chile" ist kein Schinken. Das Stückgewicht
+   kommt aus dem Wörterbuch, falls es dort steht. */
+const ruleCache = new Map();
+function ingRule(key, skey) {
+  key = key || "";
+  const ck = key + "|" + (skey || "");
+  if (ruleCache.has(ck)) return ruleCache.get(ck);
+  const e = skey ? SHOP_BY_KEY[skey] : null;
+  const own = priceRule(key);
+  const base = (e && !(own && COOKED_GRAIN.test(key)) && priceRule(RULE_ALIAS[skey] || skey)) || own || (skey && priceRule(skey)) || null;
+  let o = base;
+  if (base && e && e.st) o = Object.assign({}, base, e.mode === "d" ? { dose: e.st, glas: e.st } : { st: e.st });
+  const max = smallPiece(key);
+  if (max != null) o = Object.assign({}, o || PRICE_FALLBACK, { st: Math.min((o && o.st) || 100, max), unknown: !base });
+  ruleCache.set(ck, o);
+  return o;
 }
 
 // Menge in Gramm (bzw. ml, Dichte ~1) umrechnen
@@ -243,8 +287,9 @@ function gramsOf(q, u, o) {
 function ingredientPrice(key, q, u, skey) {
   if (q == null || !(q > 0)) return { eur: 0, known: true };
   // skey = deutscher Einkaufsname (zutaten.js): hilft, wenn der Originalname nicht in der Tabelle steht
-  const rule = priceRule(key) || (skey && priceRule(skey)) || null;
-  const o = rule || PRICE_FALLBACK;
+  const found = ingRule(key, skey);
+  const rule = found && !found.unknown ? found : null;
+  const o = found || PRICE_FALLBACK;
   const own = state.prices && ((skey && state.prices[skey]) || state.prices[key]);
   const pieceUnit = u === "Stk" || u === "";
   if (own && own.e != null) {
@@ -258,9 +303,7 @@ function ingredientPrice(key, q, u, skey) {
     ? { eur: (pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100)) * o.stk, known: !!rule }
     : { eur: gramsOf(q, u, o) / 1000 * o.kg, known: !!rule };
   // Wochenangebot eines gewählten Markts (angebote.js) geht vor die Tabelle; save = Ersparnis gegenüber der Tabelle
-  // Verglichen wird mit dem Tabellenpreis des Einkaufsnamens, der ist verlässlicher als der Originaltext
-  // („Beefsteakhack“ träfe sonst den Steak-Preis)
-  const srule = (skey && priceRule(skey)) || rule;
+  const srule = rule;
   const off = typeof offerPrice === "function" ? offerPrice(skey || key, srule) : null;
   if (off) {
     const amount = off.per === "Stk" ? (pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100)) : gramsOf(q, u, o) / 1000;
@@ -325,21 +368,54 @@ function fmtEur(x) { return x == null ? "–" : Number(x).toLocaleString("de-DE"
 /* "1 (ca. 200 g) Hähnchenfilet" oder "2 Zwiebeln (à 80 g)": die Grammangabe in der Klammer wird zur
    eigentlichen Menge, damit sie beim Skalieren mitwächst (vorher blieb "ca. 200 g" stehen, auch bei 3 Filets).
    Die Stückzahl bleibt als pcs/pu erhalten und wird mit angezeigt. Mehrfach aufrufen schadet nicht. */
-const PAREN_AMT = /\(([^()]*?)(\d+(?:[.,]\d+)?)\s*(?:[-–]\s*\d+(?:[.,]\d+)?\s*)?(kg|g|ml|l)(?![a-zäöü])([^()]*)\)/i;
+const AMT = "(?<![\\d/.,])(\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d*[.,]\\d+|\\d+\\s*[½⅓⅔¼¾]|[½⅓⅔¼¾]|\\d+)";
+const AMT_RANGE = AMT + "\\s*(?:(?:[-–]|to|bis)\\s*" + AMT.replace(/^\(.*?\)(?=\()/, "") + "\\s*)?-?\\s*";
+const G_WORD = "(kg|grams?|gramm|g|ml|l)", OZ_WORD = "(oz|ounces?|lbs?|pounds?)";
+const PAREN_AMT = new RegExp("\\(([^()]*?)" + AMT_RANGE + G_WORD + "(?![a-zäöü])([^()]*)\\)", "i");
+const PAREN_OZ = new RegExp("\\(([^()]*?)" + AMT_RANGE + OZ_WORD + "(?![a-z])([^()]*)\\)", "i");
+// ohne Klammer: "4 Medaillons, à ca. 80 g", "2 steaks around 227g each", "300g/10oz each"
+const EACH_AMT = new RegExp("(?:^|[\\s,])(?:à|á|je)\\s*(?:ca\\.?\\s*|etwa\\s*)?" + AMT + "\\s*(kg|g)(?![a-zäöü])", "i");
+const EACH_AMT_EN = new RegExp(AMT + "\\s*-?\\s*(kg|grams?|g|oz|ounces?|lbs?|pounds?)\\.?\\s*(?:\\/\\s*[\\d.,]+\\s*(?:oz|ounces?|lbs?|g|kg)\\s*)?(?:each|apiece)\\b", "i");
+function amtNum(x) { return parseNum(String(x).replace(/^[.,]/, "0.").replace(/(\d)\s*([½⅓⅔¼¾])/, "$1 $2")); }
 const PIECE_UNITS = ["", "Stk", "Scheibe", "Dose", "Glas", "Pck", "Becher", "Bund", "Zehe"];
+const PART_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8 };
 const CONTAINER_UNITS = ["Dose", "Glas", "Pck", "Becher"];
+const TO_G = { kg: 1000, l: 1000, g: 1, gram: 1, grams: 1, gramm: 1, ml: 1, oz: 28.35, ounce: 28.35, ounces: 28.35, lb: 453.6, lbs: 453.6, pound: 453.6, pounds: 453.6 };
 function normalizeIng(i) {
-  if (!i || i.q == null || i.pcs != null || i.u === "g") return i;
-  const m = String(i.t || "").match(PAREN_AMT);
-  if (!m) return i;
+  // Frühere Versionen haben "(je 250 g)" manchmal als Gesamtgewicht gelesen: Umrechnung immer frisch aus dem Text
+  if (i && i.pcs != null) { i = Object.assign({}, i, { q: i.pcs, u: i.pu || "" }); delete i.pcs; delete i.pu; }
+  if (!i || i.q == null || i.u === "g") return i;
+  const t = String(i.t || "");
   const pieceish = PIECE_UNITS.includes(i.u);
   if (!pieceish && i.u !== "ml") return i;
-  let amt = parseFloat(m[2].replace(",", ".")) * (/^(kg|l)$/i.test(m[3]) ? 1000 : 1);
-  const unit = /^(ml|l)$/i.test(m[3]) ? "ml" : "g";
-  const each = /(^|[\s(;,])(à|á|je|each)(\s|$)/i.test(m[1]) || CONTAINER_UNITS.includes(i.u);
-  if (each) { if (!pieceish) return i; amt *= i.q; }
+  const re = PAREN_AMT.test(t) ? PAREN_AMT : PAREN_OZ;
+  const m = t.match(re);
+  let amt, unit = "g", name = String(i.n);
+  if (m) {
+    const lo = amtNum(m[2]), hi = m[3] ? amtNum(m[3]) : null;
+    const u = m[4].toLowerCase();
+    // "(800 - 1.2kg)": die erste Zahl sind Gramm
+    amt = lo * (hi != null && lo > hi && TO_G[u] === 1000 ? 1 : TO_G[u]);
+    unit = /^(ml|l)$/.test(u) ? "ml" : "g";
+    const total = /\b(total|insgesamt|gesamt)/i.test(m[1] + m[5]);
+    // "(à 200 g)", "(about 250g each)", "(340 g) each"
+    // "1 Cod filet (cut into four 6 oz portions)"
+    const parts = m[1].match(/\b(two|three|four|five|six|eight|\d+)\s*$/i);
+    if (parts && /\bcut\b/i.test(m[1])) amt *= PART_WORDS[parts[1].toLowerCase()] || Number(parts[1]);
+    // "4 chicken breasts (6 ounce)": als Gesamtgewicht wären das winzige Stücke, also gilt es pro Stück
+    const rule = pieceish && i.q >= 2 ? ingRule(i.k, shopNameOf(i).key) : null;
+    const tiny = !!rule && rule.pr >= 15 && amt / i.q < (rule.st || 100) * 0.45 && amt < (rule.st || 100) * 1.2;
+    const each = !total && (tiny || /(^|[\s(;,~])(à|á|a|je|jeweils|each)\s*(ca\.?|etwa|about|~)?\s*$/i.test(m[1]) || /(^|[\s/])(each|apiece|pro stück)\b/i.test(m[1] + " " + m[5])
+      || /^\s*(each|apiece)\b/i.test(t.slice(m.index + m[0].length)) || /^\W*(per|pro)\b/i.test(m[5]));
+    if (each || CONTAINER_UNITS.includes(i.u)) { if (!pieceish) return i; amt *= i.q; }
+    name = name.replace(re, " ").replace(/\s+/g, " ").trim();
+  } else {
+    const e = pieceish && (t.match(EACH_AMT) || t.match(EACH_AMT_EN));
+    if (!e) return i;
+    amt = amtNum(e[1]) * TO_G[e[2].toLowerCase()] * i.q;
+  }
   if (!(amt > 0)) return i;
-  const out = Object.assign({}, i, { q: Math.round(amt * 10) / 10, u: unit, n: String(i.n).replace(PAREN_AMT, " ").replace(/\s+/g, " ").trim() });
+  const out = Object.assign({}, i, { q: Math.round(amt * 10) / 10, u: unit, n: name });
   if (pieceish) { out.pcs = i.q; out.pu = i.u; }
   return out;
 }
@@ -349,22 +425,27 @@ function normalizeIng(i) {
 /* Schätzt das Eiweiß pro Rezeptportion aus den Zutatenmengen. Gibt null zurück, wenn das nicht sicher geht
    (eiweißreiche Zutat ohne Menge, oder eine größere Zutat, die die Tabelle nicht kennt). */
 const PROTEIN_WORDS = /hähnchen|hühnchen|huhn|chicken|pute|turkey|rind|beef|schwein|pork|kotelett|schnitzel|medaillon|gulasch|gyros|hack|lamm|lamb|lachs|salmon|thunfisch|tuna|garnele|shrimp|fisch|fish|filet|steak|tofu|tilapia|kabeljau|seelachs/gi;
+const CANNED = /\b(cans?|canned|tins?|tinned|jars?|dosen?|glas|drained|abgetropft|cooked|gekocht\w*|refried|cartons?)\b/i;
 function proteinEstimate(r) {
-  let g = 0, main = 0;
+  let g = 0, main = 0, guess = false;
   const keys = [];
   for (const i of r.ing || []) {
     const key = i.k || String(i.n || "").toLowerCase();
     keys.push(key);
-    const rule = priceRule(key);
+    const rule = ingRule(key, shopNameOf(i).key);
     if (i.q == null) { if (rule && rule.pr >= 8) return null; continue; }
     const o = rule || PRICE_FALLBACK;
     const grams = gramsOf(i.q, i.u, o);
-    if (!rule) { if (grams > 30) return null; continue; }
-    g += grams * (rule.pr || 0) / 100;
-    if (rule.pr >= 15 && grams >= 50) main++;
+    if (!rule || rule.unknown) { if (grams > 30) return null; continue; }
+    if (/\b(salted cod|bacalao|bacalhau|jerky|stockfisch|klippfisch|dried (fish|shrimps?|beef))\b/i.test(i.t || "")) return null; // getrocknet: Eiweiß pro Gramm unklar
+    const pr = rule.prc && (CAN_UNITS.includes(i.u) || CAN_UNITS.includes(i.pu) || CANNED.test(i.t || "")) ? rule.prc : rule.pr || 0;
+    g += grams * pr / 100;
+    if (pr >= 15 && grams >= 50) main++;
+    // "1 Lammkeule", "1 turkey", "1 Packung Hackfleisch": ohne Gewicht ist das Eiweiß nur geraten
+    if (pr >= 15 && !["g", "ml", "EL", "TL", "Scheibe"].includes(i.u)) guess = true;
   }
   // Zutatenliste vermutlich unvollständig (z.B. Fleisch im Titel, aber nicht in den Zutaten): lieber nichts sagen
-  if (!main) return null;
+  if (!main || guess) return null;
   const all = keys.join(" ");
   const inTitle = String(r.title || "").toLowerCase().match(PROTEIN_WORDS) || [];
   if (inTitle.some(w => !all.includes(w))) return null;
@@ -375,7 +456,11 @@ function proteinEstimate(r) {
    wird der berechnete Wert genommen und die Quellangabe in pSrc gemerkt. Nur nach unten, weil
    zu viel angezeigtes Eiweiß beim Planen schadet; eigene und von Hand geänderte Werte bleiben. */
 function checkProtein(r) {
-  if (r.pSrc != null || r.servSrc != null || r.pManual || r.src === "Eigenes Rezept") return;
+  if (r.pManual || r.src === "Eigenes Rezept") return;
+  // Immer von den Angaben der Quelle aus rechnen. Frühere Korrekturen können auf falsch gelesenen Mengen beruhen.
+  if (r.pSrc != null) { r.p = r.pSrc; delete r.pSrc; }
+  if (r.servSrc != null) { r.servings = r.servSrc; delete r.servSrc; }
+  delete r.pEst;
   const est = proteinEstimate(r);
   if (est == null) return;
   r.pEst = Math.round(est);
@@ -384,7 +469,7 @@ function checkProtein(r) {
   // Dann passt die Portionszahl nicht, nicht das Eiweiß.
   const total = est * r.servings;
   const s2 = Math.max(1, Math.round(total / r.p));
-  if (s2 < r.servings && Math.abs(total / s2 - r.p) / r.p < 0.3) {
+  if (s2 < r.servings && Math.abs(total / s2 - r.p) / r.p < 0.4) {
     r.servSrc = r.servings; r.servings = s2; r.pEst = Math.round(total / s2);
     return;
   }

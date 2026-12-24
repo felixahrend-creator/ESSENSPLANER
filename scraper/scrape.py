@@ -86,6 +86,12 @@ def fetch(url, timeout=25):
     _last_request[host] = time.time()
     r = session.get(url, timeout=timeout)
     r.raise_for_status()
+    # Ohne Angabe der Seite nimmt requests Latin-1 an, dann wird aus "ä" ein "Ã¤"
+    if "charset" not in r.headers.get("Content-Type", "").lower():
+        try:
+            return r.content.decode("utf-8")
+        except UnicodeDecodeError:
+            pass
     return r.text
 
 
@@ -106,6 +112,34 @@ def num(value):
         return float(m.group(0).replace(".", ""))
     m = re.search(r"\d+(?:[.,]\d+)?", txt)
     return round(float(m.group(0).replace(",", ".")), 1) if m else None
+
+
+def kcal_num(value):
+    """Kalorien, auch mit Tausendertrennzeichen: "1,234 kcal" und "1.234 kcal" sind 1234."""
+    m = re.search(r"(?<![\d.,])\d{1,3}[.,]\d{3}(?![\d.,]*\d)", str(value or ""))
+    if m and float(re.sub(r"[.,]", "", m.group(0))) <= 5000:
+        return float(re.sub(r"[.,]", "", m.group(0)))
+    return decimal(value) if m else num(value)
+
+
+def decimal(value):
+    """Erste Zahl im Text, Punkt und Komma gelten beide als Dezimalzeichen ("29.125 g")."""
+    m = re.search(r"\d+(?:[.,]\d+)?", str(value or ""))
+    return round(float(m.group(0).replace(",", ".")), 1) if m else None
+
+
+def grams(value):
+    """Nährwert in g; Angaben in mg werden umgerechnet."""
+    if re.search(r"\d\s*mg\b", str(value or ""), re.I):
+        return round(num(value) / 1000, 1)
+    return decimal(value)
+
+
+def milligrams(value):
+    """Natrium in mg; Angaben in g ("1.2 g") werden umgerechnet."""
+    if re.search(r"\d\s*g\b", str(value or ""), re.I):
+        return round(decimal(value) * 1000)
+    return num(value)
 
 
 def safe(fn, default=None):
@@ -261,15 +295,17 @@ def build_record(url, source, html):
     if not title or not ings:
         return None, "kein Rezept"
     nut = safe(s.nutrients, {}) or {}
-    kcal = num(nut.get("calories"))
-    p = num(nut.get("proteinContent"))
+    kcal = kcal_num(nut.get("calories"))
+    p = grams(nut.get("proteinContent"))
     if not kcal or not p:
         if VERBOSE:
             print(f"      Nährwerte gelesen: {nut}")
         return None, "keine Nährwerte"
     yields_txt = safe(s.yields, "")
-    servings = num(yields_txt) or 4
-    servings = max(1, min(int(servings), 16))
+    servings = int(num(yields_txt) or 0)
+    if not 1 <= servings <= 40:
+        # geraten wäre jede Menge, die danach eingekauft wird, falsch
+        return None, "keine Portionszahl"
     cat = safe(s.category, "") or ""
     kw = safe(s.keywords, []) or []
     if isinstance(kw, str):
@@ -283,10 +319,10 @@ def build_record(url, source, html):
         return None, "zu wenig Eiweiß"
     steps = safe(s.instructions_list, []) or []
     t = minutes(s)
-    fib = num(nut.get("fiberContent"))
-    sug = num(nut.get("sugarContent"))
-    satf = num(nut.get("saturatedFatContent"))
-    sodium = num(nut.get("sodiumContent"))
+    fib = grams(nut.get("fiberContent"))
+    sug = grams(nut.get("sugarContent"))
+    satf = grams(nut.get("saturatedFatContent"))
+    sodium = milligrams(nut.get("sodiumContent"))
     rating = safe(s.ratings)
     try:
         rating = round(float(rating), 2) if rating is not None else None
@@ -303,8 +339,8 @@ def build_record(url, source, html):
         "time": t,
         "kcal": kcal,
         "p": p,
-        "c": num(nut.get("carbohydrateContent")),
-        "f": num(nut.get("fatContent")),
+        "c": grams(nut.get("carbohydrateContent")),
+        "f": grams(nut.get("fatContent")),
         "fib": fib,
         "rating": rating,
         "ratingCount": safe(s.ratings_count),
@@ -493,6 +529,7 @@ def main():
     DATA.write_text(json.dumps({
         "generated": date.today().isoformat(),
         "count": len(all_recipes),
+        "alias": db.get("alias", {}),   # aussortierte Doppelte -> behaltenes Rezept (pruefen.js)
         "recipes": all_recipes,
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     SEEN.write_text(json.dumps(seen, ensure_ascii=False, indent=0), encoding="utf-8")
