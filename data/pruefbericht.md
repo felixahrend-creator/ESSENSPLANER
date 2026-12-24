@@ -5,6 +5,7 @@ Automatisch erstellt von scraper/pruefen.js. 5704 Rezepte geprüft, 5704 in der 
 - Zutaten erkannt (deutscher Einkaufsname, Preis): 98,9 %
 - Eiweiß oder Portionszahl gegenüber der Quelle berichtigt: 56
 - Ohne Preis, weil Mengen fehlen: 30
+- Als vegetarisch erkannt: 356
 - Zutatenliste der Quelle offenbar unvollständig (die App warnt dann bei Allergenen): 66
 
 ## In diesem Lauf

@@ -1032,7 +1032,7 @@ Brötchenteig (Dose);-|crescent roll,refrigerated crescent roll
 Seidentofu;g|seidentofu
 Fermentierter Tofu;g|red fermented bean curd,fermented bean curd,red fermented tofu,red tofu,fermented red bean curd
 Tofublätter;g|bean curd sheet,bean curd stick
-Veganes Fleisch;g|vegane filetstück hähnchen art,veganes gyros,vegan chicken piece,plant chicken piece,plant based ground,vegetarian sausage,vegetarische bratwurst,plant based crumbed chicken,impossible burger,beyond beef plant based ground
+Veganes Fleisch;g|vegane filetstück hähnchen art,veganes gyros,vegan chicken piece,plant chicken piece,vivera plant chicken piece,plant based ground,vegetarian sausage,vegetarische bratwurst,plant based crumbed chicken,impossible burger,beyond beef plant based ground
 `],
   ["brot", false, false, `
 Maisbrot;g|cornbread,corn bread,honey butter cornbread
