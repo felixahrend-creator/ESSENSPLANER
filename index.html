@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261224c">
+  <link rel="stylesheet" href="style.css?v=20261224d">
 </head>
 <body>
   <header class="top">
@@ -47,15 +47,15 @@
           <label>Eiweiß pro 100 kcal: <b data-out="minDens"></b>
             <input type="range" min="0" max="15" step="0.5" data-filter="minDens"></label>
           <label>Zubereitungszeit: <b data-out="maxTime"></b>
-            <input type="range" min="5" max="125" step="5" data-any-at-max data-filter="maxTime"></label>
+            <input type="range" min="0" max="120" step="5" data-filter="maxTime"></label>
           <label>Komplexität höchstens
-            <select data-filter="maxCx"><option value="1">einfach</option><option value="2">mittel</option><option value="3">egal</option></select></label>
+            <select data-filter="maxCx"><option value="3">egal</option><option value="1">einfach</option><option value="2">mittel</option></select></label>
           <label>Bewertung der Seite: <b data-out="minRating"></b>
             <input type="range" min="0" max="5" step="0.5" data-filter="minRating"></label>
           <label>Gesundheit: <b data-out="minHealth"></b>
             <input type="range" min="1" max="5" step="1" data-filter="minHealth"></label>
           <label>Preis pro Mahlzeit: <b data-out="maxPrice"></b>
-            <input type="range" min="0.5" max="15.5" step="0.5" data-any-at-max data-filter="maxPrice"></label>
+            <input type="range" min="0" max="15" step="0.5" data-filter="maxPrice"></label>
           <label>Sprache
             <select data-filter="lang"><option value="all">egal</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></label>
           <label>Quelle
@@ -220,17 +220,17 @@
     </div>
   </div>
 
-  <script src="aisles.js?v=20261224c"></script>
-  <script src="prices.js?v=20261224c"></script>
-  <script src="allergens.js?v=20261224c"></script>
-  <script src="vegetarisch.js?v=20261224c"></script>
-  <script src="library.js?v=20261224c"></script>
-  <script src="zutaten.js?v=20261224c"></script>
-  <script src="reste.js?v=20261224c"></script>
-  <script src="vorrat.js?v=20261224c"></script>
-  <script src="angebote.js?v=20261224c"></script>
-  <script src="app.js?v=20261224c"></script>
-  <script src="sync.js?v=20261224c"></script>
+  <script src="aisles.js?v=20261224d"></script>
+  <script src="prices.js?v=20261224d"></script>
+  <script src="allergens.js?v=20261224d"></script>
+  <script src="vegetarisch.js?v=20261224d"></script>
+  <script src="library.js?v=20261224d"></script>
+  <script src="zutaten.js?v=20261224d"></script>
+  <script src="reste.js?v=20261224d"></script>
+  <script src="vorrat.js?v=20261224d"></script>
+  <script src="angebote.js?v=20261224d"></script>
+  <script src="app.js?v=20261224d"></script>
+  <script src="sync.js?v=20261224d"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
