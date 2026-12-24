@@ -515,3 +515,8 @@ button.left-chip { background: var(--card); color: var(--ink); border: 1.5px sol
 .plan-filters b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
 .plan-filters ul { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font-family: var(--mono); font-size: 13px; color: var(--butter); }
 .plan-filters p { margin: 0 0 10px; }
+
+/* Gericht im Plan ersetzen, Zeitraum */
+#tab-plan .slot button.swap { display: block; margin-top: 10px; min-height: 36px; background: transparent; border: 1.5px solid var(--ink); color: var(--ink); }
+#tab-plan .slot button.swap:active { background: var(--ink); color: #f3ead9; }
+#tab-plan .quick-week { margin: 12px 0 0; }

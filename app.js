@@ -11,7 +11,7 @@ const DEFAULTS = {
   settings: { mode: "factor", factor: 1.5, kcalMeal: 900, proteinDay: 150 },
   filters: { minP: 50, minDens: 0, maxTime: 0, maxCx: 3, minRating: 0, minHealth: 1, maxPrice: 0, lang: "all", src: "all", cui: "all", q: "", sort: "p", warm: true, veg: false, onlyLib: false },
   diet: { avoid: [], words: "", unsure: false }, // Allergene und Unverträglichkeiten (allergens.js)
-  week: { start: "", shopDay: 3, times: [30, 30, 30, 30, 30, 60, 60] },
+  week: { start: "", days: 7, shopDay: 3, shopDay2: 8, times: [30, 30, 30, 30, 30, 60, 60] }, // days: Länge des Plans, shopDay/shopDay2: Zwischeneinkäufe (0 = keiner)
   plan: { cooks: {}, slots: {} },
   pantry: { always: [], have: [] },
   checked: {},
@@ -533,7 +533,7 @@ function planDialog(rid) {
   const r = BY_ID[rid]; if (!r) return;
   ensureWeek();
   const opts = [];
-  for (let d = 0; d < 7; d++) {
+  for (let d = 0; d < planDays(); d++) {
     const free = !state.plan.slots[d + "A"];
     opts.push(`<option value="${d}" ${free ? "" : "disabled"}>${dayLabel(d)} Abend${free ? "" : " (belegt)"}</option>`);
   }
@@ -560,12 +560,42 @@ function ensureWeek() {
   if (!state.week.start) { state.week.start = nextMonday(); save(); }
 }
 
+// Länge des Plans in Tagen. Am Tag danach gibt es nur noch einen Mittag für die Reste vom letzten Abend.
+const MAX_DAYS = 14;
+function planDays() { return Math.min(MAX_DAYS, Math.max(1, Math.round(Number(state.week.days)) || 7)); }
+function daysWord(n) { return n === 1 ? "1 Tag" : n + " Tage"; }
+
+// Zeitraum ändern. Beim Kürzen fallen Gerichte weg, die erst danach gekocht würden;
+// Portionen von früher gekochten Gerichten wandern ins Gefrierfach.
+function setPlanDays(n) {
+  const before = JSON.stringify(state.plan), oldDays = planDays();
+  state.week.days = n;
+  let gone = 0;
+  if (n < oldDays) {
+    for (const cid of Object.keys(state.plan.cooks)) {
+      const slots = cookSlots(cid);
+      if (slots.length && parseInt(slots[0]) >= n) {
+        slots.forEach(k => delete state.plan.slots[k]);
+        delete state.plan.cooks[cid]; gone++;
+      } else {
+        slots.filter(k => parseInt(k) > n || k === n + "A").forEach(k => delete state.plan.slots[k]);
+      }
+    }
+  }
+  save(); renderPlan();
+  if (JSON.stringify(state.plan) !== before) {
+    showUndo(gone ? `${gone} ${gone === 1 ? "Gericht" : "Gerichte"} außerhalb des Zeitraums entfernt.` : "Portionen außerhalb des Zeitraums sind jetzt im Gefrierfach.", () => {
+      state.plan = JSON.parse(before); state.week.days = oldDays; save(); renderPlan();
+    });
+  }
+}
+
 function addCook(rid, day, meals, slotType) {
   const id = uid();
   state.plan.cooks[id] = { rid, meals };
   if (slotType === "L") {
     state.plan.slots[day + "L"] = id;
-    if (meals >= 2 && !state.plan.slots[day + "A"] && !isQuick(day + "A") && day < 7) state.plan.slots[day + "A"] = id;
+    if (meals >= 2 && !state.plan.slots[day + "A"] && !isQuick(day + "A") && day < planDays()) state.plan.slots[day + "A"] = id;
   } else {
     state.plan.slots[day + "A"] = id;
     if (meals >= 2 && !state.plan.slots[(day + 1) + "L"] && !isQuick((day + 1) + "L")) state.plan.slots[(day + 1) + "L"] = id;
@@ -585,7 +615,9 @@ function cleanupCooks() {
 
 // ------------------------------------------------------------------ Lückenfüller (sehr schnelle Gerichte für markierte Mahlzeiten)
 
-function isQuick(key) { return !!state.quick.slots[key]; }
+// Markierungen außerhalb des Zeitraums bleiben gespeichert, gelten aber erst, wenn der Plan wieder so lang ist
+function isQuick(key) { return !!state.quick.slots[key] && parseInt(key) < planDays(); }
+function quickKeys() { return Object.keys(state.quick.slots).filter(isQuick).sort(slotOrder); }
 function setQuick(key, on) { if (on) state.quick.slots[key] = 1; else delete state.quick.slots[key]; }
 
 // Abends reicht das Gericht auch für den nächsten Mittag, außer dort ist ein eigener Lückenfüller vorgesehen
@@ -594,7 +626,7 @@ function mealsFor(d, t) { return t === "A" && !isQuick((d + 1) + "L") ? 2 : 1; }
 // Höchstzeit einer Mahlzeit: Kochzeit des Wochentags (nur abends), bei Lückenfüllern zusätzlich deren Grenze. 0 = egal
 function slotMaxTime(key) {
   const d = parseInt(key);
-  const day = key.endsWith("A") && d < 7 ? state.week.times[weekdayIdx(d)] || 0 : 0;
+  const day = key.endsWith("A") && d < planDays() ? state.week.times[weekdayIdx(d)] || 0 : 0;
   return shortest(day, state.filters.maxTime, isQuick(key) ? state.quick.max : 0);
 }
 // kürzeste gesetzte Zeit, 0 heißt "egal"
@@ -631,14 +663,16 @@ function toggleQuick(key, on) {
 
 function renderQuick() {
   const box = (d, t) => `<label><span class="qd">${DAYS[weekdayIdx(d)]}</span><input type="checkbox" data-quick="${d + t}" aria-label="${dayLabel(d)} ${t === "L" ? "Mittag" : "Abend"}" ${isQuick(d + t) ? "checked" : ""}></label>`;
-  const row = (t, name) => `<div class="quick-row"><span>${name}</span>${[0, 1, 2, 3, 4, 5, 6].map(d => box(d, t)).join("")}</div>`;
+  const days = planDays();
+  const row = (from, t, name) => `<div class="quick-row"><span>${name}</span>${[0, 1, 2, 3, 4, 5, 6].map(i => from + i).filter(d => d < days).map(d => box(d, t)).join("")}</div>`;
   const focused = document.activeElement && document.activeElement.dataset.quick;
-  $("#quick-slots").innerHTML = row("L", "Mittag") + row("A", "Abend");
-  if (focused) $(`[data-quick="${focused}"]`).focus();
+  $("#quick-slots").innerHTML = [0, 7].filter(from => from < days)
+    .map(from => (days > 7 ? `<p class="meta quick-week">ab ${dayLabel(from)}</p>` : "") + row(from, "L", "Mittag") + row(from, "A", "Abend")).join("");
+  if (focused && $(`[data-quick="${focused}"]`)) $(`[data-quick="${focused}"]`).focus();
   $("#quick-max").value = String(state.quick.max);
   $("#quick-cold").checked = state.quick.cold;
-  const marked = Object.keys(state.quick.slots).sort(slotOrder);
-  $("#quick-sum").textContent = marked.length ? marked.map(k => DAYS[weekdayIdx(parseInt(k))] + (k.endsWith("L") ? " Mittag" : " Abend")).join(", ") : "keine vorgesehen";
+  const marked = quickKeys();
+  $("#quick-sum").textContent = marked.length ? marked.map(k => (days > 7 ? dayLabel(parseInt(k)) : DAYS[weekdayIdx(parseInt(k))]) + (k.endsWith("L") ? " Mittag" : " Abend")).join(", ") : "keine vorgesehen";
   const n = filtered(shortest(state.quick.max, state.filters.maxTime), quickFilters()).length;
   $("#quick-info").textContent = n === 1 ? "1 Rezept passt zu deinen Filtern und dieser Zeit." : `${n} Rezepte passen zu deinen Filtern und dieser Zeit.`;
 }
@@ -676,18 +710,37 @@ function renderPlan() {
   renderPlanFilters();
   renderQuick();
   $("#week-start").value = state.week.start;
-  $("#shop-day").innerHTML = [1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === state.week.shopDay ? "selected" : ""}>${dayLabel(d)}</option>`).join("");
+  const days = planDays();
+  $("#plan-title").textContent = days === 7 ? "Diese Woche" : `Plan für ${daysWord(days)}`;
+  $("#plan-days").innerHTML = Array.from({ length: MAX_DAYS }, (_, i) => i + 1)
+    .map(n => `<option value="${n}" ${n === days ? "selected" : ""}>${daysWord(n)} (bis ${dayLabel(n - 1)})</option>`).join("");
+  renderShopDays();
   let html = '<div class="h">Tag</div><div class="h hcol">Mittag (zum Mitnehmen)</div><div class="h hcol">Abend (kochen)</div><div class="h hcol">Summe</div>';
-  for (let d = 0; d <= 7; d++) {
-    const extra = d === 7;
-    html += `<div class="day">${dayLabel(d)}${extra ? "<small>nächste Woche</small>" : ""}</div>`;
+  for (let d = 0; d <= days; d++) {
+    const extra = d === days;
+    html += `<div class="day">${dayLabel(d)}${extra ? "<small>nach dem Zeitraum</small>" : ""}</div>`;
     html += slotHtml(d, "L");
-    html += extra ? '<div class="slot off">außerhalb der Woche</div>' : slotHtml(d, "A");
+    html += extra ? '<div class="slot off">nicht mehr im Plan</div>' : slotHtml(d, "A");
     html += totalsHtml(d);
   }
   $("#plan-grid").innerHTML = html;
   renderFreezer();
   renderPlanCost();
+}
+
+// Auswahl der Zwischeneinkäufe: der zweite erscheint erst bei mehr als einer Woche
+function renderShopDays() {
+  const days = planDays();
+  const trips = shopTrips();
+  const fill = (sel, from, day) => {
+    let html = '<option value="0">keiner</option>';
+    for (let d = from; d < days; d++) html += `<option value="${d}" ${d === day ? "selected" : ""}>${dayLabel(d)}</option>`;
+    $(sel).innerHTML = html;
+  };
+  const day1 = trips.find(x => x.id === "zwischen"), day2 = trips.find(x => x.id === "zwischen2");
+  fill("#shop-day", 1, day1 && day1.day);
+  fill("#shop-day2", (day1 ? day1.day : 0) + 1, day2 && day2.day);
+  $("#shop-day2-box").classList.toggle("hidden", days <= 7);
 }
 
 function slotHtml(d, t) {
@@ -708,7 +761,8 @@ function slotHtml(d, t) {
   const tag = first ? (isQuick(key) ? `Lückenfüller${r && r.time ? ` · ${r.time} Min` : ""}` : "kochen") + (c.meals > 1 ? ` · ${c.meals} Mahlzeiten` : "")
     : (restPrev ? "Reste vom Vortag" : restLunch ? "Reste vom Mittag" : "aus dem Gefrierfach");
   return `<div class="slot filled ${cls}" data-slot="${key}"><span class="tag">${tag}</span><span class="n">${esc(r ? r.title : "Rezept nicht mehr vorhanden")}</span>
-    ${r ? `<span class="tag">${fmt(myP(r))} g Eiweiß · ${fmt(myKcal(r))} kcal</span>${dietNote(r)}` : ""}</div>`;
+    ${r ? `<span class="tag">${fmt(myP(r))} g Eiweiß · ${fmt(myKcal(r))} kcal</span>${dietNote(r)}` : ""}
+    ${first ? `<button type="button" class="small swap" data-swap="${esc(cid)}" aria-label="${esc(r ? r.title : "Gericht")} durch einen neuen Vorschlag ersetzen">Ersetzen</button>` : ""}</div>`;
 }
 
 function totalsHtml(d) {
@@ -756,8 +810,9 @@ function slotDialog(key) {
       <p class="action-list">
         ${r ? `<button class="secondary" id="sd-open">Rezept ansehen</button>` : ""}
         ${r ? `<button class="secondary" id="sd-rate">Gekocht? Bewerten</button>` : ""}
-        <button class="secondary" id="sd-swap">Anderes Gericht</button>
-        ${d < 7 && !isQuick(key) ? `<button class="secondary" id="sd-quick">Schnelles Gericht stattdessen</button>` : ""}
+        <button class="secondary" id="sd-replace">Durch neuen Vorschlag ersetzen</button>
+        <button class="secondary" id="sd-swap">Anderes Gericht selbst aussuchen</button>
+        ${d < planDays() && !isQuick(key) ? `<button class="secondary" id="sd-quick">Schnelles Gericht stattdessen</button>` : ""}
         <button class="secondary danger" id="sd-remove-one">Nur diese Mahlzeit entfernen</button>
         <button class="secondary danger" id="sd-remove-all">Ganzes Gericht entfernen</button>
       </p>`);
@@ -770,6 +825,7 @@ function slotDialog(key) {
     });
     if (r) $("#sd-open").addEventListener("click", () => recipeDetail(r.id, c.meals));
     if (r) $("#sd-rate").addEventListener("click", () => rateDialog(r.id));
+    $("#sd-replace").addEventListener("click", () => { if (replaceCook(cid)) closeModal(); });
     $("#sd-swap").addEventListener("click", () => {
       for (const k of cookSlots(cid)) delete state.plan.slots[k];
       delete state.plan.cooks[cid];
@@ -802,7 +858,7 @@ function pickDialog(key) {
     <h2>${dayLabel(d)} ${t === "L" ? "Mittag" : "Abend"}</h2>
     ${frozen.length ? `<h3>Aus dem Gefrierfach</h3><div class="pick-list">${frozen.map(cid => { const r = BY_ID[state.plan.cooks[cid].rid]; return `<div data-frozen="${cid}">${esc(r ? r.title : "?")} <span class="meta">(${frozenLeft(cid)} übrig)</span></div>`; }).join("")}</div>` : ""}
     <h3>Rezept wählen <small class="meta">${list.length} passen zu deinen Filtern${maxT ? ` und ≤ ${maxT} Min` : ""}</small></h3>
-    ${d < 7 ? `<label class="row"><span><input type="checkbox" id="pick-quick" ${isQuick(key) ? "checked" : ""}> Lückenfüller: nur sehr schnelle Gerichte (bis ${state.quick.max} Min)</span></label>` : ""}
+    ${d < planDays() ? `<label class="row"><span><input type="checkbox" id="pick-quick" ${isQuick(key) ? "checked" : ""}> Lückenfüller: nur sehr schnelle Gerichte (bis ${state.quick.max} Min)</span></label>` : ""}
     ${terms.length ? `<label class="row"><span><input type="checkbox" id="pick-left" checked> nur mit meinen Resten: ${esc(terms.map(x => x.name).join(", "))}</span></label>` : ""}
     <input type="search" id="pick-q" placeholder="Gericht oder Zutat, z.B. Kartoffeln" style="width:100%;margin-bottom:6px">
     <div class="pick-list" id="pick-list"></div>
@@ -817,13 +873,46 @@ function pickDialog(key) {
   };
   $("#pick-q").addEventListener("input", draw);
   if (terms.length) $("#pick-left").addEventListener("change", draw);
-  if (d < 7) $("#pick-quick").addEventListener("change", e => { toggleQuick(key, e.target.checked); pickDialog(key); });
+  if (d < planDays()) $("#pick-quick").addEventListener("change", e => { toggleQuick(key, e.target.checked); pickDialog(key); });
   draw();
   $("#modal-body").addEventListener("click", e => {
     const p = e.target.closest("[data-pick]"); const fz = e.target.closest("[data-frozen]");
     if (p) { addCook(p.dataset.pick, d, meals, t); save(); renderPlan(); closeModal(); }
     if (fz) { state.plan.slots[key] = fz.dataset.frozen; save(); renderPlan(); closeModal(); }
   });
+}
+
+// Zufällig aus dem besten Drittel der passenden Rezepte, damit nicht immer dieselben kommen
+function pickRandom(cand) {
+  const top = cand.slice(0, Math.max(5, Math.ceil(cand.length * 0.3)));
+  return top[Math.floor(Math.random() * top.length)];
+}
+
+// Ein Gericht durch einen neuen Vorschlag ersetzen, mit den aktuellen Filtern und der Kochzeit des Tages.
+// Tage, Reste und Anzahl der Mahlzeiten bleiben gleich.
+const swappedOut = new Set(); // beim Ersetzen Abgelehntes kommt erst wieder, wenn sonst nichts mehr passt (bis zum Neuladen)
+function replaceCook(cid) {
+  const c = state.plan.cooks[cid]; const key = cookSlots(cid)[0];
+  if (!c || !key) return false;
+  const oldId = c.rid, old = BY_ID[oldId];
+  const used = new Set(Object.values(state.plan.cooks).map(x => x.rid));
+  const all = slotRecipes(key).filter(r => !used.has(r.id));
+  if (!all.length) {
+    const maxT = slotMaxTime(key);
+    alertBox(`Kein anderes Rezept passt zu deinen Filtern${dietActive() ? ", Allergenen" : ""}${maxT ? ` und höchstens ${maxT} Min Kochzeit` : ""}. Das Gericht bleibt stehen. Lockere die Filter unter „Vorschläge“ oder erlaube mehr Kochzeit.`);
+    return false;
+  }
+  swappedOut.add(oldId);
+  let cand = all.filter(r => !swappedOut.has(r.id));
+  if (!cand.length) { all.forEach(r => swappedOut.delete(r.id)); cand = all; }
+  c.rid = pickRandom(cand).id;
+  save(); renderPlan();
+  showUndo(`„${old ? old.title : "Gericht"}“ ersetzt.`, () => {
+    swappedOut.delete(oldId);
+    if (state.plan.cooks[cid]) state.plan.cooks[cid].rid = oldId;
+    save(); renderPlan();
+  });
+  return true;
 }
 
 function autoPlan() {
@@ -835,14 +924,13 @@ function autoPlan() {
     if (state.plan.slots[key]) return;
     const cand = slotRecipes(key).filter(r => !used.has(r.id));
     if (!cand.length) { if (isQuick(key)) missingQuick++; else missing++; return; }
-    const top = cand.slice(0, Math.max(5, Math.ceil(cand.length * 0.3)));
-    const r = top[Math.floor(Math.random() * top.length)];
+    const r = pickRandom(cand);
     used.add(r.id);
     addCook(r.id, d, mealsFor(d, t), t);
   };
   // Lückenfüller zuerst, damit die wenigen schnellen Rezepte nicht an normalen Abenden landen
-  Object.keys(state.quick.slots).sort(slotOrder).forEach(k => fill(parseInt(k), k.slice(-1)));
-  for (let d = 0; d < 7; d++) if (!isQuick(d + "A")) fill(d, "A");
+  quickKeys().forEach(k => fill(parseInt(k), k.slice(-1)));
+  for (let d = 0; d < planDays(); d++) if (!isQuick(d + "A")) fill(d, "A");
   save(); renderPlan();
   const msg = [];
   if (missing) msg.push(`${missing} ${missing === 1 ? "Abend konnte" : "Abende konnten"} nicht gefüllt werden, weil zu wenige Rezepte zu deinen Filtern${dietActive() ? ", Allergenen" : ""} und Kochzeiten passen.`);
@@ -858,24 +946,33 @@ const BASICS = /\b(salz|salt|pfeffer|pepper|öl|oel|oil|olivenöl|rapsöl|sonnen
 const WATER = /^(wasser|water|warmes wasser|kaltes wasser|eiswasser)$/i;
 const FRESH = /\b(hähnchen|hühnchen|huhn|chicken|pute|puten|turkey|rind|rinder|beef|hack|hackfleisch|ground|schwein|pork|lamm|lamb|lachs|salmon|fisch|fish|kabeljau|cod|garnele|garnelen|shrimp|prawn|salat|lettuce|spinat|spinach|rucola|arugula|champignon|champignons|pilz|pilze|mushroom|mushrooms|petersilie|parsley|koriander|cilantro|basilikum|basil|schnittlauch|chives|minze|mint|dill|beeren|berries|avocado|gurke|cucumber|zucchini|brokkoli|broccoli|frühlingszwiebel|frühlingszwiebeln|green onion|green onions|scallion|scallions|sahne|cream|joghurt|yogurt|yoghurt|quark|milch|milk|feta|mozzarella|hüttenkäse|cottage|skyr|tomate|tomaten|tomato|tomatoes|paprika|bell pepper)\b/i;
 
+// Einkäufe im Zeitraum: Haupteinkauf vorher, dazu bis zu zwei Zwischeneinkäufe (der zweite nur bei mehr als einer Woche)
+function shopTrips() {
+  const days = planDays(), { shopDay, shopDay2 } = state.week;
+  const trips = [{ id: "haupt", day: 0 }];
+  if (shopDay > 0 && shopDay < days) trips.push({ id: "zwischen", day: shopDay });
+  if (days > 7 && shopDay2 > trips[trips.length - 1].day && shopDay2 < days) trips.push({ id: "zwischen2", day: shopDay2 });
+  return trips;
+}
+
 function shoppingItems() {
   const items = {};
-  const shopDay = state.week.shopDay;
+  const trips = shopTrips();
   for (const cid of Object.keys(state.plan.cooks)) {
     const c = state.plan.cooks[cid]; const r = BY_ID[c.rid];
     if (!r || !c.meals) continue;
     const slots = cookSlots(cid);
     const cookDay = slots.length ? parseInt(slots[0]) : 0;
+    // letzter Einkauf vor dem Kochen; Mittagessen am Einkaufstag wird schon vor dem Zwischeneinkauf gebraucht
+    const freshTrip = trips.filter(x => x.id === "haupt" || cookDay > x.day || (cookDay === x.day && slots[0].endsWith("A"))).pop().id;
     const sc = scaleFor(r, c.meals);
     for (const i of r.ing) {
       const raw = (i.k || i.n.toLowerCase());
       const { key, name, e } = shopNameOf(i); // deutscher Einkaufsname, gleiche Zutaten zusammen (zutaten.js)
       if (!key || WATER.test(raw) || WATER.test(name)) continue;
       const canned = i.u === "Dose" || /\b(dose|can|canned|tk|tiefgekühlt|frozen|getrocknet|dried)\b/i.test(i.t);
-      // Mittagessen am Einkaufstag wird schon vor dem Zwischeneinkauf gebraucht
-      const late = cookDay > shopDay || (cookDay === shopDay && slots[0].endsWith("A"));
       const fresh = (e ? e.fresh : FRESH.test(raw) && !BASICS.test(raw)) && !canned;
-      const trip = late && fresh ? "zwischen" : "haupt";
+      const trip = fresh ? freshTrip : "haupt";
       // Zutaten aus dem Wörterbuch werden über alle Einheiten hinweg zusammengezählt
       const id = trip + "|" + key + (e && e.mode !== "-" ? "" : "|" + (i.q == null ? "-" : i.u));
       if (!items[id]) items[id] = { id, trip, key, e, name, u: i.u, q: null, basic: e ? e.basic : BASICS.test(raw) || /gewürz|seasoning/i.test(name) || i.q == null, uses: [], eur: 0, guessed: false, pcs: 0, pcsOk: true };
@@ -929,10 +1026,10 @@ function renderShopping() {
   if (!Object.keys(state.plan.cooks).length) {
     $("#shopping").innerHTML = '<p class="hint">Plane zuerst ein paar Gerichte im Wochenplan ein.</p>'; return;
   }
-  const groups = [
-    ["haupt", "Haupteinkauf · " + dayLabel(0) + " (vorher)", "Alles für die ersten Tage plus haltbare Zutaten für die ganze Woche."],
-    ["zwischen", "Zwischeneinkauf · " + dayLabel(state.week.shopDay), "Frisches für die Gerichte ab diesem Tag. Fleisch und Fisch kannst du alternativ schon im Haupteinkauf kaufen und einfrieren."],
-  ];
+  const trips = shopTrips();
+  const groups = trips.map((x, n) => x.id === "haupt"
+    ? [x.id, "Haupteinkauf · " + dayLabel(0) + " (vorher)", trips.length > 1 ? "Alles für die ersten Tage plus haltbare Zutaten für den ganzen Zeitraum." : "Alles für den ganzen Zeitraum."]
+    : [x.id, (n > 1 ? "Zweiter Zwischeneinkauf · " : "Zwischeneinkauf · ") + dayLabel(x.day), "Frisches für die Gerichte ab diesem Tag. Fleisch und Fisch kannst du alternativ schon im Haupteinkauf kaufen und einfrieren."]);
   const sum = l => l.reduce((a, i) => a + i.eur, 0);
   const total = sum(items);
   const listed = new Set(items.map(i => i.id));
@@ -960,12 +1057,12 @@ function renderShopping() {
 
 function listAsText() {
   const items = currentList();
-  return ["haupt", "zwischen"].map(trip => {
+  return shopTrips().map(({ id: trip, day }) => {
     const l = items.filter(i => i.trip === trip).map(i => Object.assign(i, { aisle: shopAisle(i) }))
       .sort((a, b) => AISLE_ORDER.indexOf(a.aisle[0]) - AISLE_ORDER.indexOf(b.aisle[0]) || a.name.localeCompare(b.name));
     if (!l.length) return "";
     let last = "";
-    return (trip === "haupt" ? "HAUPTEINKAUF" : "ZWISCHENEINKAUF " + dayLabel(state.week.shopDay)) + " (ca. " + fmtEur(l.reduce((a, i) => a + i.eur, 0)) + ")\n" +
+    return (trip === "haupt" ? "HAUPTEINKAUF" : "ZWISCHENEINKAUF " + dayLabel(day)) + " (ca. " + fmtEur(l.reduce((a, i) => a + i.eur, 0)) + ")\n" +
       l.map(i => (i.aisle[0] !== last ? "\n" + (last = i.aisle[0], i.aisle[1]) + ":\n" : "") + "- " + (i.show.amt ? i.show.amt + " " : "") + i.show.name + (i.show.extra ? " (" + i.show.extra + ")" : "")).join("\n");
   }).filter(Boolean).join("\n\n");
 }
@@ -1167,9 +1264,19 @@ function bindGlobal() {
   $("#new-recipe").addEventListener("click", () => editDialog(null));
   $("#lib-view").addEventListener("change", renderLibrary);
   $("#lib-sort").addEventListener("change", renderLibrary);
-  $("#plan-grid").addEventListener("click", e => { const s = e.target.closest("[data-slot]"); if (s) slotDialog(s.dataset.slot); });
+  $("#plan-grid").addEventListener("click", e => {
+    const sw = e.target.closest("[data-swap]");
+    if (sw) {
+      const cid = sw.dataset.swap;
+      if (replaceCook(cid)) $(`[data-swap="${cid}"]`).focus({ preventScroll: true }); // Knopf wurde neu gezeichnet
+      return;
+    }
+    const s = e.target.closest("[data-slot]"); if (s) slotDialog(s.dataset.slot);
+  });
   $("#week-start").addEventListener("change", e => { if (e.target.value) { state.week.start = e.target.value; save(); renderPlan(); } });
-  $("#shop-day").addEventListener("change", e => { state.week.shopDay = Number(e.target.value); save(); });
+  $("#shop-day").addEventListener("change", e => { state.week.shopDay = Number(e.target.value); save(); renderShopDays(); });
+  $("#shop-day2").addEventListener("change", e => { state.week.shopDay2 = Number(e.target.value); save(); });
+  $("#plan-days").addEventListener("change", e => setPlanDays(Number(e.target.value)));
   $("#autoplan").addEventListener("click", autoPlan);
   $("#plan-filter-edit").addEventListener("click", () => {
     switchTab("vorschlaege");
@@ -1179,7 +1286,7 @@ function bindGlobal() {
   $("#quick-max").addEventListener("change", e => { state.quick.max = Number(e.target.value); save(); renderPlan(); });
   $("#quick-cold").addEventListener("change", e => { state.quick.cold = e.target.checked; save(); renderPlan(); });
   $("#clear-plan").addEventListener("click", () => {
-    openModal('<p>Den ganzen Wochenplan leeren?</p><button id="cp-yes">Ja, leeren</button> <button class="secondary" id="cp-no">Abbrechen</button>');
+    openModal('<p>Den ganzen Plan leeren?</p><button id="cp-yes">Ja, leeren</button> <button class="secondary" id="cp-no">Abbrechen</button>');
     $("#cp-yes").addEventListener("click", () => { state.plan = { cooks: {}, slots: {} }; state.checked = {}; save(); renderPlan(); closeModal(); });
     $("#cp-no").addEventListener("click", closeModal);
   });
