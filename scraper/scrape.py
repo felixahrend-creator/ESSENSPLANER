@@ -57,6 +57,20 @@ EXCLUDE = re.compile(
     re.I,
 )
 
+# Vegetarische Eiweißquellen im Link (ohne Fleisch/Fisch im selben Link)
+VEG_HINT = re.compile(
+    r"(vegetar|vegan|veggie|fleischlos|meatless|tofu|tempeh|seitan|paneer|halloumi|linsen|lentil|dal\b|dhal|"
+    r"kichererbsen|chickpea|bohnen|beans?\b|edamame|quark|skyr|cottage|feta|eier|egg|omelet|frittata|"
+    r"shakshuka|protein|eiweiß|eiweiss)",
+    re.I,
+)
+MEAT_HINT = re.compile(
+    r"(chicken|hähnchen|haehnchen|huhn|hühnchen|huehnchen|pute|turkey|beef|rind|steak|hack|mince|pork|"
+    r"schwein|lamm|lamb|lachs|salmon|thunfisch|tuna|fisch|fish|garnelen|shrimp|prawn|cod|kabeljau|bacon|"
+    r"speck|schinken|ham\b|sausage|wurst|chorizo|meat|fleisch|sea ?food|carnitas|barbacoa|birria)",
+    re.I,
+)
+
 PROTEIN_HINT = re.compile(
     r"(chicken|hähnchen|haehnchen|huhn|hühnchen|huehnchen|pute|puten|turkey|beef|rind|steak|hack|"
     r"mince|ground|pork|schwein|lamm|lamb|lachs|salmon|thunfisch|tuna|fisch|fish|garnelen|shrimp|prawn|"
@@ -226,16 +240,23 @@ def discover(source):
     # Sitemap-Links: Süßes/Drinks schon am Link aussortieren, eiweißreiche Zutaten zuerst
     extra = [u for u in extra if not EXCLUDE.search(slug_words(u))]
     # Reihenfolge: 1 Lieblingsküche, 2 andere eiweißreiche, ... (damit nicht nur Mexikanisches kommt), dann der Rest
-    fav, prot, rest = [], [], []
+    # Reihenfolge reihum: vegetarisch-eiweißreich, Lieblingsküche (mexikanisch), 2× sonstige eiweißreiche; dann der Rest
+    veg, fav, prot, rest = [], [], [], []
     for u in extra:
         w = slug_words(u)
-        (fav if FAVORITE_HINT.search(w) else prot if PROTEIN_HINT.search(w) else rest).append(u)
+        if VEG_HINT.search(w) and not MEAT_HINT.search(w):
+            veg.append(u)
+        elif FAVORITE_HINT.search(w):
+            fav.append(u)
+        elif PROTEIN_HINT.search(w):
+            prot.append(u)
+        else:
+            rest.append(u)
     mixed = []
-    while fav or prot:
-        if fav:
-            mixed.append(fav.pop(0))
-        mixed += prot[:2]
-        prot = prot[2:]
+    while veg or fav or prot:
+        for q, n in ((veg, 1), (fav, 1), (prot, 2)):
+            mixed += q[:n]
+            del q[:n]
     extra = mixed + rest
     out, have = [], set()
     for u in seeds + extra:

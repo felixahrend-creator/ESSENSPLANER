@@ -4,6 +4,7 @@
     "lang": "de",
     "pattern": "^https://eatsmarter\\.de/rezepte/[a-z0-9-]+$",
     "seeds": [
+      "https://eatsmarter.de/rezepte/ernaehrung/vegetarische-rezepte",
       "https://eatsmarter.de/rezepte/ernaehrung/eiweissreiche-rezepte",
       "https://eatsmarter.de/rezepte/ernaehrung/high-protein-rezepte",
       "https://eatsmarter.de/rezepte/zubereitung/meal-prep-rezepte"
@@ -24,6 +25,7 @@
     "lang": "en",
     "pattern": "^https://www\\.skinnytaste\\.com/[a-z0-9-]+/?$",
     "seeds": [
+      "https://www.skinnytaste.com/recipes/vegetarian/",
       "https://www.skinnytaste.com/recipes/mexican/",
       "https://www.skinnytaste.com/recipes/high-protein/"
     ],
@@ -34,6 +36,7 @@
     "lang": "de",
     "pattern": "^https://www\\.hellofresh\\.de/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
     "seeds": [
+      "https://www.hellofresh.de/recipes/vegetarische-rezepte",
       "https://www.hellofresh.de/recipes/mexikanische-rezepte",
       "https://www.hellofresh.de/recipes/high-protein-rezepte",
       "https://www.hellofresh.de/recipes/fitness-rezepte"
@@ -87,6 +90,7 @@
     "lang": "en",
     "pattern": "^https://www\\.hellofresh\\.com/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
     "seeds": [
+      "https://www.hellofresh.com/recipes/vegetarian-recipes",
       "https://www.hellofresh.com/recipes/mexican-recipes",
       "https://www.hellofresh.com/recipes/high-protein-recipes"
     ],
@@ -97,6 +101,8 @@
     "lang": "en",
     "pattern": "^https://www\\.bbcgoodfood\\.com/(us/)?recipes/(?!collection/)[a-z0-9-]+$",
     "seeds": [
+      "https://www.bbcgoodfood.com/recipes/collection/high-protein-vegetarian-recipes",
+      "https://www.bbcgoodfood.com/recipes/collection/vegetarian-dinner-recipes",
       "https://www.bbcgoodfood.com/recipes/collection/mexican-recipes",
       "https://www.bbcgoodfood.com/recipes/collection/high-protein-recipes",
       "https://www.bbcgoodfood.com/recipes/collection/high-protein-dinner-recipes"
@@ -108,6 +114,7 @@
     "lang": "en",
     "pattern": "^https://www\\.olivemagazine\\.com/recipes/(?!collection/|baking-and-desserts/|cocktails-and-drinks/)[a-z0-9-]+/[a-z0-9-]+/?$",
     "seeds": [
+      "https://www.olivemagazine.com/recipes/collection/high-protein-vegetarian-recipes/",
       "https://www.olivemagazine.com/recipes/collection/best-mexican-recipes/",
       "https://www.olivemagazine.com/recipes/collection/high-protein-recipes/"
     ],
@@ -250,6 +257,7 @@
     "lang": "en",
     "pattern": "^https://www\\.hellofresh\\.co\\.uk/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
     "seeds": [
+      "https://www.hellofresh.co.uk/recipes/vegetarian-recipes",
       "https://www.hellofresh.co.uk/recipes/mexican-recipes"
     ],
     "base": "https://www.hellofresh.co.uk",
@@ -260,6 +268,7 @@
     "lang": "en",
     "pattern": "^https://www\\.hellofresh\\.com\\.au/recipes/[a-z0-9-]+-[0-9a-f]{24}$",
     "seeds": [
+      "https://www.hellofresh.com.au/recipes/vegetarian-recipes",
       "https://www.hellofresh.com.au/recipes/mexican-recipes"
     ],
     "base": "https://www.hellofresh.com.au",
@@ -472,6 +481,7 @@
     "lang": "de",
     "pattern": "^https://www\\.essen-und-trinken\\.de/rezepte/\\d+-rzpt-[a-z0-9-]+$",
     "seeds": [
+      "https://www.essen-und-trinken.de/vegetarische-rezepte",
       "https://www.essen-und-trinken.de/rezepte"
     ],
     "crawl": true,
@@ -482,6 +492,7 @@
     "lang": "de",
     "pattern": "^https://www\\.brigitte\\.de/rezepte/(?!backen/)[a-z0-9/-]+-\\d{6,}\\.html$",
     "seeds": [
+      "https://www.brigitte.de/rezepte/vegetarische-rezepte/",
       "https://www.brigitte.de/rezepte/"
     ],
     "crawl": true,
@@ -492,10 +503,99 @@
     "lang": "de",
     "pattern": "^https://fooby\\.ch/de/rezepte/\\d+/[a-z0-9-]+$",
     "seeds": [
+      "https://fooby.ch/de/rezepte/vegetarische-rezepte.html",
       "https://fooby.ch/de/rezepte.html"
     ],
     "base": "https://fooby.ch",
     "crawl": true,
+    "sitemaps": true
+  },
+  {
+    "name": "Hurry The Food Up",
+    "lang": "en",
+    "pattern": "^https://hurrythefoodup\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://hurrythefoodup.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Pick Up Limes",
+    "lang": "en",
+    "pattern": "^https://www\\.pickuplimes\\.com/recipe/[a-z0-9-]+-\\d+$",
+    "seeds": [],
+    "base": "https://www.pickuplimes.com",
+    "sitemaps": true
+  },
+  {
+    "name": "The Veg Space",
+    "lang": "en",
+    "pattern": "^https://www\\.thevegspace\\.co\\.uk/recipe-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.thevegspace.co.uk",
+    "sitemaps": true
+  },
+  {
+    "name": "ElaVegan",
+    "lang": "en",
+    "pattern": "^https://elavegan\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://elavegan.com",
+    "sitemaps": true
+  },
+  {
+    "name": "ElaVegan DE",
+    "lang": "de",
+    "pattern": "^https://elavegan\\.com/de/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://elavegan.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Vegan in the Freezer",
+    "lang": "en",
+    "pattern": "^https://veganinthefreezer\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://veganinthefreezer.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Picky Eater Blog",
+    "lang": "en",
+    "pattern": "^https://pickyeaterblog\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://pickyeaterblog.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Conscious Plant Kitchen",
+    "lang": "en",
+    "pattern": "^https://www\\.theconsciousplantkitchen\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.theconsciousplantkitchen.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Simple Veganista",
+    "lang": "en",
+    "pattern": "^https://simple-veganista\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://simple-veganista.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Well Plated",
+    "lang": "en",
+    "pattern": "^https://www\\.wellplated\\.com/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.wellplated.com",
+    "sitemaps": true
+  },
+  {
+    "name": "Vegane Vibes",
+    "lang": "de",
+    "pattern": "^https://www\\.veganevibes\\.de/(?!wp-|web-stories|feed|about|contact|meet-|category|tag/|page/|privacy|terms|cookbook|free-|newsletter|shop|recipes/|recipe-index|start-here|work-with|media|faq|frequently|how-to-|impressum|datenschutz|kontakt|ueber-|de/|[a-z0-9-]*-rezepte[a-z-]*/$|[a-z0-9-]*-recipes/$|\\d+-[a-z0-9-]+/$)[a-z0-9]+-[a-z0-9-]+/$",
+    "seeds": [],
+    "base": "https://www.veganevibes.de",
     "sitemaps": true
   }
 ]
