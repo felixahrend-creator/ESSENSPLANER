@@ -69,6 +69,8 @@ function vegOf(r) {
   const add = (list, x) => { if (x && !list.includes(x)) list.push(x); };
   for (const i of r.ing || []) {
     const raw = normalizeText(i.t || i.n), t = vegClean(raw), label = i.n || i.t;
+    // Kennt das Wörterbuch die Zeile als Ersatzprodukt ("vegan ‘chicken’ pieces"), zählt der Fleischname nicht
+    if (VEG_LABEL.test(raw) && !/\b(or|oder)\b/.test(raw) && /^Vegan/.test((shopNameOf(i).e || {}).name || "")) { replaced = true; continue; }
     if (VEG_MEAT.test(t) || vegHasFish(t)) { add(why, label); continue; }
     // Zweite Kontrolle: Was im Laden in der Fleisch- und Fischabteilung liegt, ist nicht vegetarisch
     if (VEG_LABEL.test(raw) || (t !== raw && VEG_REPLACED.some(re => raw.replace(re, "") !== raw))) replaced = true;

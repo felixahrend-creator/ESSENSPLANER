@@ -205,6 +205,22 @@ const PRICE_TABLE = [
   ["vanilleextrakt|vanilla", { kg: 80 , pr: 0 }],
   ["bier|beer", { kg: 2 , pr: 0.5 }],
   ["bulgogi|asia[ -]sauce|scharfe sauce|adobo", { kg: 9 , pr: 1 }],
+  // Ergänzt zusammen mit den neuen Einträgen im Wörterbuch (24.12.2026)
+  ["tex-mex-paste|sofrito|^mole$|ssamjang", { kg: 12, dens: 1, pr: 2 }],
+  ["guacamole", { kg: 9, pr: 2 }],
+  ["chimichurri|^nuoc cham$|^ponzu|würzsauce|wasabi|ketjap", { kg: 14, pr: 2 }],
+  ["burger-sauce|remoulade|tzatziki|hollandaise|alfredo|demi-glace|^relish$", { kg: 6, pr: 2 }],
+  ["^gemischtes gemüse", { kg: 3, dens: 0.6, pr: 2 }],
+  ["^(whiskey|wodka|gin|tequila|calvados)", { kg: 16, pr: 0 }],
+  ["^(marsala|wermut|prosecco)", { kg: 8, pr: 0 }], ["^cola$", { kg: 1.2, pr: 0 }],
+  ["^(cracker|croutons|laugengebäck|granola|english muffins|focaccia|brioche|filoteig|mürbeteig)", { kg: 7, dens: 0.5, pr: 9 }],
+  ["^(camembert|appenzeller)", { kg: 13, dens: 0.5, pr: 24 }],
+  ["^(makrele|rotbarsch|sardinen)", { kg: 16, pr: 19 }], ["^seeteufel", { kg: 35, pr: 16 }], ["^hummer", { kg: 40, pr: 19 }], ["^austern", { kg: 40, st: 20, pr: 9 }],
+  ["^(wildfleisch|kaninchen|ente oder gans|bresaola)", { kg: 20, pr: 21 }], ["^(ochsenschwanz|kutteln|markknochen)", { kg: 9, pr: 16 }],
+  ["^(kirschen|feigen|passionsfrüchte|kakis|quitten|rhabarber|melone)", { kg: 6, dens: 0.6, pr: 1 }],
+  ["^(chayoten|romanesco|portulak|schwarzwurzeln|taro|bittermelone|maronen)", { kg: 6, dens: 0.6, pr: 2 }],
+  ["^(kernemischung|kokosnuss)", { kg: 9, dens: 0.6, pr: 15 }], ["^marmelade", { kg: 5, dens: 1.3, pr: 0 }], ["^(erythrit|süßstoff)", { kg: 9, dens: 0.8, pr: 0 }],
+  ["^(buchweizen|freekeh)", { kg: 5, dens: 0.8, pr: 12 }], ["^veganes fleisch", { kg: 14, pr: 18 }], ["^flüssigrauch|^kaffee|^tee$", { kg: 25, pr: 0 }],
 ];
 const PRICE_RULES = PRICE_TABLE.map(([re, o]) => [new RegExp(re, "i"), o]);
 const PRICE_FALLBACK = { kg: 6, stk: null, st: 100 };
@@ -223,12 +239,15 @@ const RULE_ALIAS = {
   "lammkoteletts": "lamm", "kalbsschnitzel": "kalb", "thunfischsteaks": "thunfisch", "bbq-gewürzmischung": "gewürz",
   "scharfe bohnenpaste (doubanjiang)": "currypaste", "gegartes hähnchen": "hähnchenfleisch", "zitronengras": "lemongrass",
   "tajín (chili-limetten-salz)": "gewürz", "cremesuppe (dose)": "tomatensauce", "krautsalat-mix": "kohl", "gelbe schälerbsen": "chana dal", "veganes hack": "soja-hack",
+  "bohnen (dose)": "weiße bohnen", "augenbohnen": "weiße bohnen", "schwarze-bohnen-sauce": "würzsauce", "granatapfelsirup": "würzsauce", "trüffelöl": "würzsauce", "japanische currywürfel": "würzsauce",
+  "selbsttreibendes mehl (oder mehl mit backpulver)": "weizenmehl", "kokoswasser": "cola", "tomaten-muschel-saft (clamato)": "cola", "käsesauce": "hollandaise", "erdnusssauce": "hollandaise", "currysauce": "hollandaise",
+  "rinder- oder bratfett": "schmalz", "fruchtchutney": "marmelade", "fleischbällchen": "rinderhackfleisch", "maischips": "tortillachips", "kefir": "buttermilch", "falafel": "hummus", "gyoza (tk)": "nudeln", "kaviar": "hummer",
 };
 const COOKED_GRAIN = /^(cooked|gekochte[rs]?) /;
 // Einzelne Blätter, Röschen, Stücke: viel leichter als ein ganzer Kopf. [Muster, höchstens so viel Gramm pro Stück]
 const SMALL_PIECES = [
   [/(^| )((baby|new|fingerling|mini) potato(es)?|drillinge?)( |$)/, 40], [/(^| )((mini|persian|lebanese|baby) cucumbers?|minigurken?)( |$)/, 120],
-  [/(^| )(leaf|leaves|blatt|blätter)( |$)/, 15], [/(^| )(florets?|röschen|chunks?|cubes?|würfel)( |$)/, 15],
+  [/(^| |salat|kohl)(leaf|leaves|blatt|blätter)( |$)/, 15], [/(^| )(florets?|röschen|chunks?|cubes?|würfel)( |$)/, 15],
   [/(^| )(spears?|sticks?)( |$)/, 40], [/(^| )(rings?|ringe?|slices?|scheiben?|strips?|streifen)( |$)/, 30],
 ];
 const WHOLE = /(^| )(heads?|kopf|köpfe|bunch|bund|loaf|block|sticks? butter)( |$)/;

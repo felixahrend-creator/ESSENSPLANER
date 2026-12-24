@@ -587,28 +587,273 @@ Pommes frites;g|french fry,frozen french fry,french fries
 /* Weitere Schreibweisen für Einträge von oben (Schlüssel = Einkaufsname klein geschrieben), auch Schweizer Begriffe.
    Neue unbekannte Zutaten stehen nach jedem Sammellauf in data/pruefbericht.md. */
 const SHOP_MORE = {
-  "ranch-dressing": "buttermilk ranch dressing", "minze": "pfefferminze",
-  "petersilie": "glattblättrige petersilie,parsley flake", "griechischer joghurt": "greek style yoghurt,greek style yogurt,griechischer jogurt,griechischer jogurt nature,griechischer joghurt nature",
-  "speckwürfel": "bacon lardon,smoked bacon lardon,durchwachsen geräucherter speck,smoked pancetta", "tomatenmark": "paprikamark,tomatenpüree", "geriebener käse": "pizzakäse,raclettekäse,plant based grated cheese",
+  "ganze hähnchen": "whole free range chicken,free range whole chicken,free range super chicken",
+  "sauerteigbrot": "sourdough",
+  "tex-mex-paste": "smoky fajita paste,smoky base paste",
+  "ras el hanout": "raz el hanout",
+  "grapefruits": "pink grapefruit,grapefruit juice",
+  "melasse": "blackstrap molasse",
+  "ahornsirup": "pancake syrup",
+  "artischockenherzen": "quartered artichoke heart",
+  "pinienkerne": "pinenut",
+  "kichererbsen": "queen chickpea",
+  "trockenhefe": "standard packet active dry yeast",
+  "teriyaki-sauce": "teriyaki soße",
+  "pommes frites": "pommes",
+  "milch": "entrahmt milch",
+  "kokosmilch": "kokosdrink",
+  "hähnchenflügel": "chicken wings and carcass bone",
+  "gemüsebrühe": "waldpilzfond",
+  "gewürznelken": "spice clove,clavo",
+  "zimtstangen": "zimtrinde,cassia cinnamon stick",
+  "galgant": "galgantwurzel",
+  "meerrettich": "creamed horseradish,meerrettichwurzel",
+  "reis": "langkornreis,parboiled reis,reis als beilage",
+  "naturreis": "parboiled langkornreis",
+  "portobello-pilze": "portabella",
+  "äpfel": "cooking apple,bramley apple,apfelscheibe",
+  "zitronen": "zitronenecke",
+  "couscous": "israeli pearl couscous,israeli couscous",
+  "makkaroni": "maccaroni",
+  "roastbeef": "roastbeefaufschnitt",
+  "harissa": "chilipaste",
+  "räucherwurst": "kolbasz",
+  "rosmarin": "spice hunter rosemary",
+  "schwarzer reisessig": "black rice vinegar",
+  "kalbsfond": "fleischfond",
+  "fischfond": "dashi broth,dashi stock,clam stock",
+  "ketchup": "catsup",
+  "austernsauce": "oystersauce,oyster flavored sauce",
+  "tomaten": "plum tomate,eiertomate,tomatenrose",
+  "basilikum": "buschbasilikum",
+  "thai-basilikum": "thaibasilikum",
+  "eisbergsalat": "eisbergsalatblatt,iceberg lettuces outer leaf",
+  "forellen": "rainbow trout,trout",
+  "weißes fischfilet": "swordfish steak",
+  "tofu": "geräucherter tofu,fried tofu",
+  "natron": "bicarbonate soda,bicarbonate of soda",
+  "bacon": "baconstreifen,streaky bacon,smoked streaky bacon,unsmoked streaky bacon,pancetta rasher",
+  "jerk-gewürz": "jerk rub gewürz,caribbean style jerk,jerk sauce",
+  "knoblauchpulver": "garlic power,granulated garlic powder,granulated garlic,granulated garilc",
+  "zwiebelpulver": "granulated onion powder,dehydrated onion flake,onion flake",
+  "kurkuma": "tumeric,tumeric powder",
+  "kreuzkümmel": "powdered cumin,jeera powder,cumin powder",
+  "koriandersamen (gemahlen)": "corriander,cilantro seed,koriander pulver,korianderpulver,korianderkorn",
+  "sichuanpfeffer": "szechuanpfeffer,szechuan pepper,szechuan pfeffer,sichuan peppercorn seed",
+  "senfpulver": "english mustard powder,dry mustard powder",
+  "kardamom": "cardamon powder,cardamon pod,kardamonkapsel,kardamomkapsel,brown cardamom,pods cardamom,cardamom pod,cardamom seed",
+  "geräuchertes paprikapulver": "paprikapulver geräuchert,pimenton de la vera,hot oak smoked paprika",
+  "safran": "saffron powder,safranfäden,threads saffron,saffron water",
+  "oregano": "oregano powder",
+  "piment": "piment d espelette,pimentpulver",
+  "majoran": "beifuß",
+  "salbei": "rubbed sage,powdered dried sage",
+  "msg": "vegeta",
+  "chiliflocken": "chilli flake,habanero chilli flake,gochugaru chile flake,gochugaru",
+  "chilipulver": "kashmiri chili pulver,arbol chile powder,korean chilli powder,cayenne chili powder,guajillo chile powder,arbol chili powder,ancho chilipulver,chipotle pepper powder,chipotle chile powder,chipotle chiliflocke,kashmiri red chilli powder,kashmiri red chili powder,kashmiri chili,chili powder blend",
+  "paprikapulver": "sweet paprika powder,edelsüß paprikapulver,scharf paprika,paprikapuler",
+  "fünf-gewürze-pulver": "5 gewürze pulver,chinese 5 spice,5 spice",
+  "speisestärke": "tapioka,katakuriko,katakuriko potato starch,sweet potato starch,maizena,cornstarch slurry,corn flour,starch",
+  "haferflocken": "porridge oat,kernige haferflocke",
+  "tahini": "sesampaste tahini",
+  "worcestersauce": "worcestershire sauce according,worcestershiresauce",
+  "sweet-chili-sauce": "sweet red chili sauce,chilisoße für huhn,sweet chicken chili sauce,thai chilli jam,sweet thai chili sauce",
+  "asia-sauce": "stir fry sauce,garlic stir fry sauce,fried rice sauce,asian noodle sauce,katsu sauce,sukiyaki sauce",
+  "sriracha": "sriracha chilli sauce,sriracha hot chili sauce,siracha",
+  "gochujang": "gochuchang,gojuchang,kochujang,koreanische chilipaste",
+  "miso-paste": "saikyo miso paste,sweet miso,red miso paste",
+  "scharfe bohnenpaste (doubanjiang)": "doubajiang,doubaojiang,tobanjan,spicy bean paste",
+  "röstzwiebeln": "fried shallot,crispy onion,golden fried onion,fried onion",
+  "ajvar": "romesco sauce",
+  "tamarindenpaste": "tamarind juice,tamarind pulp,tamarind sauce",
+  "fermentierte schwarze bohnen": "preserved black bean,fermented black bean sauce",
+  "jalapeños": "jalalpeno,jalapeño chilischote",
+  "stangen staudensellerie": "selleriestange,celery stick",
+  "frühlingszwiebeln": "alliums,cebollita,bundzwiebel mit dem grün,bundzwiebel,scallion top",
+  "schalotten": "eschallot,french shallot,sambar onion,shallot onion,brown shallot,thai shallot",
+  "zuckerschoten": "kefen,kaiserschote,pea pod,snow pea pod,erbsenschote,mini kefen",
+  "tk-erbsen": "carrot and pea,erbsen und möhren,tiefkühlerbse,erbsli,erbse tiefgekühlt",
+  "dicke bohnen": "saubohne,podded broad bean,broad bean",
+  "sojasprossen": "beansprout,mungobohnensprossen,sprossen mix,ready to eat beansprout",
+  "zucchini": "zucchetti,zoodles,zuchini,zucchini zoodles,zucchini squash",
+  "kürbis": "butternuss kürbis,gelbfleischiger kürbis,kabocha squash,pattypan squash,winter gourd,mexican squash",
+  "chinakohl": "wombok,wombok cabbage",
+  "pak choi": "choy sum,chinese broccoli",
+  "römersalat": "little gem,gem lettuce,little gem heart,mini lattich,lattiche,romanasalat herz",
+  "blattsalat": "greek salad,eichblattsalat,bib lettuce,butter leaf lettuce,mix salad leaf,rocket salad mix,garden salad,gourmet leaf mix,greens,asian green,wildkräutersalat,crisp green salad,green salad,leafy green",
+  "rote bete": "beet,ringelbete,randen",
+  "chicorée": "chicory,endive",
+  "schnittlauch": "chinese garlic chive,garlic chive",
+  "avocados": "avocado mash,avocado sauce",
+  "aprikosen": "stone fruit",
+  "getrocknete aprikosen": "softaprikose,mixed dried fruit,backobst",
+  "getrocknete cranberrys": "mixed dried apricots cranberries raisins",
+  "rosinen": "rasin,sultana,flame raisin,korinthe,kalifornische rosine",
+  "passierte tomaten": "carton passata,tomato passata,puréed tomato,tomato concentrate",
+  "paniermehl": "breadcrumb,italian breadcrumb,semmelbrösel,stuffing,stuffing cube,cornflake crumb,corn flake crumb",
+  "walnüsse": "baumnusskern",
+  "pekannüsse": "pekannusskern,pecannuss",
+  "pistazien": "pistachio nut,pistazienkern",
+  "cashewkerne": "cashewnuss,cashew paste,cashew nut paste,cashewnussmus",
+  "mandeln": "mandelkern,mandelblatt,abgezogen mandelkern",
+  "erdnussbutter": "erdnussmus,powdered peanut butter",
+  "rinderhackfleisch": "beef mince,beef ground,chuck mince,mince beef,bell ground beef,rinder hackfleisch",
+  "gemischtes hackfleisch": "beef pork mince,beef and pork mince,hackfleisch halb halb,beef and pork",
+  "schweinehackfleisch": "pork sausage meat,bulk pork sausage,hackfleisch vom schwein",
+  "schweineschulter": "slow cooker pernil,carnitas",
+  "schweinefilet": "schweinsfilet",
+  "lammkoteletts": "lammrack,rack of lamb,lamb rack,lammlachs",
+  "geriebener käse": "vegan cheese,pizzakäse,raclettekäse,plant based grated cheese",
+  "seelachsfilet": "pollock",
+  "thunfisch (dose)": "thunfisch natur,thunfisch in olivenöl,thunfischfilets,albacore tuna",
+  "tintenfisch": "squid,squid ink",
+  "jakobsmuscheln": "jakobsnuss",
+  "krabbenfleisch": "nordsee krabbenfleisch,eismeergarnele,potted shrimp,brown shrimp,crab meat",
+  "rohschinken": "gammon",
+  "sahne": "double cream,saucen halbrahm,dairy cream,crème légère,rahm,vollrahm,halbrahm,rama cremefine",
+  "saure sahne": "sourcream,saurer halbrahm,frischecreme,sour cream pkt",
+  "quark": "halbfettquark",
+  "joghurt": "raita,mint raita,hung curd,curd,thick curd",
+  "eigelb": "eigelbe",
+  "eier": "quail egg,quails egg,wachtelei",
+  "margarine": "country crock spread,smart balance",
+  "schwarze oliven": "nocellara olive",
+  "grüne oliven": "stuffed olive,pimiento stuffed olive,spanish olive,alcaparrado",
+  "kapern": "brined caper,capper,kapernapfel,caper berry",
+  "peperoni (glas)": "pepperoncini,peppadew,pickled cherry pepper,piquillo pepper,pickled jalapeño,pickled chilli,golden greek peperoncini",
+  "gewürzgurken": "senfgurke,sandwichgurke,sour pickle",
+  "essig": "distilled vinegar",
+  "balsamico-essig": "dark balsamic vinegar,aceto balsamico,balsamico essig barrique",
+  "agavendicksaft": "golden syrup,maltose,fiber syrup",
+  "zucker": "swerve,rock sugar,granulated white sugar",
+  "masa harina (maismehl für tortillas)": "masa,corn masa dumpling",
+  "maistortillas": "corn tacos,soft corn taco,corn tostada shell,mais tortilla,corn tortilla,food for life corn tortilla",
+  "taco-schalen": "stand n stuff taco shell,tostada shell,corn tostada",
+  "reisessig": "rice vinegar",
+  "bier": "guinness extra stout,schwarzbier,kirschbier,guinness beer,guinness,dark beer,stout beer,stout",
+  "weißwein": "white wine like pinot grigio,sauvignon",
+  "hähnchenfleisch": "deli chicken meat",
+  "shaoxing-wein (oder trockener sherry)": "chinesischer kochwein,shaoxing cooking wine,shaoxing reiswein",
+  "mirin": "mirin rice wine,mirin reiswein",
+  "dashi-pulver": "dashi,dashi mix",
+  "kombu": "kombu alge",
+  "nori-blätter": "seaweed,furikake,seaweed salad,nori seaweed",
+  "getrocknete shiitake": "wood ear,black fungus",
+  "refried beans (bohnenmus)": "bean dip,refried pinto bean",
+  "bratensoße (pulver)": "gravy powder,rahmsoße,rahmsoße zu braten",
+  "tomatenpesto": "sun dried tomato paste,sundried tomato paste,sun dried tomato bruschetta,bruschetta,pepper bruschetta,tomato bruschetta",
+  "getrocknete tomaten": "tomaten in öl,halbgetrocknete tomate,sun dried tomato packed in oil,sun dried tomato strip in oil,sundried tomato in oil,sun dried tomato in oil",
+  "tk-edamame": "edamame bean,podded edamame bean",
+  "rosenkohl": "sprout",
+  "kochspray (öl)": "pam cooking spray,spray extra virgin olive oil,baking spray,extra virgin olive oil spray",
+  "zitronengras": "lemongrass paste,zitronengrasstange",
+  "limettenblätter": "zitronenblatt,kaffir limettenblätter",
+  "flüssigrauch": "liquid smoke",
+  "vanilleextrakt": "vanille",
+  "ranch-dressing": "buttermilk ranch dressing",
+  "minze": "pfefferminze,pfefferminze",
+  "petersilie": "glattblättrige petersilie,parsley flake,parsely,parlsey",
+  "griechischer joghurt": "greek yogurt,greek style yoghurt,greek style yogurt,griechischer jogurt,griechischer jogurt nature,griechischer joghurt nature,% greek yogurt",
+  "speckwürfel": "bacon lardon,smoked bacon lardon,durchwachsen geräucherter speck,smoked pancetta",
+  "tomatenmark": "paprikamark,tomatenpüree",
   "weizentortillas": "old el paso flour tortilla for burrito,old el paso flour tortilla for soft taco and fajita,tortilla old el paso flour tortilla for burrito,tortilla old el paso flour tortilla for soft taco and fajita,minitortilla mit mais,roti",
-  "maistortillas": "mais tortilla,corn tortilla", "taco-schalen": "corn tostada", "mehl": "weissmehl,ruchmehl,halbweissmehl", "speisestärke": "corn flour,starch",
-  "möhren": "rüebli", "tk-erbsen": "tiefkühlerbse,erbsli,erbse tiefgekühlt", "sahne": "rahm,vollrahm,halbrahm,rama cremefine", "butterschmalz": "bratbutter", "hähnchenbrustfilet": "pouletbrüstli,poulet steak,pouletbrust,pouletgeschnetzeltes",
-  "garnelen": "rohe crevettenschwanz,crevetten,crevettenschwänze,rotgarnele,garnele roh", "hähnchenschenkel": "pouletschenkel,poulet unterschenkel", "brühpulver": "vegetable bouillon powder,gekörnte brühe,beef base,chicken base,better than bouillon beef base,beef bouillon base,gemüsebouillon,fleischbouillon",
-  "garam masala": "garam masala powder", "pfeffer": "black pepper powder,steakpfeffer,smoked black pepper", "salz": "rock salt,black salt,smoked salt,sal", "wasser": "salzwasser,tap water,running tap water,gallon water,pasta cooking water,ice,ice cube",
-  "sweet-chili-sauce": "sweet thai chili sauce", "rinderschmorbraten": "slow cooked beef brisket,chuck roast steak,beef chuck steak,birria meat,beef rump", "bier": "guinness beer,guinness,dark beer,stout beer,stout",
-  "kochspray (öl)": "extra virgin olive oil spray", "öl": "neutral cooking oil,mustard oil,oil for deep frying,vegetable cooking oil,keimöl,neutral oil for shallow frying,neutral oil",
-  "olivenöl": "extravirgin olive oil,olive pomace oil,extra virgin olive oil", "sesamöl": "sesame seed oil", "schwarze bohnen": "progresso black bean", "weiße bohnen": "cannellinibohne", "kidneybohnen": "red kidney bohne,dark kidney bean,chili bean",
-  "refried beans (bohnenmus)": "refried pinto bean", "hühnerbrühe": "progresso chicken broth", "chilischoten": "roter chili,thai green chilly,rote peperoni,thai green chilli,red bird s eye chilli", "schalotten": "shallot onion,brown shallot,thai shallot",
-  "rote zwiebeln": "purple onion", "zwiebeln": "cebolla", "sardellen": "anchovy fillet in oil", "weißer balsamico-essig": "aceto balsamico bianco,heller balsamico essig", "worcestersauce": "worcestershiresauce",
-  "kardamom": "pods cardamom,cardamom pod,cardamom seed", "brauner zucker": "rohzucker,demerara sugar,palmzucker", "mayonnaise": "real mayonnaise,hellman s light mayonnaise", "kürbiskerne": "pepita",
-  "chipotle in adobo (dose)": "chipotle in adobo pepper,adobo chipotle pepper,chipotle en adobo,chipotle en adobo sauce", "schweinefleisch": "slow cooked british pork", "kabeljaufilet": "kabeljau rückenfilet,smoked haddock fillet",
-  "getrocknete tomaten": "sun dried tomato strip in oil,sundried tomato in oil,sun dried tomato in oil", "chilipulver": "kashmiri red chilli powder,kashmiri red chili powder,kashmiri chili,chili powder blend",
-  "holzspieße": "holzspiesschen,holzspiess", "kirschtomaten": "cherry tomaten,rote und gelbe kirschtomate,tomaten cherry", "polenta": "yellow cornmeal,grits,stone ground grit", "sojasauce": "tamari sauce,helle sojasoße,soy sauce mix",
-  "lorbeerblätter": "bayleaf", "muskatnuss": "nutmeg powder", "thymian": "lemon thyme,thymianblätter", "kartoffeln": "yukon potato,pellkartoffel,mehlig kochende kartoffel", "spargel": "asparagus spear", "monterey-jack-käse (oder junger gouda)": "colby monterey jack cheese,colby monterey jack cheese blend",
-  "saure sahne": "frischecreme,sour cream pkt", "blätterteig": "sheet puff pastry,puff pastry sheet,ready rolled puff pastry,sheets of puff pastry", "krautsalat-mix": "carrot and cabbage mix,red cabbage and carrot mix,crunchy veg", "scharfe sauce": "frank s hot sauce,buffalo wing sauce",
-  "rinderbrühe": "beef stock pot", "feta": "fetakäse", "mais": "kernel corn with red and green pepper,whole kernel corn", "italienische kräuter": "italian mixed herb,italian herb mix", "bbq-sauce": "bbq mayo", "burgerbrötchen": "dog bun", "baguette": "french baguette,baguette brot,baguettebrötchen",
-  "ciabatta": "ciabatta brot,ciabatta loaf", "risottoreis": "risotto reis", "fischsauce": "thai fish sauce,thai fischsauce", "tortillachips": "corn tortilla chip", "putenbrust": "putenbrustschnitzel,turkey breast cutlet", "limettenblätter": "kaffir limettenblätter",
-  "nudeln": "noodle", "blattsalat": "gourmet leaf mix,greens,asian green,wildkräutersalat", "limetten": "lime peel",
+  "mehl": "weizenmehl typ,all purpose,panko mehl,weissmehl,ruchmehl,halbweissmehl",
+  "möhren": "chantenay carrot,karotte,rüebli",
+  "butterschmalz": "bratbutter",
+  "hähnchenbrustfilet": "pouletbrüstli,poulet steak,pouletbrust,pouletgeschnetzeltes,poulet minifilet,hähnchenminutenschnitzel",
+  "garnelen": "rohe crevettenschwanz,crevetten,crevettenschwänze,rotgarnele,garnele roh",
+  "hähnchenschenkel": "pouletschenkel,poulet unterschenkel",
+  "brühpulver": "vegetable bouillon powder,gekörnte brühe,beef base,chicken base,better than bouillon beef base,beef bouillon base,gemüsebouillon,fleischbouillon",
+  "garam masala": "garam masala powder",
+  "pfeffer": "black peper,black and white peppercorn,cracked black peppercorn,bunter pfeffer,black pepper powder,steakpfeffer,smoked black pepper",
+  "salz": "meersalzflocke,rock salt,black salt,smoked salt,sal,grain salt,kochsalz,jodsalz,steaksalz,sonnenflocken grob meersalz",
+  "wasser": "eiswürfel,soda water,club soda,carbonated water,mineralwasser,mineralwasser mit kohlensäure,ice cube,salzwasser,tap water,running tap water,gallon water,pasta cooking water,ice,ice cube",
+  "rinderschmorbraten": "beef tip,slow cooked beef brisket,chuck roast steak,beef chuck steak,birria meat,beef rump,barbacoa",
+  "öl": "neutral cooking oil,mustard oil,oil for deep frying,vegetable cooking oil,keimöl,neutral oil for shallow frying,neutral oil",
+  "olivenöl": "extravirgin olive oil,olive pomace oil,extra virgin olive oil",
+  "sesamöl": "sesame seed oil",
+  "schwarze bohnen": "progresso black bean",
+  "weiße bohnen": "cannellinibohne",
+  "kidneybohnen": "spicy chili bean,chili bean,red kidney bohne,dark kidney bean,chili bean",
+  "hühnerbrühe": "progresso chicken broth",
+  "chilischoten": "chile güero,roter chili,thai green chilly,rote peperoni,thai green chilli,red bird s eye chilli,thai pepper,red thai pepper,thai chillies,ñora pepper",
+  "rote zwiebeln": "purple onion",
+  "zwiebeln": "onioin,talespoon onion,cebolla",
+  "sardellen": "anchovy fillet in oil",
+  "weißer balsamico-essig": "weißer balsamico,golden balsamic vinegar,aceto balsamico bianco,heller balsamico essig",
+  "brauner zucker": "piloncillo cone,piloncillo,brauner kandis,rohzucker,demerara sugar,palmzucker",
+  "mayonnaise": "real mayonnaise,hellman s light mayonnaise",
+  "kürbiskerne": "pepita",
+  "chipotle in adobo (dose)": "chipotle in adobo pepper,adobo chipotle pepper,chipotle en adobo,chipotle en adobo sauce",
+  "schweinefleisch": "schinkengulasch vom schwein,slow cooked british pork",
+  "kabeljaufilet": "kabeljaustück,kabeljau rückenfilet,smoked haddock fillet",
+  "holzspieße": "holzspiesschen,holzspiess",
+  "kirschtomaten": "cherry tomaten,rote und gelbe kirschtomate,tomaten cherry",
+  "polenta": "yellow cornmeal,grits,stone ground grit",
+  "sojasauce": "tamari sauce,helle sojasoße,soy sauce mix,coco amino,shoyu",
+  "lorbeerblätter": "bayleaf",
+  "muskatnuss": "nutmeg powder",
+  "thymian": "lemon thyme,thymianblätter",
+  "kartoffeln": "yukon potato,pellkartoffel,mehlig kochende kartoffel",
+  "spargel": "asparagus spear",
+  "monterey-jack-käse (oder junger gouda)": "colby monterey jack cheese,colby monterey jack cheese blend",
+  "blätterteig": "sheet puff pastry,puff pastry sheet,ready rolled puff pastry,sheets of puff pastry",
+  "krautsalat-mix": "carrot and cabbage mix,red cabbage and carrot mix,crunchy veg",
+  "scharfe sauce": "frank s hot sauce,buffalo wing sauce",
+  "rinderbrühe": "beef stock pot",
+  "feta": "fetakäse",
+  "mais": "kernel corn with red and green pepper,whole kernel corn",
+  "italienische kräuter": "italian mixed herb,italian herb mix",
+  "bbq-sauce": "bbq mayo",
+  "burgerbrötchen": "dog bun",
+  "baguette": "french baguette,baguette brot,baguettebrötchen",
+  "ciabatta": "ciabatta brot,ciabatta loaf",
+  "risottoreis": "risotto reis",
+  "fischsauce": "thai fish sauce,thai fischsauce,fish sauce",
+  "tortillachips": "corn tortilla chip",
+  "putenbrust": "putenbrustschnitzel,turkey breast cutlet",
+  "nudeln": "spiralnudel,fideo,noodle",
+  "limetten": "kaffir lime,avocado and lime wedge,lime peel",
+  "cayennepfeffer": "cayenne pfeffer,cayenne powder,red cayenne pepper",
+  "sherryessig": "sherry essig",
+  "paprika": "mixed colour pepper,pimentos,bell pepper red,peppers pepper,rainbow pepper,fire roasted pepper,sweet pepper,yellow and red pepper,red and yellow pepper,peppers and red onion",
+  "suppenknochen": "rinderknochen,beef bone",
+  "mandarinen": "tangerine peel,mandarin orange,mandarin orange slice,clementine",
+  "currypaste": "rogan josh curry paste",
+  "orangen": "orangenscheibe,naval orange",
+  "ziegenkäse": "ziegenfrischkäsetaler,ziegenfrischkäse,ziegenkäserolle",
+  "chilisauce": "dipping sauce",
+  "enchiladasauce": "tomatillo sauce,chile enchilada sauce,guajillo sauce,somos enchilada green sauce,green enchilada sauce",
+  "salsa": "tomatensalsa,salsa würzsoße,salsa würzsauce,tomatillo salsa,pico de gallo,salsa sauce",
+  "rinderfilet": "eye fillet,beef loin,rinderfiletsteak",
+  "frischkäse": "doppelrahmfrischkäse,bar of cream cheese,philly cream",
+  "toastbrot": "sandwichtoast,toast,vollkorntoast,toastscheibe,shokupan",
+  "adobo-gewürz": "adobo",
+  "kochschinken": "kasseleraufschnitt,canadian bacon",
+  "mandelmilch": "almond breeze almondmilk,almondmilk",
+  "knoblauchzehen": "easy garlic,garlic paste,garlic oil,knoblauchknolle,dientes de ajo,diente ajo,garlic oil",
+  "sesam": "sesamkörner",
+  "fenchelsamen": "fenchelsaat,anispulver,anissamen",
+  "bockshornklee": "bockshornkleesamen,kasuri methi,kasoori methi,fenugreek powder,palak",
+  "chorizo": "chorizo wurst,mexican chorizo,nduja,sujuk",
+  "putenbacon": "putenspeck,turkey leg bacon",
+  "schmand": "laktosefrei schmand",
+  "pesto": "pesto alla genovese,gremolata",
+  "pfirsiche": "stone fruit",
+  "knoblauch-ingwer-paste": "ginger garlic,garlic ginger scallion paste",
+  "ingwer": "ginger juliennes",
+  "limettensaft": "key lime juice",
+  "zitronensaft": "ml lemon juice",
+  "kalbsschnitzel": "kalbshack",
+  "pflaumen": "zwetschge,zwetschgen",
+  "kerbel": "kerbelblättchen",
+  "wan-tan-blätter": "wan tan teigblätter",
+  "rindersteak": "beef stir fry,rinder hüfte,stir fry beef,beef for stir fry",
+  "koriander": "cilantro root,coriander leaf",
+  "gemischte kräuter": "woody herb,herb,herb mix",
+  "glasnudeln": "cellophane noodle,vermicelli glasnudel,bean thread noodle",
+  "getrocknete chilischoten": "mulato pepper,morita pepper,piquin pepper,mexico dry chile",
+  "dunkle sojasauce": "dunkle sojasoße",
 };
 /* Zutaten, die erst durch die größeren Quellen dazukamen */
 SHOP_DICT.push(
@@ -679,6 +924,215 @@ Kaffee;l|coffee,brewed coffee,strong coffee
 Cola;l|coca cola,coke
 `]);
 
+/* Häufige Zutaten, die noch als unbekannt durchgingen (Auswertung vom 24.12.2026) */
+SHOP_DICT.push(
+  ["obst", true, false, `
+Kirschen;g|cherry,cherries,kirsche,sour cherry,sauerkirsche
+Brombeeren;g|blackberry,blackberries,brombeere
+Preiselbeeren;g|preiselbeere
+Passionsfrüchte;s;40|passionsfrucht,passion fruit,maracuja
+Rhabarber;g|rhubarb,forced rhubarb
+Quitten;s;250|quince,quitte
+Kakis (Sharon);s;180|sharonfrucht,kaki
+Melone;g|galiamelone,netzmelone,charentais melone,honeydew melon,cantaloupe
+Schwarzwurzeln;g|schwarzwurzel,salsify
+Daikon-Kresse;g|rote daikon kresse,daikon kresse,rote daikonkresse
+Bittermelone;s;200|bitter melon
+Taro;g|taro
+Portulak;g|purslane,winterportulak,verdolagas
+Microgreens;g|microgreen,micro green,erbsengrün,sprouted seed
+Collard Greens (oder Grünkohl);g|collard green,spring green,silverbeet
+Bananenblätter;s;30|banana leaf,bananenblatt,banana blossom
+Pandanblätter;s;5|pandan leaf
+Zitronenmelisse;h|zitronenmelisse,vietnamese balm
+Zitronenthymian;h|zitronenthymian
+Shiso;h|shiso,vietnamese perilla,perilla
+Culantro (langer Koriander);h|culantro,ngo gai,rau ram,vietnamese coriander
+Wildkräuter;g|wildkraut,wildkräuter
+Gemischtes Gemüse;g|vegetable,gemischtes gemüse,seasonal vegetable,mediterranean vegetable,veg,mediterranean veg,saisongemüse,karotte lauch mix,chinesischer gemüsemix,crunchy veg,stir fry mix,classic mixed vegetable
+`],
+  ["trocken", false, false, `
+Bohnen (Dose);d;250|bean,bohnen,bohnen mix,pulse,bean blend,three bean blend,southwestern black bean,baked bean,mais mit kidney bohnen
+Sojabohnen;g|soybean,soya bean,sojabohne
+Getrocknete Hülsenfrüchte;g|dried legume,15 bean soup
+Augenbohnen;g|black eyed pea,augenbohne
+Mungbohnen;g|split moong dal,mungbohne
+Schwarze Linsen (Urad Dal);g|mash dal,maash dal
+Buchweizen;g|buckwheat,buckwheat groat,buchweizenmehl
+Freekeh;g|freekeh
+Dinkel;g|spelt grain,grain blend
+Lasagneblätter und Cannelloni;g;20|lasagne blatt,lasagneblatt,cannelloni,manicotti,no boil lasagna noodle
+Sahnemais (Dose);d;400|creamed corn
+Selbsttreibendes Mehl (oder Mehl mit Backpulver);g|self rising flour
+Kokosmehl;g|coconut flour,kokosmehl
+Hartweizenmehl;g|durum atta flour,duram atta flour,atta flour,maida,stoneground rye flour,dinkelmehl
+Maischips;g|frito,fritos chip,nacho cheese tortilla chip,mais chip,dorito,wonton chip,wonton strip
+Kartoffelchips;g|potato chip,crisp,kartoffelchip,gemüsechip,kettle potato chip,home chip,krabbenchip
+Cracker;g|cracker,ritz cracker,saltine cracker,cream cracker
+Knäckebrot;s;10|knäckebrot,melba toast
+Laugengebäck;s;80|laugenbrezel,laugenbrötli
+Gefüllte Nudeln (Tortellini, Ravioli);g|ravioli,tortellini,tortelloni,cheese tortellini,lobster ravioli,tortelli
+Kokoswasser;l|coconut water,coconut juice
+Kokossahne;l|kokossahne,coconut cream powder
+Kokosmilchpulver;g|coconut milk powder,coconut powder
+Sahnesauce (Basis);l|cream sauce base
+Sauce Hollandaise;l|sauce hollandaise,hollandaise
+Macadamianüsse;g|macadamia nüsse,macadamia nuss,macadamia nut,macadamia,candlenut
+Schokolade;g|schokolade,chocolate,baking chocolate,zartbitter kuvertüre,semi sweet chocolate chip,kuvertüre
+Marmelade;g|konfitüre,jam,strawberry jam,raspberry jam,orange marmalade,marmalade,himbeerkonfitüre,pflaumenkonfitüre,sauerkirschkonfitüre,peach jam,cherry jam,preiselbeerkonfitüre,wildpreiselbeerenmarmelade,blueberry jam
+Zitronat und kandierte Früchte;g|candied fruit
+Getrocknete Goji-Beeren;g|goji berry,red date,chinese red date
+Ketjap-Glasur (süße Sojaglasur);l|sweet soy glaze,sweet dark soy sauce,sweet savoury glaze
+Demi-Glace;l|demi glace,beef demi glace,bratenfond,gravy,bratensauce,red wine jus,pan juice
+Zwiebelsuppe (Pulver);-|onion soup mix,zwiebelsuppenpulver,french onion soup mix
+Kernemischung;g|seed,mixed seed,hemp heart
+Granola;g|granola,cheerio,streusel
+`],
+  ["fleisch", true, false, `
+Schweinshaxe;g|pork shank,pork hock,schweinehaxe,eisbein,pork leg
+Kaninchen;g|rabbit
+Wildfleisch;g|venison mince,wildschweinbraten,wildschweinsteak,rehkarree,goat,goat meat,mutton,lamb or goat
+Wiener Würstchen;s;60|wiener,wiener würstchen,hot dog,hotdog,beef frank,kabanossi,mettenden,rindswurst,schinkenmettwürstchen,mettwürstchen
+Fleischwurst;g|fleischwurst,spam,cha lua
+Kalbfleisch;g|veal breast,kalbsnuss,kalbsrückensteak,veal and pork mince
+Ente oder Gans;g|gans
+Perlhuhn;s;1200|perlhuhn,guinea fowl,pheasant,partridge,poussin,cornish game hen
+Rinderzunge;g|beef tongue,kalbszunge
+Ochsenschwanz;g|oxtail,beef oxtail
+Kutteln und Innereien;g|beef tripe,honeycomb tripe,beef intestine,chicken gizzard,liver spread,pate,kalbsnierli,chicken feet,beef feet
+Rinderbacken;g|beef cheek,rumba beef cheek
+Bresaola;g|bresaola,rinderschinken,pastrami
+Corned Beef;g|corned beef,corned beef brisket
+Fleischbällchen;g|meatball,frozen meatball
+Makrele;g|mackerel,mackerel fillet
+Hering;g|herring,herring fillet,pickled herring
+Sardinen;g|sardine,sardinen
+Seeteufel;g|monkfish,monkfish fillet,seeteufel
+Barsch oder Dorade;g|wolfsbarsch,doradenfilet,dorade,red mullet,rotbarbenfilet,mojarra fish,bass
+Plattfisch (Scholle, Seezunge);g|lemon sole,lemon sole fillet,sole fillet,dab fillet,goldbuttfilet,scholle,seezunge
+Rotbarsch;g|rotbarsch,steinbeißerfilet,lengfischfilet,schellfischfilet,haddock loin,felchenfilet
+Hummer;g|lobster,lobster meat,langoustine,kaisergranat
+Austern;s;20|oyster,auster
+Tintenfischringe;g|calamares,tintenfischring,pulpo,octopus,octopusbeine
+`],
+  ["kuehl", true, false, `
+Käse;g|assorted cheese,queso duro,kraft velveeta,velveeta,cheese product
+Schmelzkäse;g|schmelzkäse,cheese spread,laughing cow,cheez whiz
+Appenzeller;g|appenzeller,appenzellerkäse,tilsiter,sbrinz,emmentaler cheese,rahmkäse,red leicester,red leicester cheese,wensleydale,asiago,asiago cheese,provola cheese
+Meerrettich-Frischkäse;g|meerrettich frischkäse,frischkäse mit meerrettich
+Tzatziki;g|tzatziki,tsatsiki,tzatziki sauce
+Kefir;l|kefir
+Soja-Joghurt;g|sojajoghurt,sojaghurt,soy yogurt,vegan yogurt,cashewmilk yogurt
+Kürbispüree;g|kürbispüree,pumpkin puree
+Kartoffelpüree;g|kartoffelpüree,mashed potato
+Kartoffelklöße;g|kloßteig thüringer art,kartoffelkloß,kloßteig,mini kloß,kartoffelpufferteig
+Falafel;g|falafel
+Mürbeteig;-|pie crust,shortcrust pastry,double pie crust,strudelteig,kuchenteig
+Brötchenteig (Dose);-|crescent roll,refrigerated crescent roll
+Seidentofu;g|seidentofu
+Fermentierter Tofu;g|red fermented bean curd,fermented bean curd,red fermented tofu,red tofu,fermented red bean curd
+Tofublätter;g|bean curd sheet,bean curd stick
+Veganes Fleisch;g|vegane filetstück hähnchen art,veganes gyros,vegan chicken piece,plant chicken piece,vivera plant chicken piece,plant based ground,vegetarian sausage,vegetarische bratwurst,plant based crumbed chicken,impossible burger,beyond beef plant based ground
+`],
+  ["brot", false, false, `
+Maisbrot;g|cornbread,corn bread,honey butter cornbread
+Bauernbrot;g|bauernbrot,brotlaib,country bread,brotfladen,pumpernickel
+Focaccia;g|focaccia,focaccia bread
+English Muffins;s;60|english muffin,crumpet,biscuit
+Brioche;s;60|brioche,kaiser bun,bun slider
+Maisbrot-Backmischung;-|cornbread mix,corn bread mix,corn muffin mix,bisquick mix,bisquick baking mix
+`],
+  ["gewuerz", false, true, `
+Rosa Pfefferbeeren;w|rosa beere,rosa pfefferbeere,rosa pfefferkorn,rote pfefferkörner
+Muskatblüte;w|mace,mace blade
+Bouquet garni;-|bouquet garni,kräutersträußchen
+Ajowan;w|carom seed,ajwain seed
+Galgantpulver;w|sand ginger,sand ginger powder
+Baharat;w|baharat,berbere,ethiopian berbere,berbere spice
+Vanilleschote;s;3|vanilleschote,vanilla pod
+Lebensmittelfarbe;-|food coloring,food colouring,red food coloring,yellow food coloring,orange food colour
+Süßstoff;-|sweetener,stevia,allulose monk fruit sweetener
+Getrocknete Limetten;s;5|dried lime,black lime
+Granatapfelpulver;w|pomegranate powder
+Pökelsalz;w|pink curing salt
+Kewra-Wasser;w|kewra water,kewra essence,rosewater,rose water
+`],
+  ["sonst", false, false, `
+Granatapfelsirup;l|pomegranate molasses,granatapfelmelasse
+Granatapfelsaft;l|pomegranate juice
+Obstessig;l|obst essig,himbeeressig,raspberry vinegar,champagne vinegar,coconut vinegar,cane vinegar,sugar cane vinegar,cane sugar vinegar,zitronenessig
+Ponzu;l|ponzu,ponzu sauce,yuzu ponzu sauce,mentsuyu
+Würzsauce;l|maggi,maggi sauce,brown sauce,steak sauce
+Rinder- oder Bratfett;g|beef tallow,suet,beef suet,bacon grease,niter kibbeh,rendered chicken fat,vegetable shortening
+Trüffelöl;l|truffle oil
+Kürbiskernöl;l|kürbiskernöl
+Gurkenwasser;l|pickle juice,gurkenwasser,dill pickle juice,cornichon gurkenwasser
+Remoulade;l|tartar sauce,tartare sauce,remoulade,kräuterremoulade
+Käsesauce;l|cheese roux concentrate,queso sauce,creamy queso sauce,spicy queso blanco sauce,nacho cheese sauce,cheese sauce,salsa con queso
+Mole;g|mole sauce,mole,mole paste,mole concentrate
+Sofrito;g|sofrito,red sofrito,soffritto mix,mirepoix concentrate
+Knoblauchsauce;l|garlic sauce,knoblauchsoße,vegan garlic sauce,zankou chicken garlic paste
+Burger-Sauce;l|burger sauce,cocktail sauce,pink sauce
+Honig-Senf-Sauce;l|honey mustard sauce,honig senf,honey mustard dipping sauce,honigsenf
+Erdnusssauce;l|peanut sauce,thai peanut sauce,satay sauce
+Schwarze-Bohnen-Sauce;l|chinese black bean sauce,black bean paste,chu hou paste,char siu sauce
+Alfredo-Sauce;l|alfredo sauce,bertolli alfredo sauce
+Nuoc Cham;l|nuoc cham,prik nam pla sauce
+Currysauce;l|curry sauce,yellow coconut curry sauce,curry base sauce
+Japanische Currywürfel;g|curry roux,japanese curry roux,beef stew roux
+Relish;g|pickle relish,sweet pickle relish,dill relish,sweet relish,tomato relish
+Giardiniera (Mixed Pickles);g|giardiniera,pickled giardiniera,pickled carrot,pickled vegetable,silberzwiebel,perlzwiebel
+Eingelegtes Senfgemüse;g|pickled mustard green,preserved chinese turnip,pickled radish,pickled daikon,pickled daikon and carrot
+Fruchtchutney;g|mustard relish,chutney,tamarind chutney,aprikosenchutney
+Apfelwein (Cider);l|cider,apfelwein,apple cider,cidre
+Whiskey;l|whiskey,whisky,bourbon,honey whiskey,bourbon whisky,irish whiskey
+Wermut;l|vermouth,wermut,noilly prat
+Calvados oder Schnaps;l|calvados,schnaps,rum
+Sherry;l|sherry wine,sweet sherry wine
+Tomaten-Muschel-Saft (Clamato);l|clamato juice,clam juice
+Espressopulver;w|espressopulver,espresso powder
+Tee;w|schwarzteeblättchen,tee
+Kakaonibs;w|cacao nib
+Kaviar;g|kaviar,keta kaviar,fish roe
+Ssamjang;g|ssamjang,doenjang,soybean paste,sweet bean sauce
+Tortilla-Kit;-|carne asada steak street taco kit,barbacoa beef street taco kit,chipotle chicken burrito bowl kit,asado chicken street taco kit,enchilada dinner kit,fajita dinner kit,taco kit,street taco kit,tortilla kit
+`],
+  ["tk", false, false, `
+Fischstäbchen;s;30|fischstäbchen,fish finger
+Gyoza (TK);s;20|gyoza,vegetable gyoza,egg roll
+`]);
+/* Muster für Zutaten, die sich nicht einzeln aufzählen lassen, wird zuletzt versucht: [Muster, Einkaufsname].
+   LOOSE_SAUCE: Soßen, Brühen, Pasten. LOOSE: alles andere, nur ohne ablenkendes Hauptwort (LOOSE_NOT). */
+const LOOSE_SAUCE = [
+  [/^(enough |ml )?water\b/i, "wasser"], [/\brub\b/i, "gewürzmischung"], [/hummus$/i, "hummus"], [/cream of (chicken|mushroom|celery)/i, "cremesuppe (dose)"],
+  [/\b(dressing|vinaigrette)$/i, "italienisches dressing"], [/\bsalsa( verde| dip)?$/i, "salsa"], [/\benchilada sauce$/i, "enchiladasauce"],
+  [/\b(marinara|arrabi\w+ sauce|tomato (and basil )?sauce|tomato base sauce|pasta sauce)\b/i, "marinara-sauce"], [/\b(bbq|barbecue|barbeque)[ -]?(sauce|soße)$/i, "bbq-sauce"],
+  [/\b(tabasco|hot sauce|pepper sauce|buffalo( hot)? sauce|habanero sauce|chilli? garlic sauce|garlic chilli? sauce|chilli? crisp|sambal)\b/i, "scharfe sauce"],
+  [/curry ?-?past[ea]$|\btandoori-?paste|\blaksa paste|thai style paste/i, "currypaste"], [/\b(chilli?|chile)[ -]?past[ea]$/i, "harissa"],
+  [/\b(bouillon|stock)( |-)(cubes?|powder|base|granules|concentrate|pot)|\bbouillon$/i, "brühpulver"], [/\bchicken (stock|broth)\b/i, "hühnerbrühe"], [/\bbeef (\w+ )?(stock|broth)\b/i, "rinderbrühe"],
+  [/\b(vegetable|mushroom|pork|turkey|master) (stock|broth)\b/i, "gemüsebrühe"], [/\bmayo(nnaise)?$/i, "mayonnaise"], [/\b(mustard|senf)$/i, "senf"], [/\bguacamole\b/i, "guacamole"],
+  [/\b(taco shells?|crisp corn tacos?)$/i, "taco-schalen"], [/\btortilla (bowls?|pockets?|rounds|wraps?)\b|\bwraps?$/i, "weizentortillas"], [/\btortilla chips?\b/i, "tortillachips"],
+  [/\b(cole ?)?slaw( mix)?$/i, "krautsalat-mix"], [/\b(pickled|pickles|gherkin)/i, "gewürzgurken"], [/\bmilk$/i, "milch"], [/\bspray$/i, "kochspray (öl)"], [/(öl|\boil)$/i, "öl"],
+  [/\b(gewürz|rub)$/i, "gewürzmischung"], [/brühe$/i, "gemüsebrühe"], [/dressing$/i, "italienisches dressing"],
+];
+const LOOSE = [
+  [/\b(thunfisch|tuna).*steak/i, "thunfischsteaks"], [/geräucherter lachs|smoked.*salmon|stremellachs/i, "räucherlachs"], [/knochen$/i, "suppenknochen"], [/lasagn[ea]/i, "lasagneplatten"], [/butter$/i, "butter"],
+  [/\bpork (shoulder|butt|picnic)|schweinenacken|schweinsvoressen|shoulder of pork/i, "schweineschulter"], [/\b(lamb|lamm)/i, "lammfleisch"],
+  [/\b(chicken|hähnchen).*\b(thighs?|legs?|drumsticks?|drumettes?|keulen?)\b|\b(drumsticks?|thighs?).*chicken/i, "hähnchenschenkel"], [/\bchicken wings?|\bwings\b/i, "hähnchenflügel"], [/\bchicken breasts?\b|\bhähnchen.*(brust|brüste|schnitzel)/i, "hähnchenbrustfilet"],
+  [/\bwhole.*chicken$|\bmaishähnchen/i, "ganze hähnchen"], [/^(pulled|roti\w+|shredded|grilled).*chicken|\bcooked chicken$/i, "gegartes hähnchen"], [/chicken( pieces| meat)?$/i, "hähnchenfleisch"], [/\bturkey (breast|crown|steak)|^puten/i, "putenbrust"], [/\bturkey$/i, "putenfleisch"],
+  [/\b(chuck|brisket|top round|round roast|roast beef|rump roast|beef roast|shank|short ribs|suadero|tri-?tip|beef for stew\w*|stew(ing)? (meat|beef))\b/i, "rinderschmorbraten"], [/\b(steaks?|mignon|sirloin|rump|onglet|arrachera|bistro)\b.*$|entrecôtes?|rumpsteaks?/i, "rindersteak"],
+  [/\b(beef|rind)(fleisch|er\w*)?$|^rind(?!less)|\bbeef (strips|meat|pieces)/i, "rindfleisch"], [/\bpork (loin|cutlets?|escalopes?|chops?)|schweins?(kotelett|steak|rücken|karree)/i, "schweinekoteletts"], [/\bpork( ribs| spare ribs)|baby back|\bracks? of pork/i, "spareribs"],
+  [/\bpork\b|^schwein/i, "schweinefleisch"], [/\bbacon\b|\bspeck$/i, "bacon"], [/\bpancetta|lardons|bratspeck/i, "speckwürfel"], [/\b(prosciutto|rohschinken|jamon|schinken)\b|schinken$/i, "rohschinken"], [/\bham\b/i, "kochschinken"],
+  [/\bsausages?\b|bratw[uü]rst|\bsalsicc/i, "bratwürste"], [/\bsalmon\b|lachs/i, "lachsfilet"], [/\b(cod|haddock|kabeljau|skrei)\b/i, "kabeljaufilet"], [/\btuna\b/i, "thunfisch (dose)"], [/\b(white(-|\s)?fish|fish fillets?|fischfilet|basa|pangasius\w*)\b/i, "weißes fischfilet"], [/\b(shrimps?|prawns?|riesengarnelen?|garnelen\w*|crevetten)\b/i, "garnelen"], [/\bmussels?\b/i, "miesmuscheln"],
+  [/\b(mozzarella)\b/i, "mozzarella"], [/\bparmesan\w*|parmigiano|grana padano/i, "parmesan"], [/\b(cheddar|jack)\b/i, "cheddar"], [/\bfett?a\b/i, "feta"], [/gouda/i, "gouda"], [/\bqueso|cheese( blend| crumbles)?$/i, "geriebener käse"], [/yogh?urt|jogh?urt/i, "joghurt"],
+  [/\b(basmati)/i, "basmatireis"], [/\b(rice|reis)$|\brice (cooked|pouch)|wildreis/i, "reis"], [/\bpotato(es)?\b|kartoffeln?$/i, "kartoffeln"], [/\btomato(es)?\b|tomaten$/i, "tomaten"], [/\bsweet ?corn\b|\bcorn\b.*kernel|kernel corn/i, "mais"], [/\b(lettuce|salad leaves|mixed leaves|salatherz\w*|salad mix|field greens)\b|salate?$/i, "blattsalat"],
+  [/\bmushrooms?\b|champignons/i, "champignons"], [/\b(green|red|bird'?s?|jalape\S+|serrano|fresno|scotch|habanero|thai).*(chill?i(es)?|chiles?)\b.*$|peperoncin[oi]|chilischoten?$|jalape\S+schote/i, "chilischoten"], [/\bdried.*chill?i|\bguajillo|\bpiquin|\bmorita|chiles?$/i, "getrocknete chilischoten"], [/\bbell peppers?\b|spitzpaprika|\bpeperoni$|sweet peppers/i, "paprika"],
+  [/\bcoriander|cilantro\b/i, "koriander"], [/\bparsl?ey|petersilie/i, "petersilie"], [/\bfladenbrot|flatbread|\bpit(ta|a)s?\b|chapatis?/i, "fladenbrote"], [/\bbuns?$/i, "burgerbrötchen"], [/\b(bread rolls?|sandwich rolls|crusty rolls|french rolls|brötchen|brötli|bolillos?)\b/i, "brötchen"], [/brot$|\bbread$/i, "bauernbrot"], [/\bbread ?crumbs?|semmelbrösel/i, "paniermehl"],
+  [/\b(spaghetti\w*|linguine|penne|rigatoni|fusilli|macaroni|pasta|teigwaren|hörnli|nudeln?|spirelli|gemelli|conchiglie|casarecce)$|(nudeln|penne|spaghetti)$/i, "nudeln"], [/\bnoodles?\b.*$/i, "eiernudeln"], [/\bwasser$|\bwater$/i, "wasser"], [/\bpfeffer$|\b(black|cracked|ground) pepper$/i, "pfeffer"], [/salz$|\bsalt$/i, "salz"], [/zucker$|\bsugar$/i, "zucker"], [/mehl$|\bflour$/i, "mehl"], [/\bwine$|\b(pinot noir|burgundy|chianti)\b/i, "rotwein"], [/\b(chardonnay|pinot grigio)\b/i, "weißwein"], [/\b(beer|ale|bier)$/i, "bier"],
+];
+// Hier ist das Hauptwort nicht die Zutat selbst ("chicken soup", "salmon seasoning", "taco kit")
+const LOOSE_NOT = /\b(kits?|soups?|flavou?r\w*|seasoned|seasoning|stuffed|leftovers|recipe|topping\w*|bones|skins?|relish|hot dogs?|gravy|spread|dip|salad|ravioli|burrito|quesadillas?|nachos|bouillabaisse|cracklings?|roots|jam|jelly|powder|pulver|seeds?|juice|saft|paste|extract|chips?|sauce|soße|crust|crumbs?|glaze)\b/i;
+
 /* Beiwörter, die für den Einkauf keine Rolle spielen (englisch und deutsch). Bleibt nach dem Treffer im
    Wörterbuch ein Wort übrig, das hier nicht steht, gilt die Zutat als unbekannt. */
 const STOP = new Set();
@@ -694,6 +1148,15 @@ kleine kleiner kleines kleinen klein große großer großes großen groß mittel
 nach geschmack belieben zum garnieren braten frittieren anbraten bestreuen bestäuben servieren formen für die den der das dem des ein eine einer eines einige einiger etwas evtl eventuell ca circa etwa je und oder von vom zur in im am aus stück stücke stücken scheibe scheiben stange stangen stiel stiele zweig zweige blatt blätter kopf köpfe knolle knollen kolben kugel kugeln bund topf töpfchen kästchen zehe zehen dose dosen packung packungen glas flasche becher würfel würfeln streifen flöckchen röschen ringe ringen garnitur dekorieren deko arbeitsfläche gute guter hochwertig italienische italienischer beutel abgetropft gewaschen halbiert halbierte bunte bunter grüner grüne grünes gehobelt gehobelte gehobelter schwarze bestimmt gestr gestrichen gestrichene gehäuft gehäufte gehäufter el tl lake mühle xxl xl
 packages cooks delallo brands fine coarse additional extra-virgin divided plus halal hothouse vine nice few several couple peeling hulled shelled unshelled tail tails off shell shells removed deboned butterflied scrub dusting frying greasing brushing marinade marinating rolling sauteing cooking sub overnight soaked ready made regular one two three four five six british unit units old el paso muir glen sargento higher welfare msc asc mature style stoned pitted juiced zested deseeded colour coloured colored mixed-colour smashed defrosted thawed sustainable sustainably sourced aufgetaut original traditional zesty microwavable organically hard soft taco-size grown aged slivered copped well stirred seedless petite snacking demi super wholemeal wholegrain multigrain fiber high calories very pack pkgs tub clear smal whole-milk instant cooking precooked pre-cooked quick quality sharp strong concentrated closed microwave warmed wholewheat wholewheat heritage heirloom echalion natural style ready-to-use weight med block free-range batch splash shaved bundle optional favorite firm sprouted giant baked calorie carb carbohydrate skim skinned favourites wheat bragg kelapo labrada annie naturals
 ungesalzene ungesalzen gesalzen gesalzene würzig würziger würzige altbacken altbackene ausgelöst ausgelöste ausgelöster ausgelöstes eingelegt eingelegte eingelegter runde flache geraspelt geraspelte geraspelter blanchiert fertige gewürzt gewürzter spritzer walnussgroß walnussgroßes vortag trakaya knackiger kräftige gekühlt gekühlte passende zimmerwarm zimmerwarme zerdrückt zerdrückte gepresst gepresste gestückelt beliebige einfach einfache normale`;
+
+/* Herkunft, Farbe, Marken, Behälter: nur im zweiten Anlauf (looseEntry) übergehen, wenn die Zutat sonst unbekannt bliebe */
+const SOFT = new Set();
+let softOn = false;
+const SOFT_WORDS = `haas hass refined semi soft semi-soft bar brick pad breite breiter dunkles dunkle cocktail rasher rashers glass glasses mug shot shots bottle bottles pouch pouches punnet punnets loaf sprinkle squeeze drops drop twist twists grind grinds branch spring springs threads strands count real genuine imported gourmet portion portions segments shavings kernels
+tranchen tranche tüte tüten päckli prise prisen tropfen messerspitze gramm liter litre ml kapseln körner spitz junger junge klare klaren trockene trockener schnitze ecken abrieb saft ungesüßte ungesüßt vollreife helles kaltgepresst kaltgepresstes neutrales neutral flavored flavoured tasting feuille
+knorr mccormick progresso kroger kraft philadelphia campbell dannon oikos stonyfield frank franks redhot heinz maille kikkoman mazola barilla hellmann hellmanns rao bertolli rumba meats morena aneto finlandia patak maesri kum lee kee kewpie bumble bee newman reserve daisy arla kerrygold pillsbury daily hawesta limousin simmentaler murray river adaptablemeals coleman mrs mr philly boat boar
+mexican mexico chinese japanese thai korean spanish norwegian turkish hungarian german french american vietnamese filipino indian persian alaskan alaska icelandic california canadian italienisch griechische spanische französische thüringer schweizer
+red yellow brown purple rainbow rot rote roter gelbe gelb lila farbige farbiger verschiedenfarbige verschiedenfarbig multi-coloured colorful cheese käse noodle noodles nudel nudeln nature steak-style bun-size salad cooked-through sashimi-grade sushi-grade plump ripened vine-ripened vine-ripe firm-fleshed starchy waxy ridged pearled fire caned caneed deli english-style pure deviened off up isolate wrapped mixed assorted combination trimming chunky cubed flaked shaved snipped packaged regular-size`;
 
 function shopNorm(s) {
   return String(s || "").toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss")
@@ -713,6 +1176,7 @@ const SHOP_PHRASES = new Map(); // "mohr" -> Eintrag
 const PHRASE_WORDS = new Set();
 let PHRASE_MAX = 1;
 STOP_WORDS.split(/\s+/).forEach(w => stems(w).forEach(s => STOP.add(s)));
+SOFT_WORDS.split(/\s+/).forEach(w => stems(w).forEach(s => SOFT.add(s)));
 for (const [aisle, fresh, basic, lines] of SHOP_DICT) {
   for (const line of lines.trim().split("\n")) {
     const [head, syn] = line.split("|");
@@ -743,7 +1207,7 @@ for (const key of Object.keys(SHOP_MORE)) {
 }
 
 // Wörter, die in jedem Fall übergangen werden dürfen: Zahlen, "2%", Beiwörter
-function skippable(w) { return STOP.has(w) || /\d/.test(w); }
+function skippable(w) { return STOP.has(w) || (softOn && SOFT.has(w)) || /\d/.test(w); }
 
 function matchWords(words) {
   for (let len = Math.min(PHRASE_MAX, words.length); len > 0; len--) {
@@ -794,7 +1258,7 @@ function findShopEntry(text, unit) {
   if (/^(fat|broth|juice|liquid|water) from\b/i.test(flat)) return { key: "~" + shopNorm(flat), name: flat, e: null };
   // Gemüsemischungen ("Karotte, Brokkoli, Babymais") bleiben ein Posten
   const mix = flat.split(",").map(p => matchText(p));
-  if (mix.length > 2 && mix.every(Boolean) && new Set(mix).size > 2) return { key: "~" + shopNorm(flat), name: flat, e: null };
+  if (mix.length > 2 && !/\b(or|oder)\b/i.test(flat) && mix.every(Boolean) && new Set(mix).size > 2) return { key: "~" + shopNorm(flat), name: flat, e: null };
   // zuletzt mit Klammerinhalt: "boneless (skinless chicken breasts, cut into pieces)"
   const tries = [flat.split(/[,;–]| - /)[0], flat.replace(/[,;]/g, " ")];
   // "carrots very finely chopped", "onion cut into wedges": Zubereitung ohne Komma dahinter
@@ -804,6 +1268,10 @@ function findShopEntry(text, unit) {
   for (const t of tries) {
     e = matchText(t) || alternatives(t);
     if (e) break;
+  }
+  if (!e && !SPICE_MIX.test(flat) && !/würzsalz/i.test(flat)) {
+    softOn = true;
+    try { e = looseEntry(text, flat); } finally { softOn = false; }
   }
   if (e && e.key === "passierte tomaten" && /\bpur[eé]e\b/i.test(text) && (unit === "EL" || unit === "TL")) e = SHOP_BY_KEY["tomatenmark"];
   if (e && /brühe$/.test(e.key) && /\b(instant|powder)\b/i.test(text) && ["TL", "EL", "g"].includes(unit)) e = SHOP_BY_KEY["brühpulver"];
@@ -821,6 +1289,37 @@ function findShopEntry(text, unit) {
       (HERB_DRIED.test(text) || unit === "TL" || unit === "Prise" || (HERB_SPICE.includes(e.key) && unit !== "Bund" && unit !== "Handvoll"))) return driedHerb(e.name);
   if (e.mode === "h" && HERB_DRIED.test(text)) return driedHerb(e.name);
   return { key: e.key, name: e.name, e };
+}
+/* Zweiter Anlauf für ungewohnt geschriebene Zutaten: Klammerinhalt, Zubereitung und Zusätze weglassen, zuletzt die Muster aus LOOSE. */
+const TAIL_WORDS = /^(.+?)[\s,]+(?:to|for|zum|zur|nach|aus|von|vom|with|mit|in|like|such|like|dissolved|combined|mixed|seeds?|skins?|rind|crusts?|strings?|needles?|leaves|woody|whole|top|bone|pods?|juiced?|zested?|patted|left|each|about|around|until|we|see|trimmed|cleaned|washed|rinsed|blanched|boned|stripped|slit|scored|seasoned|softened|sifted|soaked|poached|jointed|blended|tossed|thoroughly|gently|lengthways|spatchcocked|hulled|heated|butterflied|separated?|x|ø|plus|note|\\+|\\*|=|;|~|-)(?=\s|$|\d).*$/i;
+function looseEntry(text, flat) {
+  let t = text.replace(/[®™“”"]/g, " ").replace(/\s+/g, " ").trim();
+  if (/^[\s\d%.]*(or|see|if|use|visit)\b/i.test(t)) return null;
+  // "Petersilie & Minze": gemischte Kräuter
+  const pair = flat.split(/\s*(?:&|\band\b|\bund\b)\s*/i).map(matchText);
+  if (pair.length > 1 && pair.every(p => p && p.mode === "h")) return SHOP_BY_KEY["gemischte kräuter"];
+  // "4 medium (32 ounces zucchinis, cut in half)", "boneless (, skinless chicken breast)": die Zutat steht in der Klammer
+  const own = t.replace(/\(.*$/, "").trim(), tries = [];
+  if (!own || stems(own).every(skippable)) {
+    const inner = t.replace(/[()]/g, " , ");
+    for (const p of inner.split(",")) if (p.trim() && !stems(p).every(skippable)) { tries.push(p); break; }
+  }
+  t = flat.replace(/[®™“”"„]/g, " ").replace(/^[^\p{L}\d%]+|[\s)*:;.]+$/gu, "").replace(/^(x\s*)?[\d.,–\/-]*\s*(ml|g|kg|cm|oz|l|pk\.|geh\. tl|döschen|tb\.|%\s*(fat|lean)?)\s+(thick\s+)?/i, "")
+    .replace(/^make [\d½¼¾\/ ]+(tbsp|tsp)\s+/i, "").replace(/\s+/g, " ").trim();
+  tries.push(t, t.split(",")[0]);
+  let cut = t;
+  for (let n = 0; n < 3; n++) { const m = cut.match(TAIL_WORDS); if (!m) break; cut = m[1]; tries.push(cut); }
+  for (const p of tries) {
+    const e = matchText(p) || (p.length < 60 && alternatives(p));
+    if (e) return e;
+  }
+  for (const p of tries) {
+    const q = p.trim();
+    if (q.length > 60 || q.split(" ").length > 7) continue;
+    const l = LOOSE_SAUCE.find(x => x[0].test(q)) || (!LOOSE_NOT.test(q) && LOOSE.find(x => x[0].test(q)));
+    if (l) return SHOP_BY_KEY[l[1]] || null;
+  }
+  return null;
 }
 const SPICE_MIX = /gewürzmischung|gewürzsalz|würzsalz|\b(seasoning|spice (mix|blend)|seasoning blend|masala|masala powder|dukkah|togarashi)\b/i;
 function spiceMix(name) {
@@ -884,6 +1383,9 @@ const EXTRA_UNIT = /^(ozs|units?|sachets?|cartons?|pots?|pouch(es)?|packets?|pkt
 const HEADING = /^\W*(for |für )?(the |den |die |das )?(\S+ ){0,3}\S+\s*:\s*$|^\W*(for the |the )?(sauce|dressing|marinade|garnish|toppings?|to serve|for serving|serving|slices|pieces|assembly|filling|rub|salad)\W*$/i;
 const TOOLS = /\b(tongs|thermometer|foil|kitchen string|cooking string|skewers|parchment|baking paper|toothpicks?|oven|slow cooker liner|can opener|sieve|mixing bowl|masher|box grater|fish slice|chopping board|scissors|measures|spoon|frying pan|pizza cutter|chimney starter|briquettes|lighter cubes|roaster|wood ?chips|applewood chips|gloves|griddle press|weber|slow cooker|check labels|backpapier|alufolie|küchengarn)\b/i;
 const UTENSIL = /^((large|small|long|wooden|bamboo|metal|heavy|duty|pieces?|sheets?|of|aluminum|aluminium|stück|bogen|or)[ -]+)*(toothpicks?|foil|tin ?foil|parchment|baking paper|backpapier|alufolie|küchengarn|zahnstocher|kitchen (string|twine)|(metal|wooden|bamboo) skewers?)\b/i;
+const TOOL_LINE = /^(\S+ )?(timer|clip|blender|boning knife|cutting board|kitchen (brush|twine)|baking sheet|cedar plank|untreated cedar plank|charcoal|cheesecloth|microplane grater|klarsichtfolie|nudelmaschine|paper towels|needle and sewing thread|(gallon sized )?sealable plastic bags|wide mouth jars?|flat metal skewers|oven-ready tray|oak|cotton kitchen towels|feet kitchen twine)$/i;
+// Hinweise statt Zutaten: "Slice diagonally and cut into 1.5-inch pieces", "desired"
+const STEP_LINE = /^(slice|cut|divide|bring to|reduce calories|sure to|toss in|enjoy with|choose|read labels|visit|add salt|highly recommend|following|get low|there is no equal|remaining|everything|nothing|optional|overnight)\b(?!.*\b(cheese|bread|steak)$)/i;
 const TBSP_ABBR = /^([\d\s.\/½¼¾⅓⅔]*[\d½¼¾⅓⅔])\s*T\.?\s+(?=[A-Za-z])/; // "2 T of black pepper"
 const CUP_ABBR = /^([\d\s.\/½¼¾⅓⅔]*[\d½¼¾⅓⅔])\s*c\.?\s+(?=[a-z])/; // "1/2 c flour"
 function reparse(t) {
@@ -893,7 +1395,7 @@ function reparse(t) {
   t = unbreak(String(t)).replace(/^([\d\s.,\/½¼¾⅓⅔-]*)([a-z]+)\((?:s|es)\)/i, "$1$2").replace(/\(s\)|\((n|e|en)\)/g, "")
     // "1/2 cup from 1 package (7 oz) cheese"
     .replace(/\bfrom \d+ (package|bottle|can|jar|container|box|bag)s?\s*(\([^)]*\))?\s*/i, "");
-  const x = t.replace(/^½(?=\s*x)/, "0.5").replace(/^¼(?=\s*x)/, "0.25").match(/^(\d+(?:\.\d+)?)\s*x\s*(\d+)\s*(g|ml|kg|oz)\b\s*(cans?|tins?|jars?|dosen?|gläser|packs?|packets?|packungen)?\b/i);
+  const x = t.replace(/^½(?=\s*x)/, "0.5").replace(/^¼(?=\s*x)/, "0.25").match(/^(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)(?:\s*-\s*\d+(?:\.\d+)?)?\s*(g|ml|kg|oz)\b\s*(cans?|tins?|jars?|dosen?|gläser|packs?|packets?|packungen)?\b/i);
   const s = x ? (x[4] ? x[1] + " " + x[4].replace(/^packs?$/i, "package") + " " : x[1] * x[2] + " " + x[3] + " ") + t.replace(/^½(?=\s*x)/, "0.5").replace(/^¼(?=\s*x)/, "0.25").slice(x[0].length) : t;
   const p = parseIngredient(s.replace(CUP_ABBR, "$1 cups ").replace(TBSP_ABBR, "$1 tbsp ").replace(/^(\d+)\s*-\s*(?=(oz|ounces?|pounds?|lbs?)\b)/i, "$1 ").replace(/(\d)([½⅓⅔¼¾⅛])/g, "$1 $2").replace(GLUED, "$1 $2 ")
     .replace(/\s*(\+|(mixed|cooked) with|steamed in)\s.*\b(water|broth|more|extra)\b.*$/i, ""));
@@ -945,7 +1447,11 @@ function fixIngredient(i) {
   let t = raw.replace(NOTE_TAIL, "").trim() || raw;
   if (/^[\d\s.,\/½¼¾⅓⅔]*\w*$/.test(t)) t = raw;
   if (HEAD_WORD.test(t) && t.replace(HEAD_WORD, "").trim().length > 2) t = t.replace(HEAD_WORD, "").trim();
+  // "2% Greek yogurt": der Fettgehalt ist keine Menge
+  if (/^\d+([.,]\d+)?\s?%/.test(t) && i.q != null) { const n = t.replace(/^\d+([.,]\d+)?\s?%\s*/, ""); return { t: raw, q: null, u: "", n, k: normalizeName(n) }; }
   // "ca. 200 g Mehl", "evtl. etwas Öl", "je 1 Bund Petersilie"
+  // "2-6 ounce filets salmon": zwei Stück zu je 6 oz, keine Spanne
+  t = t.replace(/^([1-9]) ?- ?([4-9]|1\d)[ -]?(oz|ounces?)\b\.?(?=(?:\s+\S+){0,5}?\s+(filets?|fillets?|steaks?|breasts?|chops?)\b)/i, "$1 x $2 oz");
   const lead = t.replace(/^(?:(?:ca|circa|etwa|evtl|eventuell|je|about|approx|approximately|~|≈)\.?\s*)+(?=[\d½¼¾⅓⅔])/i, "");
   // "juice from 1/2 lemon", "zest of 2 limes", "Saft einer halben Limette(n)"
   const j = lead.match(/^(?:the\s+)?(?:juice|zest|saft|schale|abrieb)(?:\s+(?:and|und|&)\s+(?:juice|zest|saft|schale|abrieb))?\s+(?:from|of|von|)\s*(einer halben|half an?|½ an?|an?|one|einer|\d+\s+\d+\/\d+|\d+\/\d+|[½¼¾]|\d+(?:[.,]\d+)?)\s+(.+)$/i);
@@ -1058,6 +1564,10 @@ function cleanIngredients(list) {
     if (UTENSIL.test(src[a].n || "")) continue; // "32 wooden toothpicks"
     if (src[a].q == null && (HEADING.test(t) || TOOLS.test(t))) continue;
     const x = fixIngredient(item);
+    const nm = String(x.n || "").replace(/[()]/g, " ").trim();
+    if (TOOL_LINE.test(nm) || !/\p{L}/u.test(nm)) continue; // "50g /": Rest einer zerrissenen Zeile
+    if (x.q == null && /^\W*((optional|your favou?rite|prepared|for the) )*(toppings?|sauce)( as desired.*| \(.*)?\W*$/i.test(t)) continue;
+    if (x.q == null && !shopEntry(x.n || "", x.u).e && (STEP_LINE.test(nm) || !stems(nm).some(w => !STOP.has(w) && !/^\d+$/.test(w)))) continue;
     out.push(...splitPair(x));
   }
   return out;
@@ -1084,6 +1594,8 @@ function splitPair(i) {
   const parts = n.replace(/\([^()]*\)/g, " ").split(herbs ? "/" : /\s*(?:&|,|\s(?:and|und|plus)\s)\s*/i).map(s => s.trim()).filter(Boolean);
   const known = parts.map(p => shopEntry(p).e);
   if (parts.length < 2 || known.some(e => !e) || new Set(known).size < 2) return [i];
+  // "3 pounds pork shoulder, rubbed with salt and pepper": die Menge gilt nur dem Fleisch
+  if (sp && i.q != null && !known.every(e => e.aisle === "gewuerz")) return [i];
   return parts.map(p => ({ t: partText(i, p, herbs), q: i.q == null ? null : herbs ? i.q / 2 : i.q, u: i.u, n: p, k: normalizeName(p) }));
 }
 
@@ -1091,7 +1603,9 @@ function splitPair(i) {
 
 // Einkaufsname einer Zutatenzeile
 function shopNameOf(i) {
-  const s = shopEntry(i.n || i.t, i.u);
+  let s = shopEntry(i.n || i.t, i.u);
+  // "1 medium (4 oz haas avocado)": vom Namen blieb nur ein Beiwort, die Zutat steht noch in der Originalzeile
+  if (!s.e && i.t && i.n && stems(i.n).every(skippable)) { const o = shopEntry(i.t, i.u); if (o.e) s = o; }
   // "1 Dose Tomaten" sind stückige Tomaten, keine frischen
   if (i.u === "Dose" || i.pu === "Dose" || /\b(canned|tinned|aus der dose)\b/i.test(i.t || "")) {
     if (s.key === "tomaten") return shopEntry("Stückige Tomaten");
