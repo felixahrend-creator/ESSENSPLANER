@@ -1,57 +1,56 @@
 # Prüfbericht Rezepte
 
-Automatisch erstellt von scraper/pruefen.js. 7751 Rezepte geprüft, 7679 in der App.
+Automatisch erstellt von scraper/pruefen.js. 8909 Rezepte geprüft, 8870 in der App.
 
-- Zutaten erkannt (deutscher Einkaufsname, Preis): 98,5 %
-- Eiweiß oder Portionszahl gegenüber der Quelle berichtigt: 76
-- Ohne Preis, weil Mengen fehlen: 51
-- Als vegetarisch erkannt: 726
-- Zutatenliste der Quelle offenbar unvollständig (die App warnt dann bei Allergenen): 102
+- Zutaten erkannt (deutscher Einkaufsname, Preis): 98,3 %
+- Eiweiß oder Portionszahl gegenüber der Quelle berichtigt: 82
+- Ohne Preis, weil Mengen fehlen: 64
+- Als vegetarisch erkannt: 932
+- Zutatenliste der Quelle offenbar unvollständig (die App warnt dann bei Allergenen): 115
 
 ## In diesem Lauf
 
-- Zutaten oder Mengen berichtigt: 1250
-- Texte bereinigt: 372
-- Eiweiß oder Portionen berichtigt: 22
-- Kochzeit unglaubwürdig, entfernt: 7
+- Zutaten oder Mengen berichtigt: 730
+- Texte bereinigt: 232
+- Kochzeit unglaubwürdig, entfernt: 5
+- Eiweiß oder Portionen berichtigt: 12
 
 ### Aussortiert
 
-- doppelt: 33 (z. B. [Chili con Carne Low Carb](https://marleyspoon.de/menu/48263-chili-con-carne-low-carb-mit-blumenkohlreis-und-limettensalsa), [Hähnchenwraps mit Guacamole & Speck](https://marleyspoon.de/menu/89965-haehnchenwraps-mit-guacamole-speck-dazu-karottensalat-mit-knoblauch), [Rendang-Curry mit Hackbällchen](https://marleyspoon.de/menu/39601-rendang-curry-mit-hackbaellchen-low-carb-mit-brokkolireis))
-- keine Zubereitung: 23 (z. B. [Premium Bavette Quesadillas with Rice, Black Beans, & Charred Corn Salsa](https://www.hellofresh.com/recipes/premium-bavette-quesadillas-with-rice-black-beans-and-charred-corn-salsa-68d65bce9ed4d679418a15bd), [10 MM Sous Vide Cheddar Ranch Chicken Wrap (RCode)](https://www.hellofresh.com/recipes/10-mm-sous-vide-cheddar-ranch-chicken-wrap-rcode-68d653849ed4d6794189e833), [Crispy Turkey Meatballs and Pasta in Creamy Mushroom Sauce](https://www.hellofresh.com/recipes/crispy-turkey-meatballs-and-pasta-in-creamy-mushroom-sauce-68d65848d232ff05cfc48b19))
-- kein Hauptgericht: 7 (z. B. [Grilled Shrimp Seasoning](https://www.wellplated.com/grilled-shrimp-seasoning/), [Salmon Marinade](https://www.wellplated.com/salmon-marinade/), [Chicken Marinade](https://www.wellplated.com/chicken-marinade/))
-- Nährwerte widersprüchlich: 4 (z. B. [Low-Carb-Hähnchenpfanne mit Gemüse](https://www.foodboom.de/rezept/low-carb-haehnchenpfanne-mit-gemuese), [Alphabet Soup](https://www.mexicoinmykitchen.com/alphabet-soup-recipe/), [Korean Spicy Gochujang Chicken Noodles with Green Beans & Sesame Seeds](https://www.hellofresh.com.au/recipes/korean-spicy-gochujang-chicken-noodles-67f842064264524ca978fb7b))
-- kein echtes Rezept (interner Titel): 4 (z. B. [READY TO HEAT! Beef Tamale Pie](https://marleyspoon.com/menu/100164-ready-to-heat-beef-tamale-pie-with-salsa-verde), [READY TO HEAT! Thai Coconut Chicken Curry](https://marleyspoon.com/menu/98156-ready-to-heat-thai-coconut-chicken-curry-with-steamed-jasmine-rice), [Most Loved Recipe:](https://marleyspoon.com/menu/113743-most-loved-recipe-harissa-salmon-with-couscous-broccoli))
-- Menge unplausibel: 1 (z. B. [Instant Pot Paneer (Indian Cottage Cheese)](https://indianambrosia.com/instant-pot-paneer/))
+- doppelt: 18 (z. B. [THE BEST Homemade Chicken Noodle Soup Recipe](https://www.foodiecrush.com/homemade-chicken-noodle-soup/), [Schweinekotelett mexicana](https://marleyspoon.de/menu/32508-schweinekotelett-mexicana-mit-paprika-bohnen-gemuese-und-reis), [Mexikanischer Hähncheneintopf](https://marleyspoon.de/menu/70446-mexikanischer-haehncheneintopf-mit-roten-bohnen-und-limette))
+- keine Zubereitung: 9 (z. B. [Tasty roast topside of beef](https://www.jamieoliver.com/recipes/beef/tasty-roast-topside-of-beef/), [Mothership Sunday roast brisket](https://www.jamieoliver.com/recipes/beef/mothership-sunday-roast-brisket/), [Secret steak & chips](https://www.jamieoliver.com/recipes/beef/secret-steak-chips/))
+- kein Hauptgericht: 5 (z. B. [Ponzu Sauce ポン酢](https://www.chopstickchronicles.com/ponzu-sauce/), [Shibazuke Pickles しば漬け](https://www.chopstickchronicles.com/authentic-shibazuke-pickles/), [Traditional Spicy Bulgogi Marinade Recipe](https://www.hungryhuy.com/bulgogi-sauce/))
+- Nährwerte widersprüchlich: 5 (z. B. [Steamed BBQ Pork Buns (Char Siu Bao)](https://thewoksoflife.com/steamed-bbq-pork-buns-char-siu-bao/), [Katsu Curry](https://fooby.ch/de/rezepte/27067/katsu-curry), [Baked Pomegranate Glazed Salmon](https://www.hwcmagazine.com/recipe/baked-pomegranate-glazed-salmon/))
+- Menge unplausibel: 2 (z. B. [Instant Pot Greek Yogurt](https://www.pressurecookrecipes.com/instant-pot-greek-yogurt/), [15-Minute Easy Yakisoba ( Stir Fried Japanese Noodles )](https://khinskitchen.com/yakisoba-stir-fried-japanese-noodles/))
 
 ## Quellen, deren Zutaten schlecht erkannt werden (unter 90 %)
 
-- ElaVegan DE: 89,3 % bei 13 Rezepten
+- keine
 
 ## Häufigste unbekannte Zutaten (in zutaten.js ergänzen)
 
-- geschnetzeltes pouletfleisch: 5
-- stückchen hartkäse: 5
+- nutritional yeast flakes: 9
+- sojaschnetzel: 6
+- geschnetzeltes pouletfleisch: 6
+- sahnemeerrettich: 6
+- stückchen hartkäse: 6
+- mineral salt & pepper: 5
+- briefchen safran: 5
+- turkey legs: 5
 - sauce: 5
-- sojaschnetzel: 4
+- chipotle adobo sauce †: 4
+- kala namak †: 4
+- kümmelsaat: 4
+- italian seasoned breadcrumbs: 4
+- pepper powder: 4
+- wirz: 4
+- jungspinat: 4
+- spinach & rocket mix: 4
+- tuscan heat spice: 4
+- grating of nutmeg: 4
+- spice and herb blend: 4
 - räucherpaprika: 4
-- sahnemeerrettich: 4
-- briefchen safran: 4
 - kumato: 4
 - sojacreme: 4
-- pflanzenmilch: 3
-- vital wheat gluten: 3
-- italian seasoned breadcrumbs: 3
-- kümmelsaat: 3
-- turkey legs: 3
-- pepper powder: 3
-- golden mountain sauce: 3
-- juice: 3
-- wasabinüsse: 3
-- rodriguez's chili: 3
-- spinach & rocket mix: 3
-- seasonal greens: 3
-- spice and herb blend: 3
-- grating of nutmeg: 3
-- rotisserie chicken seasoning: 3
-- veganes cremiges sojaprodukt: 3
+- essiggurken: 3
+- vegan cheese sauce: 3
