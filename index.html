@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261230a">
+  <link rel="stylesheet" href="style.css?v=20261230b">
 </head>
 <body>
   <header class="top">
@@ -186,7 +186,12 @@
       <p class="meta" id="offer-status" role="status"></p>
       <button class="secondary" id="offer-refresh">Angebote jetzt neu laden</button>
       <h2>Eigene Preise</h2>
-      <p class="hint">Die Preise sind grob geschätzt (Discounter, Ende 2026). Wo du es genauer weißt, trag deinen Preis ein, z.B. in der Einkaufsliste per Tipp auf den Preis.</p>
+      <p class="hint">Die Preise sind grob geschätzt (Discounter, Ende 2026). Such hier eine Zutat und tipp sie an, um ihren Preis zu ändern. Das geht auch direkt im Rezept und in der Einkaufsliste: einfach auf den Preis tippen.</p>
+      <form id="price-form" class="pantry-form" autocomplete="off">
+        <input type="search" id="price-search" aria-label="Zutat suchen, um ihren Preis zu ändern" placeholder="z.B. Hähnchen, Feta, Reis" enterkeyhint="search">
+      </form>
+      <div id="price-hits" class="price-hits"></div>
+      <h3>Von dir geändert</h3>
       <div id="price-list"></div>
       <h2>Rausgeworfene Rezepte</h2>
       <p class="hint">Diese Rezepte werden nicht mehr vorgeschlagen, auch nicht nach dem nächsten Rezept-Update. Mit × holst du eins zurück.</p>
@@ -220,17 +225,17 @@
     </div>
   </div>
 
-  <script src="aisles.js?v=20261230a"></script>
-  <script src="prices.js?v=20261230a"></script>
-  <script src="allergens.js?v=20261230a"></script>
-  <script src="vegetarisch.js?v=20261230a"></script>
-  <script src="library.js?v=20261230a"></script>
-  <script src="zutaten.js?v=20261230a"></script>
-  <script src="reste.js?v=20261230a"></script>
-  <script src="vorrat.js?v=20261230a"></script>
-  <script src="angebote.js?v=20261230a"></script>
-  <script src="app.js?v=20261230a"></script>
-  <script src="sync.js?v=20261230a"></script>
+  <script src="aisles.js?v=20261230b"></script>
+  <script src="prices.js?v=20261230b"></script>
+  <script src="allergens.js?v=20261230b"></script>
+  <script src="vegetarisch.js?v=20261230b"></script>
+  <script src="library.js?v=20261230b"></script>
+  <script src="zutaten.js?v=20261230b"></script>
+  <script src="reste.js?v=20261230b"></script>
+  <script src="vorrat.js?v=20261230b"></script>
+  <script src="angebote.js?v=20261230b"></script>
+  <script src="app.js?v=20261230b"></script>
+  <script src="sync.js?v=20261230b"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
