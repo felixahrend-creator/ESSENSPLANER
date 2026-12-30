@@ -520,3 +520,10 @@ button.left-chip { background: var(--card); color: var(--ink); border: 1.5px sol
 #tab-plan .slot button.swap { display: block; margin-top: 10px; min-height: 36px; background: transparent; border: 1.5px solid var(--ink); color: var(--ink); }
 #tab-plan .slot button.swap:active { background: var(--ink); color: #f3ead9; }
 #tab-plan .quick-week { margin: 12px 0 0; }
+
+/* Nach dem Ersetzen: Leiste mit zwei Knöpfen, am Handy unter dem Text */
+@media (max-width: 700px) {
+  .undo-bar.two { width: calc(100% - 24px); flex-wrap: wrap; border-radius: 16px; padding: 12px; }
+  .undo-bar.two span { flex: 1 0 100%; }
+  .undo-bar.two button { flex: 1; min-height: 44px; }
+}

@@ -413,14 +413,35 @@ function hideRecipe(id) {
   showUndo(`„${r.title}“ rausgeworfen.`, () => { delete state.hidden[id]; save(); refreshLibViews(); });
 }
 
+// Ersetztes Rezept ganz loswerden: nie wieder vorschlagen und aus der Bibliothek nehmen. Eigene Rezepte werden gelöscht.
+// after() läuft nach dem Rückgängigmachen.
+function deleteRecipe(id, after) {
+  const r = BY_ID[id]; if (!r) return;
+  const saved = state.lib[id], own = isOwn(id);
+  if (!own) state.hidden[id] = r.title;
+  delete state.lib[id];
+  save(); rebuildIndex(); refreshLibViews();
+  showUndo(`Gelöscht: „${r.title}“`, () => {
+    delete state.hidden[id];
+    if (saved) state.lib[id] = saved;
+    save(); rebuildIndex(); refreshLibViews();
+    if (after) after();
+  });
+}
+
 let undoTimer = null;
-function showUndo(msg, undo) {
+// extra: zweiter Knopf { label, run }, die Leiste bleibt dann länger stehen
+function showUndo(msg, undo, extra) {
   const bar = $("#undo-bar");
-  bar.innerHTML = `<span>${esc(msg)}</span> <button class="small secondary" id="undo-btn">Rückgängig</button>`;
+  const hide = () => bar.classList.add("hidden");
+  bar.innerHTML = `<span>${esc(msg)}</span> ${extra ? `<button class="small secondary" id="undo-extra">${esc(extra.label)}</button> ` : ""}<button class="small secondary" id="undo-btn">Rückgängig</button>`;
+  bar.classList.toggle("two", !!extra);
   bar.classList.remove("hidden");
-  $("#undo-btn").addEventListener("click", () => { undo(); bar.classList.add("hidden"); });
+  // erst ausblenden: die Aktion darf selbst wieder eine Leiste zeigen
+  $("#undo-btn").addEventListener("click", () => { hide(); undo(); });
+  if (extra) $("#undo-extra").addEventListener("click", () => { hide(); extra.run(); });
   clearTimeout(undoTimer);
-  undoTimer = setTimeout(() => bar.classList.add("hidden"), 6000);
+  undoTimer = setTimeout(hide, extra ? 12000 : 6000);
 }
 
 // ------------------------------------------------------------------ Modal
@@ -906,11 +927,12 @@ function replaceCook(cid) {
   if (!cand.length) { all.forEach(r => swappedOut.delete(r.id)); cand = all; }
   c.rid = pickRandom(cand).id;
   save(); renderPlan();
-  showUndo(`„${old ? old.title : "Gericht"}“ ersetzt.`, () => {
+  const offer = () => showUndo(`Ersetzt: „${old ? old.title : "Gericht"}“`, () => {
     swappedOut.delete(oldId);
     if (state.plan.cooks[cid]) state.plan.cooks[cid].rid = oldId;
     save(); renderPlan();
-  });
+  }, old && { label: "Rezept löschen", run: () => deleteRecipe(old.id, offer) });
+  offer();
   return true;
 }
 
@@ -1079,7 +1101,7 @@ function renderSettings() {
   const hid = Object.keys(state.hidden);
   $("#hidden-list").innerHTML = hid.length
     ? hid.map(id => `<span class="chip">${esc(state.hidden[id])} <button class="link small" data-unhide="${esc(id)}" title="Wieder vorschlagen">×</button></span>`).join(" ")
-    : '<p class="hint">Keine. Bei einem Rezept auf „Rauswerfen“ tippen, dann wird es nicht mehr vorgeschlagen.</p>';
+    : '<p class="hint">Keine. Bei einem Rezept auf „Rauswerfen“ tippen oder es nach dem Ersetzen im Wochenplan löschen, dann wird es nicht mehr vorgeschlagen.</p>';
   const pk = Object.keys(state.prices).sort();
   $("#price-list").innerHTML = pk.length
     ? pk.map(k => { const x = state.prices[k]; return `<span class="chip"><button class="link small" data-price="${esc(k)}" data-pname="${esc(x.name || k)}">${esc(x.name || k)}: ${fmtEur(x.e)} pro ${x.per === "Stk" ? "Stück" : "kg"}</button> <button class="link small" data-unprice="${esc(k)}" title="Wieder schätzen">×</button></span>`; }).join(" ")
