@@ -239,8 +239,40 @@ function renderFilterDone(count) {
     : "<b>Kein Rezept gefunden</b> Die Filter sind angewendet. Stell einen davon lockerer oder auf „egal“.";
 }
 
+// Android verstellt einen Regler schon, wenn der Finger ihn beim Scrollen nur berührt. Mit dem Finger zählt
+// deshalb nur seitliches Ziehen. Maus und Tastatur bleiben unverändert.
+function guardSliderTouch(el) {
+  let g = null; // laufende Berührung: Startpunkt, Startwert, state "wait" | "drag" | "scroll"
+  const restore = () => { el.value = g.value; };
+  el.addEventListener("touchstart", e => {
+    const t = e.touches[0];
+    g = { x: t.clientX, y: t.clientY, value: g && g.state !== "drag" ? g.value : el.value, state: e.touches.length > 1 ? "scroll" : "wait" };
+  }, { passive: true });
+  el.addEventListener("touchmove", e => {
+    if (!g || g.state !== "wait") return;
+    const dx = Math.abs(e.touches[0].clientX - g.x), dy = Math.abs(e.touches[0].clientY - g.y);
+    if (Math.max(dx, dy) >= 10) g.state = dx > dy ? "drag" : "scroll";
+  }, { passive: true });
+  // Der Browser hat die Berührung zum Scrollen übernommen
+  el.addEventListener("touchcancel", () => {
+    if (!g) return;
+    const moved = g.state === "drag";
+    restore(); g = null;
+    if (moved) el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  // Nach dem Loslassen schickt der Browser noch einen Mausklick hinterher, der auch nichts verstellen soll
+  el.addEventListener("touchend", () => {
+    const ended = g;
+    if (ended) setTimeout(() => { if (g === ended) g = null; }, ended.state === "drag" ? 0 : 700);
+  });
+  el.addEventListener("input", e => {
+    if (g && g.state !== "drag") { restore(); e.stopImmediatePropagation(); }
+  });
+}
+
 function bindFilters() {
   showFilters();
+  $all('input[type="range"][data-filter]').forEach(guardSliderTouch); // vor dem input-Listener unten
   $all("[data-filter]").forEach(el => el.addEventListener("input", () => {
     setDraft(Object.assign({}, draft || state.filters, { [el.dataset.filter]: readFilterValue(el) }));
     renderOutputs();
