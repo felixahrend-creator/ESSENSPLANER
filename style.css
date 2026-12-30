@@ -19,7 +19,7 @@ button.secondary, .secondary { background: #fff; color: var(--accent); border: 1
 button.link { background: none; border: 0; color: var(--accent); padding: 4px 0; text-decoration: underline; }
 button.small { padding: 4px 10px; font-size: 13px; }
 input, select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-input[type=range] { width: 100%; padding: 0; }
+input[type=range] { width: 100%; padding: 0; touch-action: pan-y; }
 input[type=number] { width: 80px; }
 .hint, .meta { color: var(--muted); font-size: 13px; margin: 6px 0; }
 .filters { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; }
