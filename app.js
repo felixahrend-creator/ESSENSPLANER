@@ -87,9 +87,15 @@ async function loadData() {
     if (!res.ok) throw new Error(res.status);
     const db = await res.json();
     ALIAS = db.alias || {};
-    WEB = (db.recipes || []).filter(r => r && r.kcal && r.p && r.servings);
+    const web = (db.recipes || []).filter(r => r && r.kcal && r.p && r.servings);
     // Klammer-Mengen und Eiweiß prüfen (macht auch scraper/pruefen.js; hier für ältere Daten)
-    WEB.forEach(r => { r.ing = cleanIngredients(r.ing).map(normalizeIng); checkProtein(r); });
+    // In Häppchen, damit die App beim Start schon auf Tippen reagiert
+    let pause = performance.now() + 40;
+    for (const r of web) {
+      r.ing = cleanIngredients(r.ing).map(normalizeIng); checkProtein(r);
+      if (performance.now() > pause) { await new Promise(done => setTimeout(done)); pause = performance.now() + 40; }
+    }
+    WEB = web;
     rebuildIndex();
     $("#data-info").textContent = WEB.length + " Rezepte aus dem Netz, Stand " + (db.generated || "?");
     const srcs = Array.from(new Set(RECIPES.map(r => r.src))).sort();
@@ -140,11 +146,10 @@ function cuisineOf(r) {
 const COLD = /\b(salat|salad|sandwich|bagel|carpaccio|tatar|tartare|sushi|ceviche|parfait|smoothie|shake|no[ -]cook|overnight|wrap mit rohkost)\b/i;
 
 function passes(r, f, maxTimeOverride) {
-  if (!dietOk(r)) return false;
-  return passesFilters(r, f, maxTimeOverride);
+  return passesFilters(r, f, maxTimeOverride) && dietOk(r);
 }
 
-// Alle Filter außer Allergenen
+// Alle Filter außer Allergenen. Was lange dauert (Preis, vegetarisch), steht am Ende: Dort kommen nur noch wenige Rezepte an.
 function passesFilters(r, f, maxTimeOverride) {
   if (f.warm && COLD.test(r.title)) return false;
   if (myP(r) < f.minP) return false;
@@ -155,8 +160,6 @@ function passesFilters(r, f, maxTimeOverride) {
   if (f.minRating && (r.rating == null || r.rating < f.minRating)) return false;
   if (r.health < f.minHealth) return false;
   if (f.onlyLib && !inLib(r.id)) return false;
-  if (f.veg && !vegOf(r).ok) return false;
-  if (f.maxPrice && (!hasPrice(r) || mealPrice(r) > f.maxPrice)) return false;
   if (f.lang !== "all" && r.lang !== f.lang) return false;
   if (f.src !== "all" && r.src !== f.src) return false;
   if (f.cui && f.cui !== "all" && cuisineOf(r) !== f.cui) return false;
@@ -165,6 +168,8 @@ function passesFilters(r, f, maxTimeOverride) {
     const hay = (r.title + " " + (r.kw || []).join(" ") + " " + r.ing.map(i => i.n).join(" ")).toLowerCase();
     if (!q.split(/\s+/).every(w => hay.includes(w))) return false;
   }
+  if (f.maxPrice && (!hasPrice(r) || mealPrice(r) > f.maxPrice)) return false;
+  if (f.veg && !vegOf(r).ok) return false;
   return true;
 }
 
@@ -185,8 +190,29 @@ function sorted(list) {
   return list.slice().sort(by);
 }
 
-function filtered(maxTimeOverride, filters) {
-  return sorted(RECIPES.filter(r => !state.hidden[r.id] && passes(r, filters || state.filters, maxTimeOverride)));
+function fitting(maxTimeOverride, filters) {
+  return RECIPES.filter(r => !state.hidden[r.id] && passes(r, filters || state.filters, maxTimeOverride));
+}
+function filtered(maxTimeOverride, filters) { return sorted(fitting(maxTimeOverride, filters)); }
+
+/* Vorrechnen: Preis, vegetarisch und Allergene stehen nicht in der Rezeptdatei und brauchen für alle Rezepte zusammen
+   mehrere Sekunden. Das passiert nach dem Start in den Pausen, in denen der Browser nichts zu tun hat.
+   Kommt ein Filter früher, wird der Rest sofort gerechnet. */
+let warmAt = 0, warmJob = false;
+const whenIdle = window.requestIdleCallback
+  ? f => requestIdleCallback(f)
+  : f => setTimeout(() => { const end = performance.now() + 8; f({ timeRemaining: () => end - performance.now() }); }, 30);
+function warmUp() {
+  warmAt = 0;
+  if (!warmJob) { warmJob = true; whenIdle(warmStep); }
+}
+function warmStep(idle) {
+  while (warmAt < RECIPES.length && idle.timeRemaining() > 3) {
+    const r = RECIPES[warmAt++];
+    recipePrice(r); vegOf(r); allergenText(r); dietCheck(r); leftInfoOf(r);
+  }
+  warmJob = warmAt < RECIPES.length;
+  whenIdle(warmJob ? warmStep : fillLeftOptions);
 }
 
 // Geänderte Filter liegen erst im Entwurf und gelten ab „Rezepte suchen“ (state.filters).
@@ -298,7 +324,7 @@ function renderDietSummary() {
   $("#diet-summary").textContent = "Allergene: ohne " + names.join(", ");
 }
 function bindDiet() {
-  const changed = () => { save(); shown = PAGE; renderDietSummary(); renderCards(); renderPlan(); };
+  const changed = () => { save(); shown = PAGE; renderDietSummary(); renderCards(); renderPlan(); warmUp(); };
   $("#diet-list").addEventListener("change", e => {
     const k = e.target.dataset.diet; if (!k) return;
     state.diet.avoid = state.diet.avoid.filter(x => x !== k);
@@ -420,11 +446,19 @@ function cardHtml(r, terms) {
 // Wie viele Rezepte nur wegen unsicherer Allergen-Angaben fehlen
 function dietInfo() {
   if (!dietActive() || state.diet.unsure) return "";
-  const n = RECIPES.filter(r => !state.hidden[r.id] && dietCheck(r).level === "maybe" && passesFilters(r, state.filters)).length;
+  const n = RECIPES.filter(r => !state.hidden[r.id] && passesFilters(r, state.filters) && dietCheck(r).level === "maybe").length;
   return n ? `, ${n} weitere sind bei den Allergenen unsicher und ausgeblendet` : "";
 }
 
+// Karten und Wochenplan werden nur gezeichnet, wenn man sie sieht. Sonst holt switchTab das nach,
+// und Eingaben in den Einstellungen müssen nicht auf unsichtbare Listen warten.
+function tabOpen(name) { return $("#tab-" + name).classList.contains("active"); }
+let cardsStale = false;
+let cardList = [], cardTerms = []; // was gerade unter „Vorschläge“ steht
+
 function renderCards() {
+  cardsStale = !tabOpen("vorschlaege");
+  if (cardsStale) return;
   const fits = filtered();
   const terms = leftTerms();
   const list = withLeft(fits, terms);
@@ -434,8 +468,15 @@ function renderCards() {
   $("#result-info").textContent = RECIPES.length
     ? `${list.length} von ${RECIPES.length} Rezepten passen${terms.length ? " zu deinen Resten und Filtern" : dietInfo()}${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
     : "Noch keine Rezepte geladen.";
+  cardList = list; cardTerms = terms;
   $("#cards").innerHTML = list.slice(0, shown).map(r => cardHtml(r, terms)).join("");
   $("#more").classList.toggle("hidden", list.length <= shown);
+}
+
+function showMore() {
+  $("#cards").insertAdjacentHTML("beforeend", cardList.slice(shown, shown + PAGE).map(r => cardHtml(r, cardTerms)).join(""));
+  shown += PAGE;
+  $("#more").classList.toggle("hidden", cardList.length <= shown);
 }
 
 function hideRecipe(id) {
@@ -740,7 +781,7 @@ function renderQuick() {
   $("#quick-cold").checked = state.quick.cold;
   const marked = quickKeys();
   $("#quick-sum").textContent = marked.length ? marked.map(k => (days > 7 ? dayLabel(parseInt(k)) : DAYS[weekdayIdx(parseInt(k))]) + (k.endsWith("L") ? " Mittag" : " Abend")).join(", ") : "keine vorgesehen";
-  const n = filtered(shortest(state.quick.max, state.filters.maxTime), quickFilters()).length;
+  const n = fitting(shortest(state.quick.max, state.filters.maxTime), quickFilters()).length;
   $("#quick-info").textContent = n === 1 ? "1 Rezept passt zu deinen Filtern und dieser Zeit." : `${n} Rezepte passen zu deinen Filtern und dieser Zeit.`;
 }
 
@@ -767,13 +808,14 @@ function filterWords(f) {
 }
 function renderPlanFilters() {
   $("#plan-filter-list").innerHTML = filterWords(state.filters).map(w => `<li>${esc(w)}</li>`).join("");
-  const n = filtered().length;
+  const n = fitting().length;
   $("#plan-filter-info").textContent = `${fmt(n)} ${n === 1 ? "Rezept passt" : "Rezepte passen"}.`
     + (draft ? " Du hast Filter geändert, aber noch nicht auf „Rezepte suchen“ getippt. Hier gelten noch die alten." : "");
 }
 
 function renderPlan() {
   ensureWeek();
+  if (!tabOpen("plan")) return; // switchTab zeichnet ihn beim Öffnen
   renderPlanFilters();
   renderQuick();
   $("#week-start").value = state.week.start;
@@ -1157,10 +1199,11 @@ function renderSettings() {
   renderOfferSettings();
 }
 
+function portionChanged() { renderCards(); renderPlan(); }
 function bindSettings() {
-  $all('input[name="pmode"]').forEach(el => el.addEventListener("change", () => { state.settings.mode = el.value; save(); refreshAll(); }));
-  $("#factor").addEventListener("input", e => { state.settings.factor = Number(e.target.value) || 1; save(); refreshAll(); });
-  $("#kcal-meal").addEventListener("input", e => { state.settings.kcalMeal = Number(e.target.value) || 900; save(); refreshAll(); });
+  $all('input[name="pmode"]').forEach(el => el.addEventListener("change", () => { state.settings.mode = el.value; save(); portionChanged(); }));
+  $("#factor").addEventListener("input", e => { state.settings.factor = Number(e.target.value) || 1; save(); portionChanged(); });
+  $("#kcal-meal").addEventListener("input", e => { state.settings.kcalMeal = Number(e.target.value) || 900; save(); portionChanged(); });
   $("#protein-day").addEventListener("input", e => { state.settings.proteinDay = Number(e.target.value) || 0; save(); renderPlan(); });
   $("#times").addEventListener("input", e => { const i = e.target.dataset.time; if (i != null) { state.week.times[i] = Number(e.target.value) || 0; save(); } });
   $("#always-list").addEventListener("click", e => {
@@ -1283,6 +1326,7 @@ function switchTab(name) {
   if (cur) tabScroll[cur.id] = window.scrollY;
   const same = cur && cur.id === "tab-" + name;
   rememberTab(name); showTab(name);
+  if (name === "vorschlaege" && cardsStale) renderCards();
   if (name === "plan") renderPlan();
   if (name === "einkauf") renderShopping();
   if (name === "einstellungen") renderSettings();
@@ -1292,9 +1336,10 @@ function switchTab(name) {
 }
 
 function refreshAll() {
-  rebuildIndex(); showFilters(); renderDiet(); renderLeft(); fillLeftOptions(); renderCards(); renderPlan();
+  rebuildIndex(); showFilters(); renderDiet(); renderLeft(); renderCards(); renderPlan();
   const active = document.querySelector(".tab.active");
   if (active && active.id === "tab-bibliothek") renderLibrary();
+  warmUp();
 }
 
 function bindGlobal() {
@@ -1325,7 +1370,7 @@ function bindGlobal() {
     // Tipp irgendwo auf die Karte (Foto, Titel, Werte) öffnet das Rezept, andere Knöpfe darin nicht
     if (o && (o.matches("button") || !e.target.closest("button, a, input, select, label"))) recipeDetail(o.dataset.open);
   });
-  $("#more").addEventListener("click", () => { shown += PAGE; renderCards(); });
+  $("#more").addEventListener("click", showMore);
   $("#new-recipe").addEventListener("click", () => editDialog(null));
   $("#lib-view").addEventListener("change", renderLibrary);
   $("#lib-sort").addEventListener("change", renderLibrary);

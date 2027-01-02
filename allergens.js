@@ -114,32 +114,53 @@ function ingredientsIncomplete(r) {
   return MEAT_GROUPS.some(g => g.test(title) && !g.test(all));
 }
 
-let allergenCache = new WeakMap(); // Rezept -> Ergebnis; angepasste Rezepte sind neue Objekte
+// Normalisierte Texte eines Rezepts, mit Zeilenumbruch getrennt (im Text selbst kommt keiner vor)
+let allergenTexts = new WeakMap(); // angepasste Rezepte sind neue Objekte
+function allergenText(r) {
+  let x = allergenTexts.get(r);
+  if (!x) {
+    x = {
+      lines: (r.ing || []).map(i => normalizeText(i.t || i.n)).join("\n"),
+      title: normalizeText(r.title),
+      steps: (r.steps || []).map(normalizeText).join("\n"),
+      incomplete: ingredientsIncomplete(r),
+      found: {}, // Allergen -> Ergebnis, siehe allergenOf
+    };
+    allergenTexts.set(r, x);
+  }
+  return x;
+}
+
+/* Ein einzelnes Allergen: { level: "has"|"maybe"|"", why }. Wird erst berechnet, wenn es gebraucht wird:
+   alle 15 für alle Rezepte dauern auf dem Handy weit über 10 Sekunden. */
+function allergenOf(r, a) {
+  const x = allergenText(r);
+  if (x.found[a.key]) return x.found[a.key];
+  const yes = [], may = [];
+  const lines = (r.ing || []).length ? x.lines.split("\n") : [];
+  lines.forEach((text, n) => {
+    const l = allergenIn(a, text);
+    if (!l) return;
+    const list = l === "has" ? yes : may, label = r.ing[n].n || r.ing[n].t;
+    if (!list.includes(label)) list.push(label);
+  });
+  if (!yes.length && allergenIn(a, x.title) === "has") yes.push("laut Titel");
+  if (!yes.length) {
+    // Zubereitung nennt etwas, das in der Zutatenliste fehlt
+    if (x.steps.split(/\n|[.!?;] /).some(s => allergenIn(a, s) === "has")) may.push("nur in der Zubereitung erwähnt");
+    if (x.incomplete) may.push("Zutatenliste der Quelle ist offenbar unvollständig");
+  }
+  return (x.found[a.key] = yes.length ? { level: "has", why: yes } : { level: may.length ? "maybe" : "", why: may });
+}
+
+// Alle Allergene eines Rezepts
 function allergensOf(r) {
-  const hit = allergenCache.get(r);
-  if (hit) return hit;
-  const lines = (r.ing || []).map(i => ({ label: i.n || i.t, text: normalizeText(i.t || i.n) }));
-  const title = normalizeText(r.title);
-  const steps = [];
-  (r.steps || []).forEach(s => normalizeText(s).split(/[.!?;]\s/).forEach(x => steps.push(x)));
-  const incomplete = ingredientsIncomplete(r);
   const has = {}, maybe = {};
   for (const a of ALLERGENS) {
-    const yes = [], may = [];
-    for (const l of lines) {
-      const x = allergenIn(a, l.text);
-      if (x) { const list = x === "has" ? yes : may; if (!list.includes(l.label)) list.push(l.label); }
-    }
-    if (!yes.length && allergenIn(a, title) === "has") yes.push("laut Titel");
-    if (yes.length) { has[a.key] = yes; continue; }
-    // Zubereitung nennt etwas, das in der Zutatenliste fehlt
-    if (steps.some(s => allergenIn(a, s) === "has")) may.push("nur in der Zubereitung erwähnt");
-    if (incomplete) may.push("Zutatenliste der Quelle ist offenbar unvollständig");
-    if (may.length) maybe[a.key] = may;
+    const f = allergenOf(r, a);
+    if (f.level) (f.level === "has" ? has : maybe)[a.key] = f.why;
   }
-  const res = { has, maybe, incomplete };
-  allergenCache.set(r, res);
-  return res;
+  return { has, maybe, incomplete: allergenText(r).incomplete };
 }
 
 // ------------------------------------------------------------------ Persönliche Auswahl
@@ -159,22 +180,20 @@ function wordInText(w, text) {
 function dietCheck(r) {
   const hits = [];
   if (!dietActive()) return { level: "ok", hits };
-  const al = allergensOf(r);
   for (const key of state.diet.avoid) {
     const a = ALLERGEN_BY_KEY[key]; if (!a) continue;
-    if (al.has[key]) hits.push({ name: a.name, level: "has", why: al.has[key] });
-    else if (al.maybe[key]) hits.push({ name: a.name, level: "maybe", why: al.maybe[key] });
+    const f = allergenOf(r, a);
+    if (f.level) hits.push({ name: a.name, level: f.level, why: f.why });
   }
   const words = dietWords();
   if (words.length) {
-    const ing = (r.ing || []).map(i => i.t || i.n || "");
-    const steps = normalizeText((r.steps || []).join(" "));
+    const x = allergenText(r), lines = x.lines.split("\n");
     for (const w of words) {
-      const found = ing.filter(t => wordInText(w, normalizeText(t)));
+      const found = (r.ing || []).filter((i, n) => wordInText(w, lines[n])).map(i => i.t || i.n || "");
       if (found.length) hits.push({ name: w, level: "has", why: found });
-      else if (wordInText(w, normalizeText(r.title))) hits.push({ name: w, level: "has", why: ["laut Titel"] });
-      else if (wordInText(w, steps)) hits.push({ name: w, level: "maybe", why: ["nur in der Zubereitung erwähnt"] });
-      else if (al.incomplete) hits.push({ name: w, level: "maybe", why: ["Zutatenliste der Quelle ist offenbar unvollständig"] });
+      else if (wordInText(w, x.title)) hits.push({ name: w, level: "has", why: ["laut Titel"] });
+      else if (wordInText(w, x.steps)) hits.push({ name: w, level: "maybe", why: ["nur in der Zubereitung erwähnt"] });
+      else if (x.incomplete) hits.push({ name: w, level: "maybe", why: ["Zutatenliste der Quelle ist offenbar unvollständig"] });
     }
   }
   return { level: hits.some(h => h.level === "has") ? "has" : hits.length ? "maybe" : "ok", hits };
