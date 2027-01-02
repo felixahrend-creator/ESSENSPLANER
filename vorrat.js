@@ -114,7 +114,7 @@ function bindPantryInput() {
     shownKeys = keys;
     hits.innerHTML = keys.map(k => {
       const on = state.pantry.always.includes(k);
-      return `<button type="button" class="secondary small${on ? " on" : ""}" data-pantry="${esc(k)}" aria-pressed="${on}">${on ? "✓ " : "+ "}${esc(pantryLabel(k))}</button>`;
+      return `<button type="button" class="secondary small${on ? " on" : ""}" data-pantry="${esc(k)}" aria-pressed="${on}">${on ? "✓ " : ""}${esc(pantryLabel(k))}</button>`;
     }).join("");
   };
   const changed = () => { save(); renderSettings(); };

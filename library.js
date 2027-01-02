@@ -217,7 +217,7 @@ function editDialog(id) {
   const v = x => (x == null ? "" : Math.round(x * 10) / 10);
   openModal(`
     <h2>${!id ? "Eigenes Rezept anlegen" : own ? "Rezept bearbeiten" : "Rezept anpassen"}</h2>
-    ${id && !own ? `<p class="hint">Deine Version ersetzt das Original überall, auch im Wochenplan. Das Original von ${esc(r.src)} bleibt verlinkt, und mit „Änderungen verwerfen“ holst du es zurück.</p>` : ""}
+    ${id && !own ? `<p class="hint">Deine Version ersetzt das Original überall.</p>` : ""}
     <div class="form">
       <label class="block">Name<input type="text" id="ed-title" value="${esc(r.title)}" placeholder="z.B. Hähnchen-Reis-Pfanne"></label>
       <div class="form-row">
@@ -339,7 +339,7 @@ function renderLibrary() {
   const nSaved = Object.keys(state.lib).length - nOwn;
   $("#lib-info").textContent = `${nSaved} gemerkt, ${nOwn} eigene, ${Object.keys(state.ratings).filter(id => state.ratings[id].s).length} bewertet.`;
   $("#lib-cards").innerHTML = list.map(r => cardHtml(r)).join("") ||
-    `<p class="hint">${view === "own" ? "Noch keine eigenen Rezepte. Leg eins mit „Eigenes Rezept anlegen“ an." : "Noch leer. Bei einem Rezept auf „Merken“ tippen oder es nach dem Kochen bewerten."}</p>`;
+    `<p class="hint">${view === "own" ? "Noch keine eigenen Rezepte." : "Noch leer. Tipp bei einem Rezept auf „Merken“."}</p>`;
 }
 
 // ------------------------------------------------------------------ Eigene Preise
@@ -368,7 +368,7 @@ function priceDialog(key, name, after, opts) {
   openModal(`
     <h2>Preis für ${esc(name)}</h2>
     ${note ? `<p class="price-note">${note}</p>` : ""}
-    <p class="hint">${own ? `Dein Preis: ${priceText(key, own)}. Ohne ihn gilt: ${autoTxt}.` : `Bisher ${autoTxt}.`} Dein Preis gilt überall in der App.</p>
+    <p class="hint">${own ? `Dein Preis: ${priceText(key, own)}. Ohne ihn gilt: ${autoTxt}.` : `Bisher ${autoTxt}.`}</p>
     <form id="pr-form" novalidate autocomplete="off">
       <p class="form-row">
         <label>Preis in €<input type="number" id="pr-e" min="0" step="any" inputmode="decimal" value="${Math.round(now.e * 100) / 100}"></label>
@@ -448,7 +448,7 @@ function renderPriceHits() {
     const p = currentPrice(priceRaw(k), k);
     const src = { own: "dein Preis", offer: "Angebot", table: "geschätzt", guess: "grob geschätzt" }[p.src];
     return `<button type="button" class="price-hit" data-price="${esc(k)}" data-pname="${esc(pantryLabel(k))}"><span>${esc(pantryLabel(k))}</span><span class="val">${priceText(k, p)} <small>${src}</small></span></button>`;
-  }).join("") || (text ? `<p class="hint">Keine Zutat gefunden. Prüf die Schreibweise oder versuch einen allgemeineren Namen.</p>` : "");
+  }).join("") || (text ? `<p class="hint">Keine Zutat gefunden.</p>` : "");
 }
 function bindPriceSearch() {
   $("#price-search").addEventListener("input", renderPriceHits);

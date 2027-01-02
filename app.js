@@ -213,11 +213,11 @@ function warmStep(idle) {
   }
   warmJob = warmAt < RECIPES.length;
   whenIdle(warmJob ? warmStep : fillLeftOptions);
+  if (!warmJob) countSoon(); // jetzt geht die Trefferzahl schnell
 }
 
-// Geänderte Filter liegen erst im Entwurf und gelten ab „Rezepte suchen“ (state.filters).
+// Geänderte Filter liegen erst im Entwurf und gelten ab dem Knopf „… Rezepte zeigen“ (state.filters). Schließen verwirft den Entwurf.
 let draft = null;          // null = nichts Offenes
-let filtersApplied = false; // Bestätigung über den Rezepten zeigen
 
 // Bei allen Reglern heißt ganz links "egal"
 function showFilterValue(el) {
@@ -234,7 +234,18 @@ function showFilters() { $all("[data-filter]").forEach(showFilterValue); renderO
 function setDraft(f) {
   const same = Object.keys(DEFAULTS.filters).every(k => f[k] === state.filters[k]);
   draft = same ? null : f;
-  if (draft) { filtersApplied = false; renderFilterDone(); }
+  countSoon();
+}
+
+// Trefferzahl auf dem Knopf. Solange noch vorgerechnet wird, steht sie nicht da, damit das Blatt nicht hängt.
+let countTimer = null;
+function countSoon() { clearTimeout(countTimer); countTimer = setTimeout(showCount, 120); }
+function showCount() {
+  const btn = $("#apply-filters");
+  if (!$("#filter-sheet").open) return;
+  if (warmJob || !RECIPES.length) { btn.textContent = "Rezepte zeigen"; return; }
+  const n = withLeft(fitting(null, draft || state.filters), leftTerms()).length;
+  btn.textContent = n ? `${fmt(n)} ${n === 1 ? "Rezept" : "Rezepte"} zeigen` : "Kein Rezept passt";
 }
 
 function applyFilters() {
@@ -245,24 +256,42 @@ function applyFilters() {
   setTimeout(() => {
     try {
       if (draft) { state.filters = draft; draft = null; save(); }
-      filtersApplied = true; shown = PAGE;
-      renderOutputs(); renderCards();
-    } finally { btn.disabled = false; btn.textContent = "Rezepte suchen"; }
-    $("#tab-vorschlaege .filters").open = false;
-    const done = $("#filter-done");
-    done.classList.remove("flash"); void done.offsetWidth; done.classList.add("flash"); // Animation neu starten
-    done.scrollIntoView({ block: "start" });
+      shown = PAGE;
+      renderOutputs(); renderCards(); renderPlan(); // gezeichnet wird nur der offene Bereich
+    } finally { btn.disabled = false; }
+    closeSheet();
+    if (tabOpen("vorschlaege")) window.scrollTo(0, 0);
   }, 60);
 }
 
-function renderFilterDone(count) {
-  const el = $("#filter-done");
-  el.classList.toggle("hidden", !filtersApplied);
-  if (!filtersApplied || count == null) return;
-  const sort = $(`[data-filter="sort"] option[value="${state.filters.sort}"]`);
-  el.innerHTML = count
-    ? `<b>${fmt(count)} ${count === 1 ? "Rezept" : "Rezepte"} gefunden</b> Filter angewendet, sortiert nach: ${esc(sort ? sort.textContent : "")}`
-    : "<b>Kein Rezept gefunden</b> Die Filter sind angewendet. Stell einen davon lockerer oder auf „egal“.";
+// ------------------------------------------------------------------ Blätter (Filter, Lückenfüller)
+
+function openSheet(id) {
+  const box = $(id);
+  if (box.open) return;
+  box.showModal();
+  box.querySelector(".sheet-body").scrollTop = 0;
+  document.body.classList.add("sheet-open");
+  syncModalHistory();
+  if (id === "#filter-sheet") { showFilters(); showCount(); }
+}
+function sheetOpen() { return document.querySelector("dialog.sheet[open]"); }
+function closeSheet() { const box = sheetOpen(); if (box) { box.close(); sheetClosed(); } }
+function sheetClosed() { // auch nach Escape oder Zurück-Taste
+  if (!document.body.classList.contains("sheet-open")) return;
+  document.body.classList.remove("sheet-open");
+  if (draft) { draft = null; showFilters(); }
+  syncModalHistory();
+}
+function bindSheets() {
+  $all("dialog.sheet").forEach(box => {
+    box.addEventListener("close", sheetClosed);
+    box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-close]")) closeSheet(); });
+    box.addEventListener("keydown", e => { if (e.key === "Escape") e.stopPropagation(); });
+  });
+  $("#filter-open").addEventListener("click", () => openSheet("#filter-sheet"));
+  $("#plan-filter-edit").addEventListener("click", () => openSheet("#filter-sheet"));
+  $("#quick-open").addEventListener("click", () => openSheet("#quick-sheet"));
 }
 
 // Android verstellt einen Regler schon, wenn der Finger ihn beim Scrollen nur berührt. Mit dem Finger zählt
@@ -332,7 +361,7 @@ function bindDiet() {
     changed();
   });
   $("#diet-words").addEventListener("input", e => { state.diet.words = e.target.value; changed(); });
-  $("#diet-edit").addEventListener("click", () => { switchTab("einstellungen"); $("#diet-head").scrollIntoView(); });
+  $("#diet-edit").addEventListener("click", () => { closeSheet(); switchTab("einstellungen"); $("#diet-head").scrollIntoView(); });
   $("#diet-unsure").addEventListener("change", e => { state.diet.unsure = e.target.checked; changed(); });
 }
 
@@ -355,14 +384,14 @@ function allergenDetail(r) {
     ${has ? `<p class="meta">Enthalten</p><ul>${has}</ul>` : ""}
     ${maybe ? `<p class="meta">Möglich, bitte Etikett oder Original prüfen</p><ul>${maybe}</ul>` : ""}
     ${!has && !maybe ? "<p>In den Zutaten wurde keins der Hauptallergene gefunden.</p>" : ""}
-    <p class="hint">Automatisch aus dem Rezepttext erkannt, ohne Gewähr. Spuren sind nicht erfasst. Bei einer echten Allergie immer Originalrezept und Etiketten prüfen.</p></details>`;
+    <p class="hint">Automatisch erkannt, ohne Gewähr und ohne Spuren. Bei einer echten Allergie immer Original und Etikett prüfen.</p></details>`;
 }
 
 // Hinweis im Rezept: vegetarisch, aber einzelne Zutaten gibt es auch mit Fleisch, Fisch oder tierischem Lab
 function vegNote(r) {
   const v = vegOf(r);
   if (!v.ok || !v.check.length) return "";
-  return `<p class="check-note">Vegetarisch, aber achte beim Kauf auf die vegetarische Variante: ${esc(v.check.join(", "))}.</p>`;
+  return `<p class="check-note">Beim Kauf auf die vegetarische Variante achten: ${esc(v.check.join(", "))}.</p>`;
 }
 
 function renderOutputs() {
@@ -376,12 +405,10 @@ function renderOutputs() {
     maxPrice: f.maxPrice ? `höchstens ${fmtEur(f.maxPrice)}` : "egal",
   };
   $all("[data-out]").forEach(el => { el.textContent = out[el.dataset.out]; });
-  // Zähler zeigt, was gilt; offene Änderungen stehen neben dem Such-Knopf
   const n = Object.keys(DEFAULTS.filters).filter(k => k !== "sort" && state.filters[k] !== DEFAULTS.filters[k]).length;
-  $("#filter-count").textContent = draft ? "noch nicht angewendet" : n ? `${n} aktiv` : "";
-  $("#filter-pending").textContent = draft ? "Geändert, gilt erst nach dem Suchen" : "";
-  $("#filter-bar").classList.toggle("pending", !!draft);
-  syncSegments(); renderTabs(); // picker.js
+  $("#filter-count").textContent = n || "";
+  $("#filter-open").setAttribute("aria-label", n ? `Filter, ${n} aktiv` : "Filter");
+  syncSegments(); // picker.js
 }
 
 // ------------------------------------------------------------------ Vorschläge
@@ -446,7 +473,7 @@ function cardHtml(r, terms) {
 function dietInfo() {
   if (!dietActive() || state.diet.unsure) return "";
   const n = RECIPES.filter(r => !state.hidden[r.id] && passesFilters(r, state.filters) && dietCheck(r).level === "maybe").length;
-  return n ? `, ${n} weitere sind bei den Allergenen unsicher und ausgeblendet` : "";
+  return n ? `, ${fmt(n)} mit unsicheren Allergenen ausgeblendet` : "";
 }
 
 // Karten und Wochenplan werden nur gezeichnet, wenn man sie sieht. Sonst holt switchTab das nach,
@@ -462,11 +489,9 @@ function renderCards() {
   const terms = leftTerms();
   const list = withLeft(fits, terms);
   renderLeftInfo(list, terms);
-  renderFilterDone(list.length);
-  const nHidden = Object.keys(state.hidden).length;
-  $("#result-info").textContent = RECIPES.length
-    ? `${list.length} von ${RECIPES.length} Rezepten passen${terms.length ? " zu deinen Resten und Filtern" : dietInfo()}${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
-    : "Noch keine Rezepte geladen.";
+  $("#result-info").textContent = !RECIPES.length ? "Noch keine Rezepte geladen."
+    : list.length ? `${fmt(list.length)} ${list.length === 1 ? "Rezept" : "Rezepte"}${terms.length ? " mit deinen Resten" : dietInfo()}`
+    : `Kein Rezept passt. Stell einen Filter lockerer${dietInfo()}.`;
   cardList = list; cardTerms = terms;
   $("#cards-title").textContent = state.filters.cui !== "all" ? state.filters.cui : "Was gibt's heute?";
   $("#cards").innerHTML = list.slice(0, shown).map(r => cardHtml(r, terms)).join("");
@@ -536,7 +561,7 @@ function closeModal() { hideModal(); syncModalHistory(); }
 let leavingModal = false; // history.back() läuft asynchron und ist noch unterwegs
 function syncModalHistory() {
   if (leavingModal) return; // popstate gleicht danach ab
-  const open = Picker.isOpen() || menuOpen() || !$("#modal").classList.contains("hidden");
+  const open = Picker.isOpen() || menuOpen() || !!sheetOpen() || !$("#modal").classList.contains("hidden");
   const entry = !!(history.state && history.state.modal);
   if (open && !entry) history.pushState({ modal: true }, "");
   else if (!open && entry) { leavingModal = true; history.back(); }
@@ -547,7 +572,8 @@ function bindBackButton() {
     if (leavingModal) leavingModal = false;
     else if (!(history.state && history.state.modal)) {
       if (menuOpen()) { setMenu(false); return; }
-      if (Picker.isOpen()) { Picker.close(); return; } // nur die Auswahl schließen, das Rezept darunter bleibt offen
+      if (Picker.isOpen()) { Picker.close(); return; } // nur die Auswahl schließen, das Blatt oder Rezept darunter bleibt offen
+      if (sheetOpen()) { closeSheet(); return; }
       hideModal();
     }
     syncModalHistory();
@@ -601,24 +627,21 @@ function recipeDetail(id, meals) {
     ${img ? `<img class="hero" src="${esc(img)}" alt="" referrerpolicy="no-referrer">` : ""}
     <span class="kicker">${kicker(r)}</span>
     <h2>${esc(r.title)}</h2>
-    <p class="meta">Rezept für ${fmt(r.servings, 1)} ${r.servings === 1 ? "Portion" : "Portionen"} = ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten${url ? ` ·
+    <p class="meta">Reicht für ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten${url ? `,
       <a href="${esc(url)}" target="_blank" rel="noopener">Original öffnen</a>` : ""}</p>
     ${chips(r)}
     ${dietNote(r)}
-    <p class="meta">Pro Mahlzeit (deine Portion): ${fmt(myKcal(r))} kcal · ${fmt(myP(r))} g Eiweiß · ${fmt(r.c != null ? r.c * factorFor(r) : null)} g KH · ${fmt(r.f != null ? r.f * factorFor(r) : null)} g Fett ·
-      ${mealPriceText(r)}${pr.incomplete ? ` (${NO_PRICE_WHY})` : pr.unknown ? ` <span title="Für ${pr.unknown} Zutaten gibt es keinen Preis in der Tabelle, sie sind mit einem Durchschnittspreis geschätzt.">(${pr.unknown} Zutaten geschätzt)</span>` : ""}</p>
+    <p class="meta">${fmt(r.c != null ? r.c * factorFor(r) : null)} g Kohlenhydrate, ${fmt(r.f != null ? r.f * factorFor(r) : null)} g Fett${pr.incomplete ? `. ${NO_PRICE_WHY}` : pr.unknown ? `, ${pr.unknown} ${pr.unknown === 1 ? "Preis" : "Preise"} geschätzt` : ""}</p>
     ${offerLines(r)}
     ${rt && (rt.s || rt.note || (rt.cooked || []).length) ? `<div class="my-note">
       ${rt.s ? `<span class="stars-txt">${stars(rt.s)}</span>` : ""}
       ${(rt.cooked || []).length ? `<span class="meta">${rt.cooked.length}× gekocht, zuletzt ${fmtDay(rt.cooked[rt.cooked.length - 1])}</span>` : ""}
       ${rt.note ? `<p>${esc(rt.note)}</p>` : ""}</div>` : ""}
-    ${r.pSrc != null ? `<p class="check-note">Die Quelle gibt ${fmt(r.pSrc)} g Eiweiß pro Portion an. Nach den Zutaten sind es eher ${fmt(r.p)} g, deshalb rechnet die App mit ${fmt(r.p)} g.</p>` : ""}
-    ${r.servSrc != null ? `<p class="check-note">Die Quelle sagt ${fmt(r.servSrc)} Portionen, ihre Nährwerte passen aber zu ${fmt(r.servings)} ${r.servings === 1 ? "Portion" : "Portionen"} (nach den Zutaten nachgerechnet). Die App rechnet mit ${fmt(r.servings)}.</p>` : ""}
-    <h3 class="ing-head">Zutaten für <select id="detail-meals" data-title="Wie viele Mahlzeiten?">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
-      <small class="meta">(Faktor ${fmt(sc, 2)} aufs Rezept)</small></h3>
-    <p class="meta">Alle ${meals} Mahlzeiten zusammen: ${fmt(myP(r) * meals)} g Eiweiß, ${fmt(myKcal(r) * meals)} kcal${r.pEst != null && r.pSrc == null ? ". Eiweiß mit den Zutaten gegengeprüft" : ""}.</p>
+    ${r.pSrc != null ? `<p class="check-note">Eiweiß nach den Zutaten korrigiert: ${fmt(r.p)} g statt ${fmt(r.pSrc)} g pro Portion.</p>` : ""}
+    ${r.servSrc != null ? `<p class="check-note">Portionen nach den Zutaten korrigiert: ${fmt(r.servings)} statt ${fmt(r.servSrc)}.</p>` : ""}
+    <h3 class="ing-head">Zutaten für <select id="detail-meals" data-title="Wie viele Mahlzeiten?">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten</h3>
     <ul class="ing">${r.ing.map((i, n) => `<li${terms.some(t => leftLineHit(i, t)) ? ' class="left-hit"' : ""}><span>${ingLine(i, sc)}</span>${ingPrice(i, n, sc)}</li>`).join("")}</ul>
-    ${r.ing.some(i => i.q != null) ? '<p class="hint">Preis falsch? Tipp ihn an, um ihn zu ändern.</p>' : ""}
+    ${r.ing.some(i => i.q != null) ? '<p class="hint">Tipp auf einen Preis, um ihn zu ändern.</p>' : ""}
     ${vegNote(r)}
     ${allergenDetail(r)}
     ${r.steps && r.steps.length ? `<h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
@@ -653,7 +676,7 @@ function planDialog(rid) {
     <h2>${esc(r.title)} einplanen</h2>
     <p>Kochen am <select id="pd-day" data-title="Kochen am">${opts.join("")}</select></p>
     <p>Wie viele Mahlzeiten? <select id="pd-meals" data-title="Wie viele Mahlzeiten?">${[1, 2, 3, 4].map(n => `<option ${n === 2 ? "selected" : ""}>${n}</option>`).join("")}</select></p>
-    <p class="hint">Mahlzeit 1 gibt es am Abend, Mahlzeit 2 am nächsten Mittag. Alles darüber hinaus wird eingefroren und kann später eingeplant werden, ebenso Mahlzeit 2, wenn der nächste Mittag als Lückenfüller vorgesehen ist.</p>
+    <p class="hint">Mahlzeit 2 gibt es am nächsten Mittag, der Rest wird eingefroren.</p>
     <button id="pd-ok">Einplanen</button>
   `);
   const firstFree = opts.findIndex(o => !o.includes("disabled"));
@@ -784,7 +807,7 @@ function renderQuick() {
   $("#quick-max").value = String(state.quick.max);
   $("#quick-cold").checked = state.quick.cold;
   const marked = quickKeys();
-  $("#quick-sum").textContent = marked.length ? marked.map(k => (days > 7 ? dayLabel(parseInt(k)) : DAYS[weekdayIdx(parseInt(k))]) + (k.endsWith("L") ? " Mittag" : " Abend")).join(", ") : "keine vorgesehen";
+  $("#quick-sum").textContent = marked.length ? marked.map(k => (days > 7 ? dayLabel(parseInt(k)) : DAYS[weekdayIdx(parseInt(k))]) + (k.endsWith("L") ? " Mittag" : " Abend")).join(", ") : "keiner";
   const n = fitting(shortest(state.quick.max, state.filters.maxTime), quickFilters()).length;
   $("#quick-info").textContent = n === 1 ? "1 Rezept passt zu deinen Filtern und dieser Zeit." : `${n} Rezepte passen zu deinen Filtern und dieser Zeit.`;
 }
@@ -811,10 +834,9 @@ function filterWords(f) {
   ].filter(Boolean);
 }
 function renderPlanFilters() {
-  $("#plan-filter-list").innerHTML = filterWords(state.filters).map(w => `<li>${esc(w)}</li>`).join("");
+  $("#plan-filter-list").textContent = filterWords(state.filters).join(", ");
   const n = fitting().length;
-  $("#plan-filter-info").textContent = `${fmt(n)} ${n === 1 ? "Rezept passt" : "Rezepte passen"}.`
-    + (draft ? " Du hast Filter geändert, aber noch nicht auf „Rezepte suchen“ getippt. Hier gelten noch die alten." : "");
+  $("#plan-filter-info").textContent = `${fmt(n)} ${n === 1 ? "Rezept" : "Rezepte"}`;
 }
 
 function renderPlan() {
@@ -861,8 +883,8 @@ function slotHtml(d, t) {
   const cid = state.plan.slots[key];
   if (!cid || !state.plan.cooks[cid]) {
     return isQuick(key)
-      ? `<div class="slot quick" data-slot="${key}"><span class="tag">Lückenfüller, bis ${slotMaxTime(key)} Min</span>+ Schnelles Gericht wählen</div>`
-      : `<div class="slot" data-slot="${key}"><span class="tag">frei</span>+ Gericht wählen</div>`;
+      ? `<div class="slot quick" data-slot="${key}"><span class="tag">Lückenfüller, bis ${slotMaxTime(key)} Min</span>Schnelles Gericht wählen</div>`
+      : `<div class="slot" data-slot="${key}"><span class="tag">frei</span>Gericht wählen</div>`;
   }
   const c = state.plan.cooks[cid];
   const r = BY_ID[c.rid];
@@ -888,7 +910,7 @@ function totalsHtml(d) {
   }
   if (!k) return '<div class="totals"></div>';
   const goal = state.settings.proteinDay;
-  return `<div class="totals"><b>${fmt(p)} g</b> Eiweiß aus Mittag + Abend<br>${fmt(k)} kcal · ${eur ? `ca. ${fmtEur(eur)}${open ? " + 1× Preis unbekannt" : ""}` : "Preis unbekannt"}${goal ? `<br>Rest bis ${goal} g: ${fmt(Math.max(0, goal - p))} g` : ""}</div>`;
+  return `<div class="totals"><b>${fmt(p)} g</b> Eiweiß, ${fmt(k)} kcal<br>${eur ? `ca. ${fmtEur(eur)}${open ? " + 1× Preis unbekannt" : ""}` : "Preis unbekannt"}${goal ? `<br>Rest bis ${goal} g: ${fmt(Math.max(0, goal - p))} g` : ""}</div>`;
 }
 
 // Kosten aller gekochten Mahlzeiten (auch der eingefrorenen), nach verbrauchter Menge
@@ -900,13 +922,13 @@ function renderPlanCost() {
     if (hasPrice(r)) { eur += mealPrice(r) * c.meals; meals += c.meals; } else open += c.meals;
   }
   $("#plan-cost").textContent = meals
-    ? `Geschätzte Kosten: ca. ${fmtEur(eur)} für ${meals} Mahlzeiten, im Schnitt ${fmtEur(eur / meals)} pro Mahlzeit. Gerechnet nach verbrauchter Menge, auch für Eingefrorenes.${open ? ` Dazu ${open === 1 ? "kommt 1 Mahlzeit" : `kommen ${open} Mahlzeiten`} ohne Preis, weil im Rezept Mengen fehlen.` : ""}`
-    : open ? "Für die geplanten Gerichte lässt sich kein Preis schätzen, weil in den Rezepten Mengen fehlen." : "";
+    ? `ca. ${fmtEur(eur)} für ${meals} Mahlzeiten, ${fmtEur(eur / meals)} pro Mahlzeit${open ? `, ${open} ohne Preis` : ""}`
+    : open ? "Kein Preis, in den Rezepten fehlen Mengen." : "";
 }
 
 function renderFreezer() {
   const items = Object.keys(state.plan.cooks).filter(cid => frozenLeft(cid) > 0);
-  $("#freezer").innerHTML = items.length ? `<h2>Gefrierfach</h2><p class="hint">Diese Portionen werden zusätzlich gekocht und eingefroren. Tipp auf ein freies Feld, um sie einzuplanen.</p>
+  $("#freezer").innerHTML = items.length ? `<h2>Gefrierfach</h2>
     <ul>${items.map(cid => { const r = BY_ID[state.plan.cooks[cid].rid]; return `<li>${frozenLeft(cid)}× ${esc(r ? r.title : "?")}</li>`; }).join("")}</ul>` : "";
 }
 
@@ -970,19 +992,19 @@ function pickDialog(key) {
   openModal(`
     <h2>${dayLabel(d)} ${t === "L" ? "Mittag" : "Abend"}</h2>
     ${frozen.length ? `<h3>Aus dem Gefrierfach</h3><div class="pick-list">${frozen.map(cid => { const r = BY_ID[state.plan.cooks[cid].rid]; return `<div data-frozen="${cid}">${esc(r ? r.title : "?")} <span class="meta">(${frozenLeft(cid)} übrig)</span></div>`; }).join("")}</div>` : ""}
-    <h3>Rezept wählen <small class="meta">${list.length} passen zu deinen Filtern${maxT ? ` und ≤ ${maxT} Min` : ""}</small></h3>
-    ${d < planDays() ? `<label class="row"><span><input type="checkbox" id="pick-quick" ${isQuick(key) ? "checked" : ""}> Lückenfüller: nur sehr schnelle Gerichte (bis ${state.quick.max} Min)</span></label>` : ""}
+    <h3>Rezept wählen <small class="meta">${fmt(list.length)} passen${maxT ? `, bis ${maxT} Min` : ""}</small></h3>
+    ${d < planDays() ? `<label class="row"><span><input type="checkbox" id="pick-quick" ${isQuick(key) ? "checked" : ""}> nur sehr schnelle Gerichte (bis ${state.quick.max} Min)</span></label>` : ""}
     ${terms.length ? `<label class="row"><span><input type="checkbox" id="pick-left" checked> nur mit meinen Resten: ${esc(terms.map(x => x.name).join(", "))}</span></label>` : ""}
     <input type="search" id="pick-q" placeholder="Gericht oder Zutat, z.B. Kartoffeln" style="width:100%;margin-bottom:6px">
     <div class="pick-list" id="pick-list"></div>
-    <p class="hint">${meals === 2 ? "Es wird für 2 Mahlzeiten gekocht: heute Abend und morgen Mittag." : t === "A" ? "Es wird für eine Mahlzeit gekocht, weil der nächste Mittag als Lückenfüller vorgesehen ist." : "Mittags wird für eine Mahlzeit gekocht. Die Menge kannst du danach ändern."}</p>`);
+    <p class="hint">${meals === 2 ? "Reicht auch für den nächsten Mittag." : t === "A" ? "Reicht für eine Mahlzeit." : "Reicht für eine Mahlzeit."}</p>`);
   const draw = () => {
     const q = $("#pick-q").value.trim().toLowerCase();
     const term = q.length > 2 ? leftTerm(q) : null; // Zutat, auch in englischen Rezepten
     const onlyLeft = terms.length && $("#pick-left").checked;
     $("#pick-list").innerHTML = (onlyLeft ? withLeft(list, terms) : list).filter(r => !q || r.title.toLowerCase().includes(q) || (term && usesLeft(r, term))).slice(0, 150)
-      .map(r => `<div data-pick="${esc(r.id)}">${esc(r.title)} ${dietNote(r)} <span class="meta">· ${fmt(myP(r))} g Eiweiß · ${r.time || "?"} Min · ${mealPriceText(r)}${myRating(r.id) ? " · " + stars(myRating(r.id)) : ""} · ${esc(r.src)}</span></div>`).join("")
-      || `<div class="meta">Nichts gefunden. ${onlyLeft ? "Nimm oben den Haken bei den Resten weg oder lockere" : "Lockere"} die Filter unter „Vorschläge“.</div>`;
+      .map(r => `<div data-pick="${esc(r.id)}">${esc(r.title)} ${dietNote(r)} <span class="meta">${fmt(myP(r))} g Eiweiß, ${r.time || "?"} Min, ${mealPriceText(r)}${myRating(r.id) ? ", " + stars(myRating(r.id)) : ""}</span></div>`).join("")
+      || `<div class="meta">Nichts gefunden. ${onlyLeft ? "Nimm oben den Haken bei den Resten weg oder lockere" : "Lockere"} die Filter.</div>`;
   };
   $("#pick-q").addEventListener("input", draw);
   if (terms.length) $("#pick-left").addEventListener("change", draw);
@@ -1048,7 +1070,7 @@ function autoPlan() {
   save(); renderPlan();
   const msg = [];
   if (missing) msg.push(`${missing} ${missing === 1 ? "Abend konnte" : "Abende konnten"} nicht gefüllt werden, weil zu wenige Rezepte zu deinen Filtern${dietActive() ? ", Allergenen" : ""} und Kochzeiten passen.`);
-  if (missingQuick) msg.push(`${missingQuick} Lückenfüller ${missingQuick === 1 ? "blieb" : "blieben"} leer. Erlaube dort mehr Minuten oder lockere die Filter unter „Vorschläge“.`);
+  if (missingQuick) msg.push(`${missingQuick} Lückenfüller ${missingQuick === 1 ? "blieb" : "blieben"} leer. Erlaube dort mehr Minuten oder lockere die Filter.`);
   if (msg.length) alertBox(msg.join(" "));
 }
 
@@ -1109,7 +1131,7 @@ function pantryDialog() {
   if (!basics.length) { state.pantry.have = []; save(); renderShopping(); return; }
   openModal(`
     <h2>Was hast du schon zu Hause?</h2>
-    <p class="hint">Hak ab, was noch da ist. Mit ★ merkst du dir Zutaten, die du immer im Haus hast. Danach fragt die App nicht mehr danach. Die Liste kannst du in den Einstellungen unter „Vorrat“ ändern.</p>
+    <p class="hint">Hak ab, was noch da ist. ★ heißt: immer im Haus.</p>
     <div class="check-grid pantry-list">${basics.sort((a, b) => a.name.localeCompare(b.name)).map(i => `
       <label class="pantry-row"><input type="checkbox" data-have="${esc(i.key)}" ${state.pantry.have.includes(i.key) ? "checked" : ""}> <span>${esc(i.name)}</span>
         <button class="link small star" data-always="${esc(i.key)}" title="Immer zu Hause" aria-label="Immer zu Hause">☆</button></label>`).join("")}</div>
@@ -1143,7 +1165,7 @@ function renderShopping() {
   const trips = shopTrips();
   const groups = trips.map((x, n) => x.id === "haupt"
     ? [x.id, "Haupteinkauf · " + dayLabel(0) + " (vorher)", trips.length > 1 ? "Alles für die ersten Tage plus haltbare Zutaten für den ganzen Zeitraum." : "Alles für den ganzen Zeitraum."]
-    : [x.id, (n > 1 ? "Zweiter Zwischeneinkauf · " : "Zwischeneinkauf · ") + dayLabel(x.day), "Frisches für die Gerichte ab diesem Tag. Fleisch und Fisch kannst du alternativ schon im Haupteinkauf kaufen und einfrieren."]);
+    : [x.id, (n > 1 ? "Zweiter Zwischeneinkauf · " : "Zwischeneinkauf · ") + dayLabel(x.day), "Frisches für die Gerichte ab diesem Tag."]);
   const sum = l => l.reduce((a, i) => a + i.eur, 0);
   const total = sum(items);
   const listed = new Set(items.map(i => i.id));
@@ -1165,7 +1187,7 @@ function renderShopping() {
   }).join("");
   $("#shopping").innerHTML = html
     ? `<p class="shop-total">Geschätzt ca. <b>${fmtEur(total)}</b>${skipped.length ? `, ohne ${skipped.length} ${skipped.length === 1 ? "Zutat" : "Zutaten"} aus dem Vorrat` : ""}.</p>
-       <p class="hint">Nach verbrauchter Menge gerechnet; ganze Packungen können mehr kosten, der Rest bleibt dann im Vorrat. Tipp auf einen Preis, um ihn zu ändern. Ein ? heißt: nicht in der Preistabelle, grob geschätzt.</p>` + html
+       <p class="hint">Tipp auf einen Preis, um ihn zu ändern.</p>` + html
     : '<p class="hint">Alles da, nichts einzukaufen.</p>';
 }
 
@@ -1190,11 +1212,11 @@ function renderSettings() {
   $("#times").innerHTML = DAYS.map((d, i) => `<label>${d}<input type="number" min="0" max="240" step="5" data-time="${i}" value="${state.week.times[i]}"></label>`).join("");
   $("#always-list").innerHTML = state.pantry.always.length
     ? state.pantry.always.slice().sort((a, b) => pantryLabel(a).localeCompare(pantryLabel(b), "de")).map(k => `<span class="chip">${esc(pantryLabel(k))} <button class="link small" data-unalways="${esc(k)}" aria-label="${esc(pantryLabel(k))} entfernen">×</button></span>`).join(" ")
-    : '<p class="hint">Noch nichts eingetragen. Tipp oben etwas ein oder nimm bei der Vorrats-Abfrage den ★.</p>';
+    : '<p class="hint">Noch nichts eingetragen.</p>';
   const hid = Object.keys(state.hidden);
   $("#hidden-list").innerHTML = hid.length
     ? hid.map(id => `<span class="chip">${esc(state.hidden[id])} <button class="link small" data-unhide="${esc(id)}" title="Wieder vorschlagen">×</button></span>`).join(" ")
-    : '<p class="hint">Keine. Bei einem Rezept auf „Rauswerfen“ tippen oder es nach dem Ersetzen im Wochenplan löschen, dann wird es nicht mehr vorgeschlagen.</p>';
+    : '<p class="hint">Keine.</p>';
   const pk = Object.keys(state.prices).sort();
   $("#price-list").innerHTML = pk.length
     ? pk.map(k => { const x = state.prices[k]; return `<span class="chip"><button class="link small" data-price="${esc(k)}" data-pname="${esc(x.name || k)}">${esc(x.name || k)}: ${priceText(k, x)}</button> <button class="link small" data-unprice="${esc(k)}" title="Wieder schätzen">×</button></span>`; }).join(" ")
@@ -1378,7 +1400,7 @@ function refreshAll() {
 }
 
 function bindGlobal() {
-  bindBackButton(); bindMenu();
+  bindBackButton(); bindMenu(); bindSheets();
   $all("nav button").forEach(b => b.addEventListener("click", () => { switchTab(b.dataset.tab); setMenu(false); }));
   $("#modal-close").addEventListener("click", closeModal);
   $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
@@ -1423,10 +1445,6 @@ function bindGlobal() {
   $("#shop-day2").addEventListener("change", e => { state.week.shopDay2 = Number(e.target.value); save(); });
   $("#plan-days").addEventListener("change", e => setPlanDays(Number(e.target.value)));
   $("#autoplan").addEventListener("click", autoPlan);
-  $("#plan-filter-edit").addEventListener("click", () => {
-    switchTab("vorschlaege");
-    const box = $("#tab-vorschlaege .filters"); box.open = true; box.scrollIntoView();
-  });
   $("#quick-slots").addEventListener("change", e => { const k = e.target.dataset.quick; if (k) toggleQuick(k, e.target.checked); });
   $("#quick-max").addEventListener("change", e => { state.quick.max = Number(e.target.value); save(); renderPlan(); });
   $("#quick-cold").addEventListener("change", e => { state.quick.cold = e.target.checked; save(); renderPlan(); });

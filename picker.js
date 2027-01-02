@@ -2,8 +2,7 @@
    - Jedes <select> öffnet beim Antippen ein Blatt im Stil der App. Das <select> bleibt die Quelle der Wahrheit
      und meldet wie gewohnt "input" und "change".
    - Die Küche wird über Bilder gewählt (kuechen/).
-   - <select data-seg> (2 bis 3 Möglichkeiten) wird zu nebeneinanderliegenden Knöpfen ohne Blatt.
-   - Reiter über den Rezepten (#tabs): auswählen, Trefferzahl sehen, direkt anwenden. */
+   - <select data-seg> (2 bis 3 Möglichkeiten) wird zu nebeneinanderliegenden Knöpfen ohne Blatt. */
 "use strict";
 
 // ------------------------------------------------------------------ Bilder je Küche
@@ -30,8 +29,7 @@ const Picker = (function () {
     box.addEventListener("click", e => {
       if (e.target === box || e.target.closest(".pk-close")) { close(); return; }
       const o = e.target.closest("[data-i]");
-      if (o) { pick(cur.options[Number(o.dataset.i)]); return; }
-      if (e.target.closest("#pk-go")) { const c = cur; close(); c.onGo(c.value); }
+      if (o) { const c = cur; close(); c.onPick(c.options[Number(o.dataset.i)].v); }
     });
     box.addEventListener("input", e => { if (e.target.id === "pk-q") search(e.target.value); });
     // Escape soll nur dieses Blatt schließen, nicht auch das Rezept darunter
@@ -48,8 +46,7 @@ const Picker = (function () {
     return `<button type="button" role="radio" aria-checked="${on}" class="${on ? "on" : ""}" data-i="${i}" ${o.disabled ? "disabled" : ""}>${pic}<span class="pk-name">${esc(o.label)}${count}</span></button>`;
   }
 
-  /* options: [{ v, label, count, pics, disabled }], kind: "pics" | "list" | "grid"
-     Mit onGo bleibt das Blatt offen, bis unten auf den Knopf getippt wird, sonst schließt es beim Auswählen. */
+  /* options: [{ v, label, count, pics, disabled }], kind: "pics" | "list" */
   function open(cfg) {
     if (!box) build();
     if (box.open) return;
@@ -58,35 +55,17 @@ const Picker = (function () {
     box.innerHTML = `<div class="pk-in">
       <div class="pk-head"><h2 id="pk-title">${esc(cfg.title)}</h2><button type="button" class="pk-close" aria-label="Schließen">×</button></div>
       ${cfg.options.length > 15 ? '<input type="search" id="pk-q" placeholder="Suchen" aria-label="Liste durchsuchen">' : ""}
-      <div class="pk-opts" role="radiogroup" aria-labelledby="pk-title">${cfg.options.map(optionHtml).join("")}</div>
-      ${cfg.onGo ? '<button type="button" id="pk-go"></button>' : ""}</div>`;
+      <div class="pk-opts" role="radiogroup" aria-labelledby="pk-title">${cfg.options.map(optionHtml).join("")}</div></div>`;
     box.showModal();
     document.body.classList.add("picker-open");
     const on = box.querySelector(".on");
     if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: "nearest" }); }
-    if (cfg.onGo) updateGo();
     syncModalHistory();
   }
 
   function search(q) {
     const words = q.trim().toLowerCase();
     box.querySelectorAll("[data-i]").forEach(b => b.classList.toggle("hidden", !cur.options[Number(b.dataset.i)].label.toLowerCase().includes(words)));
-  }
-
-  function updateGo() {
-    const n = cur.count(cur.value), go = box.querySelector("#pk-go");
-    go.textContent = n ? `${fmt(n)} ${n === 1 ? "Rezept" : "Rezepte"} zeigen` : "Kein Rezept passt";
-    go.disabled = !n;
-  }
-
-  function pick(o) {
-    if (!cur.onGo) { const c = cur; close(); c.onPick(o.v); return; }
-    cur.value = o.v;
-    box.querySelectorAll("[data-i]").forEach(b => {
-      const on = cur.options[Number(b.dataset.i)] === o;
-      b.classList.toggle("on", on); b.setAttribute("aria-checked", on);
-    });
-    updateGo();
   }
 
   function isOpen() { return !!(box && box.open); }
@@ -164,50 +143,12 @@ function syncSegments() {
   });
 }
 
-// ------------------------------------------------------------------ Reiter über den Rezepten
-
-const TABS = {
-  cui: { name: "Küche", title: "Worauf hast du Lust?", off: "all", kind: "pics", word: v => v },
-  minP: { name: "Eiweiß", title: "Wie viel Eiweiß pro Mahlzeit?", off: 0, steps: [30, 40, 50, 60, 70, 80, 100], word: v => `ab ${fmt(v)} g` },
-  maxTime: { name: "Zeit", title: "Wie lange darf es dauern?", off: 0, steps: [15, 20, 30, 45, 60, 90], word: v => `bis ${fmt(v)} Min` },
-  maxPrice: { name: "Preis", title: "Was darf eine Mahlzeit kosten?", off: 0, steps: [2, 3, 4, 5, 6, 8, 10], word: v => `bis ${fmt(v, 2)} €` },
-  sort: { name: "Sortierung", title: "Was soll oben stehen?", kind: "list" },
-};
-
-function renderTabs() {
-  $("#tabs").innerHTML = Object.keys(TABS).map(k => {
-    const t = TABS[k], v = state.filters[k], on = k !== "sort" && v !== t.off;
-    return `<button type="button" data-tabfilter="${k}" class="${on ? "on" : ""}" aria-haspopup="dialog"${on ? ` aria-label="${t.name}: ${esc(t.word(v))}"` : ""}>${on ? esc(t.word(v)) : t.name}</button>`;
-  }).join("");
-}
-
-function openTab(k) {
-  const t = TABS[k];
-  const now = Object.assign({}, draft || state.filters);
-  let options;
-  if (t.steps) {
-    // am Regler eingestellte Zwischenwerte mit anbieten
-    const steps = t.steps.concat(now[k] && !t.steps.includes(now[k]) ? [now[k]] : []).sort((a, b) => a - b);
-    options = [{ v: 0, label: "egal" }].concat(steps.map(v => ({ v, label: t.word(v) })));
-  } else {
-    options = selectOptions($(`[data-filter="${k}"]`));
-    if (k === "cui") options = withPics(options);
-  }
-  const terms = leftTerms();
-  Picker.open({
-    title: t.title, value: now[k], kind: t.kind || "grid", options,
-    count: v => withLeft(fitting(null, Object.assign({}, now, { [k]: v })), terms).length,
-    onGo: v => { setDraft(Object.assign({}, now, { [k]: v })); showFilters(); applyFilters(); },
-  });
-}
-
 (function bindPicker() {
   const target = e => { const s = e.target.closest && e.target.closest("select"); return s && !s.multiple && !s.disabled ? s : null; };
   // Das Öffnen der Standardliste hängt am mousedown (auf dem Handy erzeugt ihn der Browser beim Antippen)
   document.addEventListener("mousedown", e => { if (e.button === 0 && target(e)) e.preventDefault(); });
   document.addEventListener("click", e => {
-    const s = target(e); if (s) { e.preventDefault(); openSelect(s); return; }
-    const t = e.target.closest("[data-tabfilter]"); if (t) openTab(t.dataset.tabfilter);
+    const s = target(e); if (s) { e.preventDefault(); openSelect(s); }
   });
   document.addEventListener("keydown", e => {
     if (!target(e) || !["Enter", " ", "ArrowDown", "ArrowUp", "F4"].includes(e.key)) return;

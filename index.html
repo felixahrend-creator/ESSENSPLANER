@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#f1f2f0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Essensplaner">
@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20270102d">
+  <link rel="stylesheet" href="style.css?v=20270102e">
 </head>
 <body>
   <header class="top">
@@ -31,114 +31,45 @@
 
   <main>
     <section id="tab-vorschlaege" class="tab active">
-      <div class="page-head"><h2 class="page-title" id="cards-title">Was gibt's heute?</h2><p class="meta" id="result-info"></p></div>
-      <div id="tabs" class="tabs"></div>
-      <details class="filters">
-        <summary>Alle Filter <span id="filter-count" class="count"></span></summary>
-        <form id="filter-form" autocomplete="off">
-        <div class="filter-grid">
-          <label>Eiweiß pro Mahlzeit (deine Portion): <b data-out="minP"></b>
-            <input type="range" min="0" max="120" step="5" data-filter="minP"></label>
-          <label>Eiweiß pro 100 kcal: <b data-out="minDens"></b>
-            <input type="range" min="0" max="15" step="0.5" data-filter="minDens"></label>
-          <label>Zubereitungszeit: <b data-out="maxTime"></b>
-            <input type="range" min="0" max="120" step="5" data-filter="maxTime"></label>
-          <div class="field" role="group" aria-label="Komplexität höchstens"><span>Komplexität höchstens</span>
-            <select data-seg data-filter="maxCx"><option value="3">egal</option><option value="1">einfach</option><option value="2">mittel</option></select></div>
-          <label>Bewertung der Seite: <b data-out="minRating"></b>
-            <input type="range" min="0" max="5" step="0.5" data-filter="minRating"></label>
-          <label>Gesundheit: <b data-out="minHealth"></b>
-            <input type="range" min="1" max="5" step="1" data-filter="minHealth"></label>
-          <label>Preis pro Mahlzeit: <b data-out="maxPrice"></b>
-            <input type="range" min="0" max="15" step="0.5" data-filter="maxPrice"></label>
-          <div class="field" role="group" aria-label="Sprache"><span>Sprache</span>
-            <select data-seg data-filter="lang"><option value="all">egal</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
-          <label>Quelle
-            <select data-filter="src"><option value="all">egal</option></select></label>
-          <label>Küche
-            <select data-filter="cui"><option value="all">egal</option></select></label>
-          <label>Suche
-            <input type="search" placeholder="z.B. Hähnchen, Curry …" enterkeyhint="search" data-filter="q"></label>
-          <label class="row"><span><input type="checkbox" data-filter="veg"> nur vegetarisch (ohne Fleisch und Fisch)</span></label>
-          <label class="row"><span><input type="checkbox" data-filter="warm"> nur warme Gerichte (ohne Salate, Sandwiches)</span></label>
-          <label class="row"><span><input type="checkbox" data-filter="onlyLib"> nur aus meiner Bibliothek</span></label>
-          <label>Sortieren nach
-            <select data-filter="sort">
-              <option value="p">Eiweiß pro Mahlzeit</option>
-              <option value="dens">Eiweiß pro 100 kcal</option>
-              <option value="time">Zubereitungszeit</option>
-              <option value="rating">Bewertung</option>
-              <option value="health">Gesundheit</option>
-              <option value="cx">Komplexität</option>
-              <option value="price">Preis (günstigste zuerst)</option>
-              <option value="offer">Angebote (größte Ersparnis zuerst)</option>
-              <option value="mine">Meine Bewertung</option>
-              <option value="new">Neueste</option>
-            </select></label>
-        </div>
-        <p class="meta hidden" id="diet-line"><span id="diet-summary"></span> <button type="button" class="link" id="diet-edit">ändern</button></p>
-        <button type="button" class="link" id="reset-filters">Filter zurücksetzen</button>
-        <div class="filter-bar" id="filter-bar">
-          <span id="filter-pending" role="status"></span>
-          <button type="submit" id="apply-filters">Rezepte suchen</button>
-        </div>
+      <div class="page-head"><h2 class="page-title" id="cards-title">Was gibt's heute?</h2><p class="meta" id="result-info" role="status"></p></div>
+      <div class="search-row">
+        <form id="left-form" autocomplete="off">
+          <input type="text" id="left-input" list="left-options" placeholder="Was hast du übrig?" aria-label="Was hast du übrig?" enterkeyhint="search">
+          <button type="submit" aria-label="Nach Resten suchen"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
         </form>
-      </details>
-      <form id="left-form" class="left-box" autocomplete="off">
-        <label for="left-input">Was hast du übrig?</label>
-        <div class="left-row">
-          <input type="text" id="left-input" list="left-options" placeholder="z.B. Kartoffeln, Möhren" enterkeyhint="search">
-          <button type="submit">Suchen</button>
-        </div>
-        <datalist id="left-options"></datalist>
-        <div id="left-chips" class="left-chips"></div>
-        <p class="meta hidden" id="left-info"></p>
-      </form>
-      <p id="filter-done" class="filter-done hidden" role="status"></p>
+        <button type="button" id="filter-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span id="filter-count"></span></button>
+      </div>
+      <datalist id="left-options"></datalist>
+      <div id="left-chips" class="left-chips"></div>
+      <p class="meta hidden" id="left-info"></p>
       <div id="cards" class="cards"></div>
       <button id="more" class="secondary hidden">Mehr anzeigen</button>
     </section>
 
     <section id="tab-bibliothek" class="tab">
       <div class="page-head"><h2 class="page-title">Meine Rezeptkiste</h2><p class="meta" id="lib-info"></p></div>
-      <div class="plan-head">
-        <button id="new-recipe">Eigenes Rezept anlegen</button>
-        <label>Zeigen <select id="lib-view">
+      <div class="list">
+        <label class="li">Zeigen <select id="lib-view">
           <option value="all">alles</option><option value="saved">gemerkte</option><option value="own">eigene</option><option value="rated">bewertete</option></select></label>
-        <label>Sortieren <select id="lib-sort">
+        <label class="li">Sortieren <select id="lib-sort">
           <option value="rating">meine Bewertung</option><option value="cooked">zuletzt gekocht</option><option value="name">Name</option><option value="p">Eiweiß</option><option value="price">Preis</option></select></label>
       </div>
-      <p class="hint">Hier landen deine eigenen Rezepte, gemerkte Rezepte und alles, was du nach dem Kochen bewertest. Gemerkte Rezepte bleiben auch dann, wenn sie online verschwinden. Unter „Vorschläge“ kannst du mit „nur aus meiner Bibliothek“ nur daraus planen.</p>
+      <button id="new-recipe" class="wide">Eigenes Rezept anlegen</button>
       <div id="lib-cards" class="cards"></div>
     </section>
 
     <section id="tab-plan" class="tab">
       <div class="page-head"><h2 class="page-title" id="plan-title">Diese Woche</h2><p class="meta" id="plan-cost"></p></div>
-      <div class="plan-head">
-        <label>Plan ab <input type="date" id="week-start"></label>
-        <label>Zeitraum <select id="plan-days"></select></label>
-        <label>Zwischeneinkauf am <select id="shop-day"></select></label>
-        <label id="shop-day2-box" class="hidden">Zweiter am <select id="shop-day2"></select></label>
-        <button id="autoplan">Plan automatisch füllen</button>
-        <button id="clear-plan" class="secondary">Plan leeren</button>
+      <div class="list">
+        <label class="li">Plan ab <input type="date" id="week-start"></label>
+        <label class="li">Zeitraum <select id="plan-days"></select></label>
+        <label class="li">Zwischeneinkauf <select id="shop-day"></select></label>
+        <label class="li hidden" id="shop-day2-box">Zweiter Zwischeneinkauf <select id="shop-day2"></select></label>
+        <button type="button" class="li go" id="plan-filter-edit" aria-haspopup="dialog"><span>Filter<small id="plan-filter-list"></small></span><span class="val" id="plan-filter-info"></span></button>
+        <button type="button" class="li go" id="quick-open" aria-haspopup="dialog"><span>Lückenfüller</span><span class="val" id="quick-sum"></span></button>
       </div>
-      <div class="plan-filters" id="plan-filters">
-        <b>Automatisch füllen nutzt deine Filter</b>
-        <ul id="plan-filter-list"></ul>
-        <p id="plan-filter-info"></p>
-        <button type="button" class="small secondary" id="plan-filter-edit">Filter ändern</button>
-      </div>
-      <p class="hint">Abends wird für 2 Mahlzeiten gekocht, die Reste gibt es am nächsten Tag mittags. Bereits geplante Gerichte bleiben beim Füllen stehen. Keine Lust auf eins davon? „Ersetzen“ auf dem Zettel sucht mit deinen aktuellen Filtern ein neues. Danach kannst du das alte Rezept unten mit „Rezept löschen“ für immer loswerden. Die Kochzeit pro Wochentag kommt aus den Einstellungen, ist im Filter eine kürzere Zeit gewählt, gilt die kürzere.</p>
-      <details class="filters" id="quick-box">
-        <summary>Lückenfüller: <span id="quick-sum"></span></summary>
-        <p class="hint">Für Mahlzeiten, bei denen es sehr schnell gehen muss. Hier ankreuzen, dann setzt „Plan automatisch füllen“ dort nur sehr schnelle Gerichte ein. Die Auswahl bleibt, auch wenn du den Plan leerst.</p>
-        <div id="quick-slots"></div>
-        <div class="form-row">
-          <label>Höchstens <select id="quick-max"><option value="10">10 Min</option><option value="15">15 Min</option><option value="20">20 Min</option><option value="25">25 Min</option></select></label>
-        </div>
-        <label class="row"><span><input type="checkbox" id="quick-cold"> auch kalte Gerichte (Salate, Sandwiches)</span></label>
-        <p class="meta" id="quick-info"></p>
-      </details>
+      <button id="autoplan" class="wide">Plan automatisch füllen</button>
+      <button id="clear-plan" class="link">Plan leeren</button>
       <div id="plan-grid" class="plan-grid"></div>
       <div id="freezer"></div>
     </section>
@@ -155,27 +86,34 @@
     <section id="tab-einstellungen" class="tab">
       <div class="page-head"><h2 class="page-title">Einstellungen</h2></div>
       <h2>Deine Portion</h2>
-      <p class="hint">Rezeptportionen sind meist zu klein. Hier stellst du ein, wie viel eine Mahlzeit für dich ist.</p>
+      <div class="panel">
+      <p class="hint">Wie viel ist eine Mahlzeit für dich?</p>
       <div class="settings-grid">
         <label><input type="radio" name="pmode" value="factor"> Faktor: <input type="number" id="factor" min="0.5" max="4" step="0.1"> × Rezeptportion</label>
         <label><input type="radio" name="pmode" value="kcal"> Kalorienziel: <input type="number" id="kcal-meal" min="300" max="2500" step="50"> kcal pro Mahlzeit</label>
         <label>Eiweißziel pro Tag: <input type="number" id="protein-day" min="0" max="400" step="5"> g</label>
       </div>
+      </div>
       <h2>Kochzeit pro Wochentag</h2>
-      <p class="hint">Maximale Zeit fürs Abendessen in Minuten (0 = egal). Gilt beim automatischen Planen.</p>
+      <div class="panel">
+      <p class="hint">In Minuten, 0 = egal.</p>
       <div id="times" class="times"></div>
+      </div>
       <h2 id="diet-head">Allergene &amp; Unverträglichkeiten</h2>
+      <div class="panel">
       <div class="diet">
-        <p class="hint">Rezepte mit angehakten Allergenen werden nicht vorgeschlagen und nicht automatisch eingeplant.</p>
+        <p class="hint">Angehaktes wird nicht vorgeschlagen.</p>
         <div id="diet-list" class="diet-list"></div>
         <label class="block">Weitere Zutaten meiden, mit Komma getrennt
           <input type="text" id="diet-words" placeholder="z.B. Koriander, cilantro"></label>
-        <p class="hint">Viele Rezepte sind englisch, trag das englische Wort am besten mit ein.</p>
+        <p class="hint">Am besten auch auf Englisch eintragen.</p>
         <label class="row"><input type="checkbox" id="diet-unsure"> <span>Auch unsichere Rezepte zeigen und einplanen (z.B. Brühe oder Gewürzmischung ohne genaue Angabe, unvollständige Zutatenliste), mit Hinweis „Bitte prüfen“</span></label>
-        <p class="hint">Automatisch aus dem Rezepttext erkannt, ohne Gewähr. Bei einer echten Allergie immer Originalrezept und Etiketten prüfen.</p>
+        <p class="hint">Automatisch erkannt, ohne Gewähr. Bei einer echten Allergie immer Original und Etikett prüfen.</p>
+      </div>
       </div>
       <h2>Vorrat</h2>
-      <p class="hint">Diese Zutaten hast du immer zu Hause, sie landen nie auf der Einkaufsliste.</p>
+      <div class="panel">
+      <p class="hint">Kommt nie auf die Einkaufsliste.</p>
       <form id="pantry-form" class="pantry-form" autocomplete="off">
         <input type="text" id="pantry-add" aria-label="Zutat für den Vorrat" placeholder="z.B. Salz, Olivenöl, Reis" enterkeyhint="done" autocapitalize="sentences">
         <button>Eintragen</button>
@@ -183,29 +121,39 @@
       <p id="pantry-msg" class="pantry-msg" role="status"></p>
       <div id="pantry-hits" class="pantry-hits"></div>
       <div id="always-list"></div>
+      </div>
       <h2>Angebote</h2>
-      <p class="hint">Die App holt die aktuellen Prospekt-Angebote (über Marktguru) für deine Postleitzahl und die angehakten Märkte. Passt ein Angebot zu einer Zutat, rechnet sie mit dem Angebotspreis statt mit der Schätzung, und Rezepte zeigen „im Angebot“.</p>
+      <div class="panel">
+      <p class="hint">Aktuelle Prospektpreise für deine Postleitzahl.</p>
       <label class="row"><input type="checkbox" id="offer-on"> <span>Angebote berücksichtigen</span></label>
       <label>Postleitzahl <input type="text" id="offer-zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="z.B. 50668"></label>
       <div id="offer-markets" class="offer-markets"></div>
       <p class="meta" id="offer-status" role="status"></p>
       <button class="secondary" id="offer-refresh">Angebote jetzt neu laden</button>
+      </div>
       <h2>Eigene Preise</h2>
-      <p class="hint">Die Preise sind grob geschätzt (Discounter, Ende 2026). Such hier eine Zutat und tipp sie an, um ihren Preis zu ändern. Das geht auch direkt im Rezept und in der Einkaufsliste: einfach auf den Preis tippen.</p>
+      <div class="panel">
+      <p class="hint">Zutat suchen und antippen, um den Preis zu ändern.</p>
       <form id="price-form" class="pantry-form" autocomplete="off">
         <input type="search" id="price-search" aria-label="Zutat suchen, um ihren Preis zu ändern" placeholder="z.B. Hähnchen, Feta, Reis" enterkeyhint="search">
       </form>
       <div id="price-hits" class="price-hits"></div>
       <h3>Von dir geändert</h3>
       <div id="price-list"></div>
+      </div>
       <h2>Rausgeworfene Rezepte</h2>
-      <p class="hint">Diese Rezepte werden nicht mehr vorgeschlagen, auch nicht nach dem nächsten Rezept-Update. Mit × holst du eins zurück.</p>
+      <div class="panel">
+      <p class="hint">Mit × holst du ein Rezept zurück.</p>
       <div id="hidden-list"></div>
+      </div>
       <h2>Automatische Sicherung (GitHub)</h2>
+      <div class="panel">
       <div id="sync-box"></div>
+      </div>
       <h2>Daten</h2>
+      <div class="panel">
       <p class="meta" id="data-info"></p>
-      <p class="hint">Ohne automatische Sicherung sind Plan, Einstellungen, Vorrat und deine Bibliothek nur auf diesem Gerät gespeichert. Um sie z.B. vom Laptop aufs Handy zu bringen: hier exportieren und auf dem anderen Gerät importieren. Der Import ersetzt die Daten dort.</p>
+      <p class="hint">Ohne Sicherung liegen deine Daten nur auf diesem Gerät. Ein Import ersetzt die Daten dort.</p>
       <div class="data-actions">
         <button id="share-data" class="secondary hidden">Daten senden (z.B. per Mail an dich)</button>
         <button id="export" class="secondary">Als Datei speichern</button>
@@ -213,13 +161,82 @@
         <button id="copy-data" class="secondary">Als Text kopieren</button>
         <button id="paste-data" class="secondary">Text einfügen</button>
       </div>
+      </div>
       <div id="install-box" class="hidden">
         <h2>Als App installieren</h2>
-        <p class="hint">Dann startet der Essensplaner wie eine App, ohne Browserleiste, und funktioniert auch ohne Internet.</p>
+      <div class="panel">
+        <p class="hint">Startet ohne Browserleiste und geht auch offline.</p>
         <button id="install">App installieren</button>
+      </div>
       </div>
     </section>
   </main>
+
+  <dialog id="filter-sheet" class="sheet" aria-labelledby="fs-title">
+    <form id="filter-form" autocomplete="off">
+      <div class="pk-head"><h2 id="fs-title">Filter</h2><button type="button" class="pk-close" data-close aria-label="Schließen">×</button></div>
+      <div class="sheet-body">
+        <div class="list">
+          <label class="li">Küche <select data-filter="cui" data-title="Worauf hast du Lust?"><option value="all">egal</option></select></label>
+          <label class="li">Sortieren nach <select data-title="Sortieren nach" data-filter="sort">
+              <option value="p">Eiweiß pro Mahlzeit</option>
+              <option value="dens">Eiweiß pro 100 kcal</option>
+              <option value="time">Zubereitungszeit</option>
+              <option value="rating">Bewertung</option>
+              <option value="health">Gesundheit</option>
+              <option value="cx">Komplexität</option>
+              <option value="price">Preis (günstigste zuerst)</option>
+              <option value="offer">Angebote (größte Ersparnis zuerst)</option>
+              <option value="mine">Meine Bewertung</option>
+              <option value="new">Neueste</option>
+            </select></label>
+          <label class="li">Quelle <select data-filter="src" data-title="Quelle"><option value="all">egal</option></select></label>
+          <label class="li">Suche <input type="search" placeholder="z.B. Curry" enterkeyhint="search" data-filter="q"></label>
+        </div>
+        <div class="list sliders">
+          <label><span class="fl">Eiweiß pro Mahlzeit <b data-out="minP"></b></span>
+            <input type="range" min="0" max="120" step="5" data-filter="minP"></label>
+          <label><span class="fl">Zubereitungszeit <b data-out="maxTime"></b></span>
+            <input type="range" min="0" max="120" step="5" data-filter="maxTime"></label>
+          <label><span class="fl">Preis pro Mahlzeit <b data-out="maxPrice"></b></span>
+            <input type="range" min="0" max="15" step="0.5" data-filter="maxPrice"></label>
+          <label><span class="fl">Bewertung <b data-out="minRating"></b></span>
+            <input type="range" min="0" max="5" step="0.5" data-filter="minRating"></label>
+          <label><span class="fl">Gesundheit <b data-out="minHealth"></b></span>
+            <input type="range" min="1" max="5" step="1" data-filter="minHealth"></label>
+          <label><span class="fl">Eiweiß pro 100 kcal <b data-out="minDens"></b></span>
+            <input type="range" min="0" max="15" step="0.5" data-filter="minDens"></label>
+        </div>
+        <div class="list sliders">
+          <div class="field" role="group" aria-label="Komplexität höchstens"><span>Komplexität höchstens</span>
+            <select data-seg data-filter="maxCx"><option value="3">egal</option><option value="1">einfach</option><option value="2">mittel</option></select></div>
+          <div class="field" role="group" aria-label="Sprache"><span>Sprache</span>
+            <select data-seg data-filter="lang"><option value="all">egal</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
+        </div>
+        <div class="list">
+          <label class="switch">Nur vegetarisch<input type="checkbox" data-filter="veg"></label>
+          <label class="switch">Nur warme Gerichte<input type="checkbox" data-filter="warm"></label>
+          <label class="switch">Nur aus meiner Bibliothek<input type="checkbox" data-filter="onlyLib"></label>
+        </div>
+        <p class="meta hidden" id="diet-line"><span id="diet-summary"></span> <button type="button" class="link" id="diet-edit">ändern</button></p>
+        <button type="button" class="link" id="reset-filters">Alle zurücksetzen</button>
+      </div>
+      <button type="submit" id="apply-filters">Rezepte zeigen</button>
+    </form>
+  </dialog>
+
+  <dialog id="quick-sheet" class="sheet small" aria-labelledby="qs-title">
+    <div class="pk-head"><h2 id="qs-title">Lückenfüller</h2><button type="button" class="pk-close" data-close aria-label="Schließen">×</button></div>
+    <div class="sheet-body">
+      <p class="meta">Wann muss es besonders schnell gehen?</p>
+      <div class="list sliders"><div id="quick-slots"></div></div>
+      <div class="list">
+        <label class="li">Höchstens <select id="quick-max"><option value="10">10 Min</option><option value="15">15 Min</option><option value="20">20 Min</option><option value="25">25 Min</option></select></label>
+        <label class="switch">Auch kalte Gerichte<input type="checkbox" id="quick-cold"></label>
+      </div>
+      <p class="meta" id="quick-info"></p>
+    </div>
+  </dialog>
 
   <div id="undo-bar" class="undo-bar hidden" role="status"></div>
 
@@ -230,18 +247,18 @@
     </div>
   </div>
 
-  <script src="aisles.js?v=20270102d"></script>
-  <script src="prices.js?v=20270102d"></script>
-  <script src="allergens.js?v=20270102d"></script>
-  <script src="vegetarisch.js?v=20270102d"></script>
-  <script src="library.js?v=20270102d"></script>
-  <script src="zutaten.js?v=20270102d"></script>
-  <script src="reste.js?v=20270102d"></script>
-  <script src="vorrat.js?v=20270102d"></script>
-  <script src="angebote.js?v=20270102d"></script>
-  <script src="picker.js?v=20270102d"></script>
-  <script src="app.js?v=20270102d"></script>
-  <script src="sync.js?v=20270102d"></script>
+  <script src="aisles.js?v=20270102e"></script>
+  <script src="prices.js?v=20270102e"></script>
+  <script src="allergens.js?v=20270102e"></script>
+  <script src="vegetarisch.js?v=20270102e"></script>
+  <script src="library.js?v=20270102e"></script>
+  <script src="zutaten.js?v=20270102e"></script>
+  <script src="reste.js?v=20270102e"></script>
+  <script src="vorrat.js?v=20270102e"></script>
+  <script src="angebote.js?v=20270102e"></script>
+  <script src="picker.js?v=20270102e"></script>
+  <script src="app.js?v=20270102e"></script>
+  <script src="sync.js?v=20270102e"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
