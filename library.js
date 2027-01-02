@@ -92,6 +92,7 @@ function migrateShopKeys() {
   }
 }
 
+let indexPrices = ""; // eigene Preise, mit denen zuletzt gerechnet wurde
 function rebuildIndex() {
   const lib = state.lib || {};
   migrateShopKeys();
@@ -118,7 +119,9 @@ function rebuildIndex() {
     if (state.ratings[id] && !state.ratings[r.id]) { state.ratings[r.id] = state.ratings[id]; delete state.ratings[id]; }
     if (state.hidden[id]) { state.hidden[r.id] = state.hidden[id]; delete state.hidden[id]; }
   }
-  clearPriceCache();
+  // Merken oder Löschen ändert keine Preise, der Zwischenspeicher bleibt dann stehen
+  const prices = JSON.stringify(state.prices || {});
+  if (prices !== indexPrices) { indexPrices = prices; clearPriceCache(); }
 }
 
 function inLib(id) { return !!(state.lib && state.lib[id]); }
@@ -422,7 +425,7 @@ function recipePriceDialog(id, idx, meals) {
 
 // Alles neu zeichnen, was Preise zeigt
 function refreshPrices() {
-  renderPlan(); renderCards();
+  renderPlan(); renderCards(); warmUp();
   const a = document.querySelector(".tab.active");
   if (a && a.id === "tab-einkauf") renderShopping();
   if (a && a.id === "tab-einstellungen") renderSettings();

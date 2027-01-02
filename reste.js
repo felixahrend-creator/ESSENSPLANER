@@ -71,7 +71,20 @@ function leftLineHit(i, term) {
   const s = shopNameOf(i);
   return term.keys.has(s.key) || !!term.word && (" " + shopNorm(i.n || i.t)).includes(" " + term.word);
 }
-function usesLeft(r, term) { return r.ing.some(i => leftLineHit(i, term)); }
+// Einkaufsnamen eines Rezepts, gemerkt: Die Suche geht bei jedem Rest mehrmals über alle Rezepte
+const leftKeys = new WeakMap(); // Rezept -> { ing, keys, names }; names = Vorschläge beim Tippen, ing zeigt, ob sich die Zutatenliste geändert hat
+function leftInfoOf(r) {
+  let x = leftKeys.get(r);
+  if (!x || x.ing !== r.ing) {
+    const s = r.ing.map(shopNameOf), uniq = l => Array.from(new Set(l));
+    x = { ing: r.ing, keys: uniq(s.map(y => y.key)), names: uniq(s.filter(y => y.e && y.e.aisle !== "gewuerz").map(y => y.name)) };
+    leftKeys.set(r, x);
+  }
+  return x;
+}
+function usesLeft(r, term) {
+  return leftInfoOf(r).keys.some(k => term.keys.has(k)) || !!term.word && r.ing.some(i => leftLineHit(i, term));
+}
 
 function leftTerms() { return (state.left.items || []).map(leftTerm); }
 function leftCount(r, terms) { return terms.filter(t => usesLeft(r, t)).length; }
@@ -112,9 +125,13 @@ function renderLeft() {
     `<button type="button" class="left-chip" data-left="${i}" aria-label="${esc(n)} entfernen">${esc(n)} <span aria-hidden="true">×</span></button>`).join("");
 }
 // Vorschläge beim Tippen: was in den geladenen Rezepten vorkommt, Häufiges zuerst
+let leftOptionsFor = ""; // teuer, deshalb nur neu, wenn Rezepte dazukommen oder wegfallen
 function fillLeftOptions() {
+  const ids = RECIPES.map(r => r.id).join();
+  if (leftOptionsFor === ids) return;
+  leftOptionsFor = ids;
   const n = {};
-  RECIPES.forEach(r => new Set(r.ing.map(i => shopNameOf(i)).filter(s => s.e && s.e.aisle !== "gewuerz").map(s => s.name)).forEach(k => { n[k] = (n[k] || 0) + 1; }));
+  RECIPES.forEach(r => leftInfoOf(r).names.forEach(k => { n[k] = (n[k] || 0) + 1; }));
   const names = LEFT_GROUPS.map(g => g.name).concat(Object.keys(n).sort((a, b) => n[b] - n[a]));
   $("#left-options").innerHTML = Array.from(new Set(names)).map(x => `<option value="${esc(x)}">`).join("");
 }
