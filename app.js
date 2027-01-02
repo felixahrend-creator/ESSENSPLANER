@@ -1,6 +1,6 @@
 /* Essensplaner – läuft komplett im Browser. Rezepte kommen aus data/recipes.json,
    alle persönlichen Daten (Plan, Einstellungen, Vorrat, Bibliothek, Bewertungen, Preise) liegen im localStorage.
-   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js · Allergene: allergens.js · Vegetarisch: vegetarisch.js · Reste: reste.js · Vorrat eintippen: vorrat.js */
+   Preise: prices.js · Bibliothek, eigene Rezepte, Bewertungen: library.js · Allergene: allergens.js · Vegetarisch: vegetarisch.js · Reste: reste.js · Vorrat eintippen: vorrat.js · Auswahllisten und Reiter: picker.js */
 "use strict";
 
 const STORE_KEY = "essensplaner.v1";
@@ -248,7 +248,7 @@ function applyFilters() {
       filtersApplied = true; shown = PAGE;
       renderOutputs(); renderCards();
     } finally { btn.disabled = false; btn.textContent = "Rezepte suchen"; }
-    if (isPhone()) $("#tab-vorschlaege .filters").open = false;
+    $("#tab-vorschlaege .filters").open = false;
     const done = $("#filter-done");
     done.classList.remove("flash"); void done.offsetWidth; done.classList.add("flash"); // Animation neu starten
     done.scrollIntoView({ block: "start" });
@@ -381,6 +381,7 @@ function renderOutputs() {
   $("#filter-count").textContent = draft ? "noch nicht angewendet" : n ? `${n} aktiv` : "";
   $("#filter-pending").textContent = draft ? "Geändert, gilt erst nach dem Suchen" : "";
   $("#filter-bar").classList.toggle("pending", !!draft);
+  syncSegments(); renderTabs(); // picker.js
 }
 
 // ------------------------------------------------------------------ Vorschläge
@@ -416,27 +417,25 @@ function offerLines(r) {
 }
 
 function kicker(r) {
-  const extra = isOwn(r.id) ? "" : isEdited(r.id) ? " · von dir angepasst" : inLib(r.id) ? " · gemerkt" : "";
+  const extra = isOwn(r.id) ? "" : isEdited(r.id) ? ", von dir angepasst" : inLib(r.id) ? ", gemerkt" : "";
   const cu = cuisineOf(r);
-  return esc(r.src) + (cu !== "Sonstige" ? " · " + esc(cu) : "") + extra;
+  return esc(r.src) + (cu !== "Sonstige" ? ", " + esc(cu) : "") + extra;
 }
 
 function cardHtml(r, terms) {
   const img = safeUrl(r.img);
   const own = isOwn(r.id);
   return `<article class="card" data-open="${esc(r.id)}">
-      <div class="pic">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg${own ? " own" : ""}">${own ? `<span>${esc(r.title)}</span>` : ""}</div>`}
-        <span class="stamp"><b>${fmt(myP(r))}</b><small>g Eiweiß</small></span></div>
+      <div class="pic">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg${own ? " own" : ""}">${own ? `<span>${esc(r.title)}</span>` : ""}</div>`}</div>
       <div class="body">
-        <span class="kicker">${kicker(r)}</span>
         <h3 data-open="${esc(r.id)}">${esc(r.title)}</h3>
+        <span class="kicker">${kicker(r)}</span>
         <span class="meta">Reicht für ${fmt(mealsFromRecipe(r), 1)} deiner Mahlzeiten</span>
         ${chips(r)}
         ${leftNote(r, terms || [])}
         ${dietNote(r)}
         <div class="actions">
           <button class="small" data-plan="${esc(r.id)}">Einplanen</button>
-          <button class="small secondary" data-open="${esc(r.id)}">Details</button>
           ${own ? "" : `<button class="small link save-btn${inLib(r.id) ? " on" : ""}" data-lib="${esc(r.id)}" title="${inLib(r.id) ? "Aus der Bibliothek entfernen" : "In der Bibliothek speichern"}">${inLib(r.id) ? "Gemerkt" : "Merken"}</button>`}
           ${own ? "" : `<button class="small link hide-btn" data-hide="${esc(r.id)}" title="Rezept nicht mehr vorschlagen">Rauswerfen</button>`}
         </div>
@@ -469,6 +468,7 @@ function renderCards() {
     ? `${list.length} von ${RECIPES.length} Rezepten passen${terms.length ? " zu deinen Resten und Filtern" : dietInfo()}${nHidden ? ` (${nHidden} rausgeworfen, wiederherstellen unter Einstellungen)` : ""}. Werte gelten für eine Mahlzeit in deiner Portionsgröße.`
     : "Noch keine Rezepte geladen.";
   cardList = list; cardTerms = terms;
+  $("#cards-title").textContent = state.filters.cui !== "all" ? state.filters.cui : "Was gibt's heute?";
   $("#cards").innerHTML = list.slice(0, shown).map(r => cardHtml(r, terms)).join("");
   $("#more").classList.toggle("hidden", list.length <= shown);
 }
@@ -536,7 +536,7 @@ function closeModal() { hideModal(); syncModalHistory(); }
 let leavingModal = false; // history.back() läuft asynchron und ist noch unterwegs
 function syncModalHistory() {
   if (leavingModal) return; // popstate gleicht danach ab
-  const open = !$("#modal").classList.contains("hidden");
+  const open = Picker.isOpen() || !$("#modal").classList.contains("hidden");
   const entry = !!(history.state && history.state.modal);
   if (open && !entry) history.pushState({ modal: true }, "");
   else if (!open && entry) { leavingModal = true; history.back(); }
@@ -545,7 +545,10 @@ function bindBackButton() {
   history.scrollRestoration = "manual"; // sonst springt die Seite beim Schließen
   window.addEventListener("popstate", () => {
     if (leavingModal) leavingModal = false;
-    else if (!(history.state && history.state.modal)) hideModal();
+    else if (!(history.state && history.state.modal)) {
+      if (Picker.isOpen()) { Picker.close(); return; } // nur die Auswahl schließen, das Rezept darunter bleibt offen
+      hideModal();
+    }
     syncModalHistory();
   });
   syncModalHistory(); // nach Neuladen mit offenem Fenster den übrigen Eintrag entfernen
@@ -610,7 +613,7 @@ function recipeDetail(id, meals) {
       ${rt.note ? `<p>${esc(rt.note)}</p>` : ""}</div>` : ""}
     ${r.pSrc != null ? `<p class="check-note">Die Quelle gibt ${fmt(r.pSrc)} g Eiweiß pro Portion an. Nach den Zutaten sind es eher ${fmt(r.p)} g, deshalb rechnet die App mit ${fmt(r.p)} g.</p>` : ""}
     ${r.servSrc != null ? `<p class="check-note">Die Quelle sagt ${fmt(r.servSrc)} Portionen, ihre Nährwerte passen aber zu ${fmt(r.servings)} ${r.servings === 1 ? "Portion" : "Portionen"} (nach den Zutaten nachgerechnet). Die App rechnet mit ${fmt(r.servings)}.</p>` : ""}
-    <h3 class="ing-head">Zutaten für <select id="detail-meals">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
+    <h3 class="ing-head">Zutaten für <select id="detail-meals" data-title="Wie viele Mahlzeiten?">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
       <small class="meta">(Faktor ${fmt(sc, 2)} aufs Rezept)</small></h3>
     <p class="meta">Alle ${meals} Mahlzeiten zusammen: ${fmt(myP(r) * meals)} g Eiweiß, ${fmt(myKcal(r) * meals)} kcal${r.pEst != null && r.pSrc == null ? ". Eiweiß mit den Zutaten gegengeprüft" : ""}.</p>
     <ul class="ing">${r.ing.map((i, n) => `<li${terms.some(t => leftLineHit(i, t)) ? ' class="left-hit"' : ""}><span>${ingLine(i, sc)}</span>${ingPrice(i, n, sc)}</li>`).join("")}</ul>
@@ -647,8 +650,8 @@ function planDialog(rid) {
   }
   openModal(`
     <h2>${esc(r.title)} einplanen</h2>
-    <p>Kochen am <select id="pd-day">${opts.join("")}</select></p>
-    <p>Wie viele Mahlzeiten? <select id="pd-meals">${[1, 2, 3, 4].map(n => `<option ${n === 2 ? "selected" : ""}>${n}</option>`).join("")}</select></p>
+    <p>Kochen am <select id="pd-day" data-title="Kochen am">${opts.join("")}</select></p>
+    <p>Wie viele Mahlzeiten? <select id="pd-meals" data-title="Wie viele Mahlzeiten?">${[1, 2, 3, 4].map(n => `<option ${n === 2 ? "selected" : ""}>${n}</option>`).join("")}</select></p>
     <p class="hint">Mahlzeit 1 gibt es am Abend, Mahlzeit 2 am nächsten Mittag. Alles darüber hinaus wird eingefroren und kann später eingeplant werden, ebenso Mahlzeit 2, wenn der nächste Mittag als Lückenfüller vorgesehen ist.</p>
     <button id="pd-ok">Einplanen</button>
   `);
@@ -857,7 +860,7 @@ function slotHtml(d, t) {
   const cid = state.plan.slots[key];
   if (!cid || !state.plan.cooks[cid]) {
     return isQuick(key)
-      ? `<div class="slot quick" data-slot="${key}"><span class="tag">Lückenfüller · bis ${slotMaxTime(key)} Min</span>+ Schnelles Gericht wählen</div>`
+      ? `<div class="slot quick" data-slot="${key}"><span class="tag">Lückenfüller, bis ${slotMaxTime(key)} Min</span>+ Schnelles Gericht wählen</div>`
       : `<div class="slot" data-slot="${key}"><span class="tag">frei</span>+ Gericht wählen</div>`;
   }
   const c = state.plan.cooks[cid];
@@ -867,10 +870,10 @@ function slotHtml(d, t) {
   const restPrev = t === "L" && slots[0] === (d - 1) + "A";
   const restLunch = t === "A" && slots[0] === d + "L";
   const cls = first ? "cook" : (restPrev || restLunch ? "rest" : "frozen");
-  const tag = first ? (isQuick(key) ? `Lückenfüller${r && r.time ? ` · ${r.time} Min` : ""}` : "kochen") + (c.meals > 1 ? ` · ${c.meals} Mahlzeiten` : "")
+  const tag = first ? (isQuick(key) ? `Lückenfüller${r && r.time ? `, ${r.time} Min` : ""}` : "kochen") + (c.meals > 1 ? `, ${c.meals} Mahlzeiten` : "")
     : (restPrev ? "Reste vom Vortag" : restLunch ? "Reste vom Mittag" : "aus dem Gefrierfach");
-  return `<div class="slot filled ${cls}" data-slot="${key}"><span class="tag">${tag}</span><span class="n">${esc(r ? r.title : "Rezept nicht mehr vorhanden")}</span>
-    ${r ? `<span class="tag">${fmt(myP(r))} g Eiweiß · ${fmt(myKcal(r))} kcal</span>${dietNote(r)}` : ""}
+  return `<div class="slot filled ${cls}" data-slot="${key}">${r && safeUrl(r.img) ? `<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span class="tag">${tag}</span><span class="n">${esc(r ? r.title : "Rezept nicht mehr vorhanden")}</span>
+    ${r ? `<span class="tag">${fmt(myP(r))} g Eiweiß, ${fmt(myKcal(r))} kcal</span>${dietNote(r)}` : ""}
     ${first ? `<button type="button" class="small swap" data-swap="${esc(cid)}" aria-label="${esc(r ? r.title : "Gericht")} durch einen neuen Vorschlag ersetzen">Ersetzen</button>` : ""}</div>`;
 }
 
@@ -914,7 +917,7 @@ function slotDialog(key) {
     openModal(`
       <h2>${esc(r ? r.title : "Gericht")}</h2>
       <p class="meta">${dayLabel(d)} ${t === "L" ? "Mittag" : "Abend"}</p>
-      <p>Insgesamt kochen für <select id="sd-meals">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === c.meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
+      <p>Insgesamt kochen für <select id="sd-meals" data-title="Für wie viele Mahlzeiten kochen?">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === c.meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
       <span class="hint">(eingeplant: ${cookSlots(cid).length}, eingefroren: ${frozenLeft(cid)})</span></p>
       <p class="action-list">
         ${r ? `<button class="secondary" id="sd-open">Rezept ansehen</button>` : ""}
@@ -1415,7 +1418,6 @@ function bindGlobal() {
 (async function init() {
   bindGlobal(); bindFilters(); bindDiet(); bindLeft(); bindSettings();
   renderDiet();
-  if (isPhone()) $("#tab-vorschlaege .filters").open = false;
   showTab(savedTab()); // sofort anzeigen, Inhalt folgt nach dem Laden der Rezepte
   await loadData();
   ensureWeek();
