@@ -527,3 +527,15 @@ button.left-chip { background: var(--card); color: var(--ink); border: 1.5px sol
   .undo-bar.two span { flex: 1 0 100%; }
   .undo-bar.two button { flex: 1; min-height: 44px; }
 }
+
+/* Preise von Hand ändern: im Rezept und über die Suche in den Einstellungen */
+ul.ing li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+ul.ing li > span { min-width: 0; overflow-wrap: anywhere; }
+ul.ing .price { flex-shrink: 0; font-family: var(--mono); font-size: 13px; margin: -7px 0; padding: 7px 0 7px 10px; text-decoration-style: dotted; text-underline-offset: 3px; }
+.price-note { background: var(--note-y); padding: 8px 10px; border-radius: 3px; font-size: 14px; }
+.price-hits { max-width: 520px; margin: 10px 0 14px; }
+.price-hits:empty { margin: 0; }
+button.price-hit { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 10px 2px; background: none; color: var(--ink); border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; text-align: left; font-size: 15px; font-weight: 400; }
+.price-hit span { min-width: 0; overflow-wrap: anywhere; }
+.price-hit .val { flex-shrink: 0; max-width: 60%; text-align: right; font-family: var(--mono); font-size: 13px; }
+.price-hit small { display: block; font-family: var(--sans); font-size: 11px; color: var(--muted); }

@@ -532,6 +532,16 @@ function ingLine(i, sc) {
   return `<b>${esc(fmtAmount(i.q * sc, i.u))}</b> ${esc(i.n)}`;
 }
 
+// Preis hinter der Zutatenzeile, zum Antippen (recipePriceDialog in library.js)
+function ingPrice(i, n, sc) {
+  const key = i.k || String(i.n || "").toLowerCase();
+  if (!(i.q > 0) || !key) return "";
+  const s = shopNameOf(i);
+  if (!s.key || WATER.test(key) || WATER.test(s.name)) return "";
+  const p = ingredientPrice(key, i.q * sc, i.u, s.key);
+  return `<button class="link price" data-ingprice="${n}" title="Preis ändern" aria-label="Preis für ${esc(s.name)} ändern">${fmtEur(p.eur)}${p.known ? "" : "?"}</button>`;
+}
+
 function recipeDetail(id, meals) {
   const r = BY_ID[id]; if (!r) return;
   meals = meals || 2;
@@ -562,7 +572,8 @@ function recipeDetail(id, meals) {
     <h3 class="ing-head">Zutaten für <select id="detail-meals">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === meals ? "selected" : ""}>${n}</option>`).join("")}</select> Mahlzeiten
       <small class="meta">(Faktor ${fmt(sc, 2)} aufs Rezept)</small></h3>
     <p class="meta">Alle ${meals} Mahlzeiten zusammen: ${fmt(myP(r) * meals)} g Eiweiß, ${fmt(myKcal(r) * meals)} kcal${r.pEst != null && r.pSrc == null ? ". Eiweiß mit den Zutaten gegengeprüft" : ""}.</p>
-    <ul class="ing">${r.ing.map(i => `<li${terms.some(t => leftLineHit(i, t)) ? ' class="left-hit"' : ""}>${ingLine(i, sc)}</li>`).join("")}</ul>
+    <ul class="ing">${r.ing.map((i, n) => `<li${terms.some(t => leftLineHit(i, t)) ? ' class="left-hit"' : ""}><span>${ingLine(i, sc)}</span>${ingPrice(i, n, sc)}</li>`).join("")}</ul>
+    ${r.ing.some(i => i.q != null) ? '<p class="hint">Preis falsch? Tipp ihn an, um ihn zu ändern.</p>' : ""}
     ${vegNote(r)}
     ${allergenDetail(r)}
     ${r.steps && r.steps.length ? `<h3>Zubereitung</h3><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
@@ -579,6 +590,10 @@ function recipeDetail(id, meals) {
   $("#dt-rate").addEventListener("click", () => rateDialog(id));
   $("#dt-edit").addEventListener("click", () => editDialog(id));
   $("#detail-meals").addEventListener("change", e => recipeDetail(id, Number(e.target.value)));
+  $("#modal-body ul.ing").addEventListener("click", e => {
+    const b = e.target.closest("[data-ingprice]");
+    if (b) recipePriceDialog(id, Number(b.dataset.ingprice), meals);
+  });
 }
 
 function planDialog(rid) {
@@ -1136,8 +1151,9 @@ function renderSettings() {
     : '<p class="hint">Keine. Bei einem Rezept auf „Rauswerfen“ tippen oder es nach dem Ersetzen im Wochenplan löschen, dann wird es nicht mehr vorgeschlagen.</p>';
   const pk = Object.keys(state.prices).sort();
   $("#price-list").innerHTML = pk.length
-    ? pk.map(k => { const x = state.prices[k]; return `<span class="chip"><button class="link small" data-price="${esc(k)}" data-pname="${esc(x.name || k)}">${esc(x.name || k)}: ${fmtEur(x.e)} pro ${x.per === "Stk" ? "Stück" : "kg"}</button> <button class="link small" data-unprice="${esc(k)}" title="Wieder schätzen">×</button></span>`; }).join(" ")
-    : '<p class="hint">Keine. In der Einkaufsliste auf einen Preis tippen, um ihn zu ändern.</p>';
+    ? pk.map(k => { const x = state.prices[k]; return `<span class="chip"><button class="link small" data-price="${esc(k)}" data-pname="${esc(x.name || k)}">${esc(x.name || k)}: ${priceText(k, x)}</button> <button class="link small" data-unprice="${esc(k)}" title="Wieder schätzen">×</button></span>`; }).join(" ")
+    : '<p class="hint">Noch keine eigenen Preise.</p>';
+  renderPriceHits();
   renderOfferSettings();
 }
 
@@ -1152,6 +1168,7 @@ function bindSettings() {
     if (b) { state.pantry.always = state.pantry.always.filter(k => k !== b.dataset.unalways); save(); renderSettings(); }
   });
   bindPantryInput();
+  bindPriceSearch();
   bindOfferSettings();
   $("#price-list").addEventListener("click", e => {
     const b = e.target.closest("[data-unprice]");
@@ -1299,12 +1316,7 @@ function bindGlobal() {
     const pb = e.target.closest("[data-price]");
     if (pb) {
       e.preventDefault();
-      priceDialog(pb.dataset.price, pb.dataset.pname, () => {
-        renderPlan(); renderCards();
-        const a = document.querySelector(".tab.active");
-        if (a && a.id === "tab-einkauf") renderShopping();
-        if (a && a.id === "tab-einstellungen") renderSettings();
-      });
+      priceDialog(pb.dataset.price, pb.dataset.pname, refreshPrices);
       return;
     }
     const p = e.target.closest("[data-plan]");

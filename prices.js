@@ -236,12 +236,26 @@ function priceRule(key) {
 
 // Einkaufsnamen, die über die Muster an der falschen Stelle landen würden -> Suchwort für die Tabelle
 const RULE_ALIAS = {
+  "petersilienwurzeln": "pastinake",
   "lammkoteletts": "lamm", "kalbsschnitzel": "kalb", "thunfischsteaks": "thunfisch", "bbq-gewürzmischung": "gewürz",
   "scharfe bohnenpaste (doubanjiang)": "currypaste", "gegartes hähnchen": "hähnchenfleisch", "zitronengras": "lemongrass",
   "tajín (chili-limetten-salz)": "gewürz", "cremesuppe (dose)": "tomatensauce", "krautsalat-mix": "kohl", "gelbe schälerbsen": "chana dal", "veganes hack": "soja-hack",
   "bohnen (dose)": "weiße bohnen", "augenbohnen": "weiße bohnen", "schwarze-bohnen-sauce": "würzsauce", "granatapfelsirup": "würzsauce", "trüffelöl": "würzsauce", "japanische currywürfel": "würzsauce",
   "selbsttreibendes mehl (oder mehl mit backpulver)": "weizenmehl", "kokoswasser": "cola", "tomaten-muschel-saft (clamato)": "cola", "käsesauce": "hollandaise", "erdnusssauce": "hollandaise", "currysauce": "hollandaise",
   "rinder- oder bratfett": "schmalz", "fruchtchutney": "marmelade", "fleischbällchen": "rinderhackfleisch", "maischips": "tortillachips", "kefir": "buttermilch", "falafel": "hummus", "gyoza (tk)": "nudeln", "kaviar": "hummer",
+};
+// Euro pro kg für Zutaten, deren Name ein Muster mit ganz anderem Preis trifft ("Mandelmehl" ist kein Mehl,
+// "Wassermelone" kein Wasser, "Seelachs" kein Lachs). Sonst bleibt alles wie in der Tabelle,
+// nur bei Kräutern und Getrocknetem gehört auch das Gewicht dazu (5 Stiele sind keine 500 g).
+const KG_PRICE = {
+  "wassermelone": 1.5, "wasserkastanien": 8, "mandelmehl": 14, "kichererbsenmehl": 5, "kokosmehl": 6, "masa harina (maismehl für tortillas)": 5,
+  "röstzwiebeln": 9, "eingelegte zwiebeln": 6, "eingelegte rote zwiebeln": 6, "kartoffelchips": { kg: 10, st: 3 }, "kartoffelpüreeflocken": 6, "kartoffelrösti": 3, "kartoffelklöße": 3, "kartoffelpüree": 3,
+  "kondensmilch": 3, "gezuckerte kondensmilch": 5, "kokosmilchpulver": 15, "kürbiskerne": 12, "geröstete paprika (glas)": 7, "peperoni (glas)": 7,
+  "kokosöl": 8, "walnussöl": 15, "kürbiskernöl": 20, "chiliöl": 15, "wildreis": 10, "selleriesalz": 15, "selleriesamen": 25, "senfkörner": 12, "senfpulver": 25,
+  "bärlauch": { kg: 20, st: 2, bund: 50 }, "bohnenkraut": { kg: 30, st: 2, bund: 25 }, "zitronenmelisse": { kg: 30, st: 2, bund: 25 },
+  "limettenblätter": { kg: 60, st: 0.5 }, "getrocknete limetten": { kg: 30, st: 5 }, "mango-chutney": 8,
+  "getrocknete aprikosen": 12, "trockenpflaumen": 9, "getrocknete shiitake": { kg: 35, st: 3 }, "kräuterseitlinge": 12, "miesmuscheln": 8, "venusmuscheln": 14,
+  "seelachsfilet": 13, "räucherlachs": 32, "schinkenschnitzel": 10, "cornflakes": 4, "kakaopulver": 12,
 };
 const COOKED_GRAIN = /^(cooked|gekochte[rs]?) /;
 // Einzelne Blätter, Röschen, Stücke: viel leichter als ein ganzer Kopf. [Muster, höchstens so viel Gramm pro Stück]
@@ -273,6 +287,7 @@ function ingRule(key, skey) {
   const base = (e && !(own && COOKED_GRAIN.test(key)) && priceRule(RULE_ALIAS[skey] || skey)) || own || (skey && priceRule(skey)) || null;
   let o = base;
   if (base && e && e.st) o = Object.assign({}, base, e.mode === "d" ? { dose: e.st, glas: e.st } : { st: e.st });
+  if (o && KG_PRICE[skey] != null && !(own && COOKED_GRAIN.test(key))) o = Object.assign({}, o, { stk: null }, typeof KG_PRICE[skey] === "object" ? KG_PRICE[skey] : { kg: KG_PRICE[skey] });
   const max = smallPiece(key);
   if (max != null) o = Object.assign({}, o || PRICE_FALLBACK, { st: Math.min((o && o.st) || 100, max), unknown: !base });
   ruleCache.set(ck, o);
@@ -301,6 +316,40 @@ function gramsOf(q, u, o) {
   }
 }
 
+/* Wonach man eine Zutat im Laden stückweise kauft: { word, g } = "Dose" zu 400 g, "Bund" zu 25 g, "Stück" zu 180 g.
+   null, wenn ein Stückpreis keinen Sinn ergibt (Reis, Öl, Gewürze). */
+function pieceOf(key, skey) {
+  const e = skey ? SHOP_BY_KEY[skey] : null, base = ingRule(skey && e ? "" : key, skey) || {};
+  if (e && e.mode === "d") return { word: "Dose", g: e.st || base.dose || 400 };
+  if (e && e.mode === "h") return { word: "Bund", g: 25 };
+  if (e && (e.mode === "w" || e.mode === "l")) return null;
+  const g = (e && e.st) || base.st;
+  if (!g || /, getrocknet$/.test(skey || "")) return null;
+  return { word: skey === "knoblauchzehen" ? "Zehe" : "Stück", g };
+}
+// Menge einer Zutatenzeile in solchen Stücken, für eigene Preise "pro Stück"
+function piecesFor(key, q, u, o, skey) {
+  const p = pieceOf(key, skey), pieceUnit = u === "Stk" || u === "";
+  if (!p) return pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100);
+  if (p.word === "Dose" && (pieceUnit || u === "Dose" || u === "Glas")) return q;
+  if (p.word === "Bund" && u === "Bund") return q;
+  // "2 cabbage leaves", "3 Stiele Petersilie": nur ein Teil des Kopfs bzw. Bunds
+  if (pieceUnit) return q * Math.min(1, (o.st || p.g) / p.g);
+  return gramsOf(q, u, o) / p.g;
+}
+
+/* Preis, mit dem die App für eine Zutat gerade rechnet: { e, per: "kg"|"Stk", src: "own"|"offer"|"table"|"guess", offer }.
+   ignoreOwn: was ohne den eigenen Preis gelten würde. */
+function currentPrice(key, skey, ignoreOwn) {
+  const own = !ignoreOwn && (state.prices[skey] || state.prices[key]);
+  if (own && own.e != null) return { e: own.e, per: own.per, src: "own" };
+  const found = ingRule(key, skey), rule = found && !found.unknown ? found : null;
+  const off = typeof offerPrice === "function" ? offerPrice(skey || key, rule) : null;
+  if (off) return { e: off.e, per: off.per, src: "offer", offer: off.o };
+  if (!rule) return { e: PRICE_FALLBACK.kg, per: "kg", src: "guess" };
+  return rule.stk != null ? { e: rule.stk, per: "Stk", src: "table" } : { e: rule.kg, per: "kg", src: "table" };
+}
+
 /* Preis in Euro für eine Menge einer Zutat. Gibt { eur, known } zurück; known=false heißt:
    nicht in der Tabelle, mit einem Durchschnittspreis geschätzt. q == null (z.B. "Salz") kostet nichts. */
 function ingredientPrice(key, q, u, skey) {
@@ -313,8 +362,7 @@ function ingredientPrice(key, q, u, skey) {
   const pieceUnit = u === "Stk" || u === "";
   if (own && own.e != null) {
     if (own.per === "Stk") {
-      const pieces = pieceUnit ? q : gramsOf(q, u, o) / (o.st || 100);
-      return { eur: pieces * own.e, known: true };
+      return { eur: piecesFor(key, q, u, o, skey) * own.e, known: true };
     }
     return { eur: gramsOf(q, u, o) / 1000 * own.e, known: true };
   }

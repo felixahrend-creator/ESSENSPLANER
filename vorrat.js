@@ -12,7 +12,7 @@ function pantryIndex() {
   pantryCounts = {}; pantryCountsFor = RECIPES;
   for (const r of RECIPES) for (const i of r.ing || []) {
     const s = shopNameOf(i);
-    (pantryCounts[s.key] = pantryCounts[s.key] || { n: 0, name: s.name }).n++;
+    (pantryCounts[s.key] = pantryCounts[s.key] || { n: 0, name: s.name, raw: i.k || String(i.n || "").toLowerCase() }).n++;
   }
   return pantryCounts;
 }

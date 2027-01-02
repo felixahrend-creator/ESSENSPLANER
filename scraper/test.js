@@ -121,6 +121,26 @@ const res = check(JSON.parse(JSON.stringify(twin)));
 eq("Doppelte derselben Quelle", [res.keep.map(r => r.id), [...res.twins]], [["a", "c"], [["b", "a"]]]);
 eq("Zweiter Durchlauf ändert nichts", check(JSON.parse(JSON.stringify(res.keep))).counts, {});
 
+// ---------------------------------------------------------------- Eigene Preise pro Stück, Dose, Bund, kg
+const ownPrice = (t, e, per) => {
+  const i = lines(t)[0], s = K.shopNameOf(i);
+  K.state.prices = { [s.key]: { e, per } };
+  const eur = Math.round(K.ingredientPrice(i.k, i.q, i.u, s.key).eur * 100) / 100;
+  K.state.prices = {};
+  return eur;
+};
+eq("2 Dosen Tomaten zu 0,80", ownPrice("2 Dosen stückige Tomaten", 0.8, "Stk"), 1.6);
+eq("800 g aus der Dose", ownPrice("800 g stückige Tomaten", 0.8, "Stk"), 1.6);
+eq("1 Bund Petersilie zu 0,99", ownPrice("1 Bund Petersilie", 0.99, "Stk"), 0.99);
+eq("2 Zwiebeln zu 0,20", ownPrice("2 Zwiebeln", 0.2, "Stk"), 0.4);
+between("2 Kohlblätter kosten keinen ganzen Kohl", ownPrice("2 cabbage leaves", 2, "Stk"), 0.01, 0.2);
+const kgPrice = t => { const i = lines(t)[0], s = K.shopNameOf(i); return Math.round(K.ingredientPrice(i.k, i.q, i.u, s.key).eur * 100) / 100; };
+eq("Mandelmehl ist kein Mehl", kgPrice("1000 g Mandelmehl"), 14);
+eq("Wassermelone ist nicht umsonst", kgPrice("1000 g Wassermelone"), 1.5);
+eq("Seelachs ist kein Lachs", kgPrice("1000 g Seelachsfilet"), 13);
+eq("Petersilienwurzel ist kein Kraut", kgPrice("1000 g Petersilienwurzeln"), 2);
+eq("600 g Hähnchen zu 12 €/kg", ownPrice("600 g Hähnchenbrustfilet", 12, "kg"), 7.2);
+
 // ---------------------------------------------------------------- Allergene
 const has = t => Object.keys(K.allergensOf({ title: "Gericht", steps: [], ing: [t, "1 Zwiebel", "Salz", "Pfeffer"].map(K.parseIngredient) }).has).sort();
 for (const [t, key] of ALLERGY()) { n++; if (!has(t).includes(key)) fails.push(`Allergen ${key} in "${t}" nicht erkannt (${has(t)})`); }

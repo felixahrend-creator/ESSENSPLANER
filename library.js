@@ -341,28 +341,113 @@ function renderLibrary() {
 
 // ------------------------------------------------------------------ Eigene Preise
 
-function priceDialog(key, name, after) {
+// Suchname für die Preistabelle, wenn der Originaltext nicht bekannt ist ("~halbhartkase" -> "halbhartkäse")
+function priceRaw(key) {
+  if (key[0] !== "~") return "";
+  const x = pantryIndex()[key];
+  return x ? x.raw : key.slice(1);
+}
+function perText(key, per) {
+  if (per !== "Stk") return SHOP_BY_KEY[key] && SHOP_BY_KEY[key].mode === "l" ? "pro Liter" : "pro kg";
+  const p = pieceOf(priceRaw(key), key);
+  return "pro " + (p ? p.word : "Stück");
+}
+function priceText(key, p) { return fmtEur(p.e) + " " + perText(key, p.per); }
+
+/* Preis einer Zutat ändern. opts: raw = Originalname im Rezept, note = Zeile zur Menge, back = zurück statt schließen */
+function priceDialog(key, name, after, opts) {
+  const { raw, note, back } = opts || {};
+  const src = raw || priceRaw(key);
   const own = state.prices[key];
-  const rule = priceRule(key);
-  const tableTxt = rule
-    ? (rule.stk != null ? `${fmtEur(rule.stk)} pro Stück` : `${fmtEur(rule.kg)} pro kg bzw. Liter`)
-    : "nicht in der Tabelle, geschätzt mit 6 € pro kg";
+  const now = currentPrice(src, key), auto = currentPrice(src, key, true);
+  const piece = pieceOf(src, key);
+  const autoTxt = { offer: "Angebot", table: "Schätzung", guess: "nicht in der Preistabelle, grob geschätzt" }[auto.src] + ": " + priceText(key, auto);
   openModal(`
     <h2>Preis für ${esc(name)}</h2>
-    <p class="hint">Bisher: ${own ? "dein Preis" : "Schätzung"}, ${tableTxt}${own ? `. Ohne deinen Preis wären es ${tableTxt}.` : "."} Gerechnet wird immer nur die verbrauchte Menge.</p>
-    <p class="form-row">
-      <label>Preis in €<input type="number" id="pr-e" min="0" step="0.05" value="${own ? own.e : rule && rule.stk == null ? rule.kg : rule ? rule.stk : ""}"></label>
-      <label>pro<select id="pr-per"><option value="kg">kg bzw. Liter</option><option value="Stk">Stück</option></select></label>
-    </p>
-    <p class="form-actions"><button id="pr-ok">Speichern</button>${own ? ' <button class="secondary" id="pr-reset">Schätzung verwenden</button>' : ""}</p>`);
-  $("#pr-per").value = own ? own.per : rule && rule.stk != null ? "Stk" : "kg";
-  $("#pr-ok").addEventListener("click", () => {
-    const e = parseFloat(String($("#pr-e").value).replace(",", "."));
-    if (isNaN(e) || e < 0) return;
-    state.prices[key] = { e, per: $("#pr-per").value, name };
-    save(); clearPriceCache(); closeModal(); if (after) after();
+    ${note ? `<p class="price-note">${note}</p>` : ""}
+    <p class="hint">${own ? `Dein Preis: ${priceText(key, own)}. Ohne ihn gilt: ${autoTxt}.` : `Bisher ${autoTxt}.`} Dein Preis gilt überall in der App.</p>
+    <form id="pr-form" novalidate autocomplete="off">
+      <p class="form-row">
+        <label>Preis in €<input type="number" id="pr-e" min="0" step="any" inputmode="decimal" value="${Math.round(now.e * 100) / 100}"></label>
+        <label>für<select id="pr-per">
+          <option value="kg">1 kg bzw. 1 Liter</option>
+          ${piece || now.per === "Stk" ? `<option value="Stk">1 ${piece ? `${piece.word} (ca. ${fmt(piece.g)} g)` : "Stück"}</option>` : ""}
+          <option value="pack">eine Packung mit …</option></select></label>
+        <label id="pr-pack" class="hidden">Inhalt in g bzw. ml<input type="number" id="pr-g" min="1" step="any" inputmode="decimal" placeholder="z.B. 500"></label>
+      </p>
+      <p class="pantry-msg" id="pr-msg" role="status"></p>
+      <p class="form-actions"><button>Speichern</button>${own ? ' <button type="button" class="secondary" id="pr-reset">Eigenen Preis löschen</button>' : ""}${back ? ' <button type="button" class="secondary" id="pr-back">Zurück zum Rezept</button>' : ""}</p>
+    </form>`);
+  $("#pr-per").value = now.per;
+  $("#pr-e").select();
+  const num = id => parseFloat(String($(id).value).replace(",", "."));
+  const done = () => { save(); clearPriceCache(); if (!back) closeModal(); if (after) after(); if (back) back(); };
+  $("#pr-per").addEventListener("change", e => {
+    const pack = e.target.value === "pack";
+    $("#pr-pack").classList.toggle("hidden", !pack);
+    $("#pr-e").value = ""; // der alte Wert gilt für eine andere Menge
+    $("#pr-e").focus();
   });
-  if ($("#pr-reset")) $("#pr-reset").addEventListener("click", () => {
-    delete state.prices[key]; save(); clearPriceCache(); closeModal(); if (after) after();
+  $("#pr-form").addEventListener("input", () => { $("#pr-msg").textContent = ""; });
+  $("#pr-form").addEventListener("submit", ev => {
+    ev.preventDefault();
+    let e = num("#pr-e"), per = $("#pr-per").value;
+    if (!(e >= 0)) { $("#pr-msg").textContent = "Bitte einen Preis eintragen."; return; }
+    if (per === "pack") {
+      const g = num("#pr-g");
+      if (!(g > 0)) { $("#pr-msg").textContent = "Bitte eintragen, wie viel in der Packung ist."; return; }
+      e = Math.round(e / g * 1e5) / 100; per = "kg";
+    }
+    state.prices[key] = { e, per, name };
+    done();
   });
+  if ($("#pr-reset")) $("#pr-reset").addEventListener("click", () => { delete state.prices[key]; done(); });
+  if (back) $("#pr-back").addEventListener("click", back);
+}
+
+// Zutat i eines Rezepts antippen: Preis ändern, danach geht es im Rezept an derselben Stelle weiter
+function recipePriceDialog(id, idx, meals) {
+  const r = BY_ID[id], i = r && r.ing[idx]; if (!i) return;
+  const s = shopNameOf(i), raw = i.k || String(i.n || "").toLowerCase(), sc = scaleFor(r, meals);
+  const top = $("#modal").scrollTop;
+  const g = gramsOf(i.q * sc, i.u, ingRule(raw, s.key) || PRICE_FALLBACK);
+  const amt = i.u === "g" || i.u === "ml" ? "" : ` (ca. ${esc(fmtAmount(g, "g"))})`;
+  priceDialog(s.key, s.name, refreshPrices, {
+    raw,
+    note: `In diesem Rezept: ${ingLine(i, sc)}${amt} = ${fmtEur(ingredientPrice(raw, i.q * sc, i.u, s.key).eur)}. Stimmt die Menge nicht, ändere sie im Rezept über „${isOwn(id) ? "Bearbeiten" : "Anpassen"}“.`,
+    back: () => { recipeDetail(id, meals); $("#modal").scrollTop = top; },
+  });
+  $("#modal").scrollTop = 0;
+}
+
+// Alles neu zeichnen, was Preise zeigt
+function refreshPrices() {
+  renderPlan(); renderCards();
+  const a = document.querySelector(".tab.active");
+  if (a && a.id === "tab-einkauf") renderShopping();
+  if (a && a.id === "tab-einstellungen") renderSettings();
+  if (a && a.id === "tab-bibliothek") renderLibrary();
+}
+
+// Suche in den Einstellungen: Wörterbuch (wie beim Vorrat), dazu Zutaten, die nur so in Rezepten stehen
+function priceSuggest(text) {
+  const q = shopNorm(text), hits = pantrySuggest(text);
+  if (q.length > 2) {
+    const all = pantryIndex();
+    hits.push(...Object.keys(all).filter(k => k[0] === "~" && shopNorm(all[k].name).includes(q)).sort((a, b) => all[b].n - all[a].n).slice(0, 5));
+  }
+  return hits;
+}
+function renderPriceHits() {
+  const text = $("#price-search").value.trim();
+  const keys = text ? priceSuggest(text) : [];
+  $("#price-hits").innerHTML = keys.map(k => {
+    const p = currentPrice(priceRaw(k), k);
+    const src = { own: "dein Preis", offer: "Angebot", table: "geschätzt", guess: "grob geschätzt" }[p.src];
+    return `<button type="button" class="price-hit" data-price="${esc(k)}" data-pname="${esc(pantryLabel(k))}"><span>${esc(pantryLabel(k))}</span><span class="val">${priceText(k, p)} <small>${src}</small></span></button>`;
+  }).join("") || (text ? `<p class="hint">Keine Zutat gefunden. Prüf die Schreibweise oder versuch einen allgemeineren Namen.</p>` : "");
+}
+function bindPriceSearch() {
+  $("#price-search").addEventListener("input", renderPriceHits);
+  $("#price-form").addEventListener("submit", e => { e.preventDefault(); $("#price-search").blur(); });
 }
