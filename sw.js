@@ -3,14 +3,14 @@
    bei fehlendem/langsamem Netz die zuletzt gespeicherte Version nehmen. */
 "use strict";
 
-const CACHE = "essensplaner-v28";
+const CACHE = "essensplaner-v29";
 const CORE = [
   "./",
   "index.html",
   "style.css",
   "aisles.js",
   "prices.js",
-  "fonts/familjen.woff2",
+  "fonts/figtree.woff2",
   "allergens.js",
   "vegetarisch.js",
   "library.js",
@@ -23,6 +23,7 @@ const CORE = [
   "sync.js",
   "manifest.webmanifest",
   "data/recipes.json",
+  "kuechen/afrikanisch.webp", "kuechen/amerikanisch.webp", "kuechen/asiatisch.webp", "kuechen/deutsch.webp", "kuechen/franzoesisch.webp", "kuechen/indisch.webp", "kuechen/italienisch.webp", "kuechen/latein.webp", "kuechen/mexikanisch.webp", "kuechen/mittelmeer.webp", "kuechen/orientalisch.webp", "kuechen/sonstige.webp",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/favicon-32.png",

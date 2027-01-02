@@ -1,47 +1,21 @@
 /* Eigene Auswahl statt der Standardliste von Android bzw. des Browsers.
    - Jedes <select> öffnet beim Antippen ein Blatt im Stil der App. Das <select> bleibt die Quelle der Wahrheit
      und meldet wie gewohnt "input" und "change".
-   - Die Küche wird über Fotos gewählt (Bilder aus den eigenen Rezepten).
+   - Die Küche wird über Bilder gewählt (kuechen/).
    - <select data-seg> (2 bis 3 Möglichkeiten) wird zu nebeneinanderliegenden Knöpfen ohne Blatt.
    - Reiter über den Rezepten (#tabs): auswählen, Trefferzahl sehen, direkt anwenden. */
 "use strict";
 
-// ------------------------------------------------------------------ Fotos je Küche
+// ------------------------------------------------------------------ Bilder je Küche
 
-// Typische Gerichte, damit man die Küche auf den ersten Blick erkennt
-const ICONIC = {
-  "Asiatisch": /ramen|bibimbap|pad thai|teriyaki|stir[- ]?fry|gebratene nudeln/i,
-  "Indisch": /butter chicken|tikka masala|korma|curry/i,
-  "Mexikanisch": /tacos?\b|burrito|enchilada/i,
-  "Lateinamerika & Karibik": /jerk|empanada|chimichurri|arepa/i,
-  "Orientalisch": /falafel|shakshuka|kebab|kofta|köfte/i,
-  "Afrikanisch": /jollof|peri|piri/i,
-  "Mittelmeer": /paella|gyros|souvlaki|greek|griech/i,
-  "Italienisch": /lasagn|spaghetti|pizza/i,
-  "Französisch": /ratatouille|quiche|coq au vin|flammkuchen/i,
-  "Deutsch": /schnitzel|roulade|gulasch|frikadelle/i,
-  "Amerikanisch": /burger|pulled pork|bbq/i,
+// Für diese App erzeugte Illustrationen in kuechen/ (400 × 320). Neue Küche in CUISINES = hier ein Bild ergänzen.
+const CUISINE_PICS = {
+  "Asiatisch": "asiatisch", "Indisch": "indisch", "Mexikanisch": "mexikanisch", "Lateinamerika & Karibik": "latein",
+  "Orientalisch": "orientalisch", "Afrikanisch": "afrikanisch", "Mittelmeer": "mittelmeer", "Italienisch": "italienisch",
+  "Französisch": "franzoesisch", "Deutsch": "deutsch", "Amerikanisch": "amerikanisch", "Sonstige": "sonstige",
 };
-let cuisinePics = null, cuisinePicsFor = null;
-// Küche -> bis zu 5 Bildadressen, beste zuerst (die übrigen springen ein, wenn ein Bild nicht lädt)
-function picsByCuisine() {
-  if (cuisinePicsFor === RECIPES) return cuisinePics;
-  const groups = {};
-  for (const r of RECIPES) {
-    if (!safeUrl(r.img) || state.hidden[r.id]) continue;
-    const c = cuisineOf(r);
-    const score = (ICONIC[c] && ICONIC[c].test(r.title) ? 100 : 0) + (r.rating || 0) + Math.min(r.ratingCount || 0, 500) / 500;
-    (groups[c] = groups[c] || []).push({ url: r.img, score });
-  }
-  cuisinePics = {};
-  for (const c of Object.keys(groups)) cuisinePics[c] = groups[c].sort((a, b) => b.score - a.score).slice(0, 5).map(x => x.url);
-  cuisinePicsFor = RECIPES;
-  return cuisinePics;
-}
-
-function photoHtml(urls) {
-  return `<img src="${esc(urls[0] || "")}" data-more="${esc(urls.slice(1).join("\n"))}" alt="" referrerpolicy="no-referrer">`;
-}
+const ALL_PICS = ["italienisch", "asiatisch", "mexikanisch", "mittelmeer"]; // vier kleine Bilder für „egal“
+function picHtml(name) { return `<img src="kuechen/${name}.webp" alt="" width="400" height="320">`; }
 
 // ------------------------------------------------------------------ Blatt
 
@@ -63,13 +37,6 @@ const Picker = (function () {
     // Escape soll nur dieses Blatt schließen, nicht auch das Rezept darunter
     box.addEventListener("keydown", e => { if (e.key === "Escape") e.stopPropagation(); });
     box.addEventListener("close", closed);
-    // Bild lädt nicht: nächstes versuchen, sonst bleibt die Fläche grau. "error" steigt nicht auf, daher capture.
-    box.addEventListener("error", e => {
-      const img = e.target; if (img.tagName !== "IMG") return;
-      const rest = (img.dataset.more || "").split("\n").filter(Boolean);
-      if (!rest.length) { img.style.visibility = "hidden"; return; }
-      img.dataset.more = rest.slice(1).join("\n"); img.src = rest[0];
-    }, true);
   }
 
   const same = (a, b) => String(a) === String(b);
@@ -77,13 +44,11 @@ const Picker = (function () {
   function optionHtml(o, i) {
     const on = same(o.v, cur.value);
     const count = o.count != null ? ` <small>${fmt(o.count)}</small>` : "";
-    const pic = cur.kind !== "photos" ? "" : o.mosaic
-      ? `<span class="pk-pic pk-mosaic">${o.mosaic.map(u => photoHtml(u)).join("")}</span>`
-      : `<span class="pk-pic">${photoHtml(o.pics || [])}</span>`;
+    const pic = cur.kind !== "pics" ? "" : `<span class="pk-pic${o.pics.length > 1 ? " pk-mosaic" : ""}">${o.pics.map(picHtml).join("")}</span>`;
     return `<button type="button" role="radio" aria-checked="${on}" class="${on ? "on" : ""}" data-i="${i}" ${o.disabled ? "disabled" : ""}>${pic}<span class="pk-name">${esc(o.label)}${count}</span></button>`;
   }
 
-  /* options: [{ v, label, count, pics, mosaic, disabled }], kind: "photos" | "list" | "grid"
+  /* options: [{ v, label, count, pics, disabled }], kind: "pics" | "list" | "grid"
      Mit onGo bleibt das Blatt offen, bis unten auf den Knopf getippt wird, sonst schließt es beim Auswählen. */
   function open(cfg) {
     if (!box) build();
@@ -152,18 +117,21 @@ function selectOptions(sel) {
   });
 }
 
-function withPhotos(options) {
-  const pics = picsByCuisine();
-  const all = options.filter(o => o.v !== "all" && pics[o.v]).map(o => pics[o.v]);
-  return options.map(o => Object.assign(o, o.v === "all" ? { mosaic: all.slice(0, 4) } : { pics: pics[o.v] || [] }));
+// Bilder schon vor dem ersten Öffnen laden, damit keine grauen Flächen zu sehen sind
+window.addEventListener("load", () => setTimeout(() => {
+  Object.values(CUISINE_PICS).forEach(n => { new Image().src = `kuechen/${n}.webp`; });
+}, 1500));
+
+function withPics(options) {
+  return options.map(o => Object.assign(o, { pics: o.v === "all" ? ALL_PICS : [CUISINE_PICS[o.v]].filter(Boolean) }));
 }
 
 function openSelect(sel) {
   const cui = sel.dataset.filter === "cui";
   const options = selectOptions(sel);
   Picker.open({
-    title: selectTitle(sel), value: sel.value, kind: cui ? "photos" : "list",
-    options: cui ? withPhotos(options) : options,
+    title: selectTitle(sel), value: sel.value, kind: cui ? "pics" : "list",
+    options: cui ? withPics(options) : options,
     onPick: v => {
       if (sel.value !== v) {
         sel.value = v;
@@ -199,7 +167,7 @@ function syncSegments() {
 // ------------------------------------------------------------------ Reiter über den Rezepten
 
 const TABS = {
-  cui: { name: "Küche", title: "Worauf hast du Lust?", off: "all", kind: "photos", word: v => v },
+  cui: { name: "Küche", title: "Worauf hast du Lust?", off: "all", kind: "pics", word: v => v },
   minP: { name: "Eiweiß", title: "Wie viel Eiweiß pro Mahlzeit?", off: 0, steps: [30, 40, 50, 60, 70, 80, 100], word: v => `ab ${fmt(v)} g` },
   maxTime: { name: "Zeit", title: "Wie lange darf es dauern?", off: 0, steps: [15, 20, 30, 45, 60, 90], word: v => `bis ${fmt(v)} Min` },
   maxPrice: { name: "Preis", title: "Was darf eine Mahlzeit kosten?", off: 0, steps: [2, 3, 4, 5, 6, 8, 10], word: v => `bis ${fmt(v, 2)} €` },
@@ -223,7 +191,7 @@ function openTab(k) {
     options = [{ v: 0, label: "egal" }].concat(steps.map(v => ({ v, label: t.word(v) })));
   } else {
     options = selectOptions($(`[data-filter="${k}"]`));
-    if (k === "cui") options = withPhotos(options);
+    if (k === "cui") options = withPics(options);
   }
   const terms = leftTerms();
   Picker.open({
