@@ -200,19 +200,19 @@ const Sync = (function () {
     const box = document.getElementById("sync-box");
     if (!box) return;
     if (active()) {
-      box.innerHTML = `<p>✅ Automatische Sicherung ist an. Änderungen werden nach ein paar Sekunden in deinem GitHub-Konto gespeichert, beim Öffnen holt sich die App den neuesten Stand.</p>
+      box.innerHTML = `<p>Die automatische Sicherung ist an.</p>
         <p class="meta" id="sync-status"></p>
         <div class="data-actions"><button class="secondary" id="sync-now">Jetzt abgleichen</button>
         <button class="secondary" id="sync-off">Ausschalten</button></div>`;
       $("#sync-now").addEventListener("click", syncNow);
       $("#sync-off").addEventListener("click", disconnect);
     } else {
-      box.innerHTML = `<p class="hint">Damit Handy und Laptop immer denselben Stand haben, kann die App deine Daten automatisch in einem privaten Bereich deines GitHub-Kontos sichern (ein „Gist“, nur für dich sichtbar). Dafür brauchst du einmal pro Gerät einen Schlüssel (Token):</p>
+      box.innerHTML = `<p class="hint">Hält Handy und Laptop auf demselben Stand, privat in deinem GitHub-Konto. Dafür brauchst du einmal einen Schlüssel (Token):</p>
         <ol class="hint">
           <li><a href="${TOKEN_URL}" target="_blank" rel="noopener">Hier tippen, um ein Token zu erstellen</a> (GitHub-Anmeldung nötig).</li>
-          <li>Bei „Expiration“ am besten „No expiration“ wählen. Der Haken bei „gist“ ist schon gesetzt, mehr braucht es nicht.</li>
-          <li>Ganz unten auf „Generate token“ tippen und das Token (fängt mit <code>ghp_</code> an) kopieren.</li>
-          <li>Hier einfügen und „Verbinden“ tippen. Auf dem zweiten Gerät dasselbe Token einfügen. Bewahr es gut auf, GitHub zeigt es nur einmal an.</li>
+          <li>Bei „Expiration“ „No expiration“ wählen.</li>
+          <li>Unten auf „Generate token“ tippen und das Token kopieren.</li>
+          <li>Hier einfügen, auf dem zweiten Gerät dasselbe. GitHub zeigt es nur einmal an.</li>
         </ol>
         <div class="data-actions"><input type="password" id="sync-token" placeholder="Token einfügen" autocomplete="off" style="flex:1;min-width:180px">
         <button id="sync-connect">Verbinden</button></div>
