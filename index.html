@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f3ead9">
+  <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Essensplaner">
@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20270102a">
+  <link rel="stylesheet" href="style.css?v=20270102b">
 </head>
 <body>
   <header class="top">
@@ -27,19 +27,10 @@
 
   <main>
     <section id="tab-vorschlaege" class="tab active">
-      <div class="page-head"><h2 class="page-title">Was gibt's heute?</h2><p class="meta" id="result-info"></p></div>
-      <form id="left-form" class="left-box" autocomplete="off">
-        <label for="left-input">Was hast du übrig?</label>
-        <div class="left-row">
-          <input type="text" id="left-input" list="left-options" placeholder="z.B. Kartoffeln, Möhren" enterkeyhint="search">
-          <button type="submit">Suchen</button>
-        </div>
-        <datalist id="left-options"></datalist>
-        <div id="left-chips" class="left-chips"></div>
-        <p class="meta hidden" id="left-info"></p>
-      </form>
-      <details class="filters" open>
-        <summary>Filter &amp; Sortierung <span id="filter-count" class="count"></span></summary>
+      <div class="page-head"><h2 class="page-title" id="cards-title">Was gibt's heute?</h2><p class="meta" id="result-info"></p></div>
+      <div id="tabs" class="tabs"></div>
+      <details class="filters">
+        <summary>Alle Filter <span id="filter-count" class="count"></span></summary>
         <form id="filter-form" autocomplete="off">
         <div class="filter-grid">
           <label>Eiweiß pro Mahlzeit (deine Portion): <b data-out="minP"></b>
@@ -48,16 +39,16 @@
             <input type="range" min="0" max="15" step="0.5" data-filter="minDens"></label>
           <label>Zubereitungszeit: <b data-out="maxTime"></b>
             <input type="range" min="0" max="120" step="5" data-filter="maxTime"></label>
-          <label>Komplexität höchstens
-            <select data-filter="maxCx"><option value="3">egal</option><option value="1">einfach</option><option value="2">mittel</option></select></label>
+          <div class="field" role="group" aria-label="Komplexität höchstens"><span>Komplexität höchstens</span>
+            <select data-seg data-filter="maxCx"><option value="3">egal</option><option value="1">einfach</option><option value="2">mittel</option></select></div>
           <label>Bewertung der Seite: <b data-out="minRating"></b>
             <input type="range" min="0" max="5" step="0.5" data-filter="minRating"></label>
           <label>Gesundheit: <b data-out="minHealth"></b>
             <input type="range" min="1" max="5" step="1" data-filter="minHealth"></label>
           <label>Preis pro Mahlzeit: <b data-out="maxPrice"></b>
             <input type="range" min="0" max="15" step="0.5" data-filter="maxPrice"></label>
-          <label>Sprache
-            <select data-filter="lang"><option value="all">egal</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></label>
+          <div class="field" role="group" aria-label="Sprache"><span>Sprache</span>
+            <select data-seg data-filter="lang"><option value="all">egal</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
           <label>Quelle
             <select data-filter="src"><option value="all">egal</option></select></label>
           <label>Küche
@@ -89,6 +80,16 @@
         </div>
         </form>
       </details>
+      <form id="left-form" class="left-box" autocomplete="off">
+        <label for="left-input">Was hast du übrig?</label>
+        <div class="left-row">
+          <input type="text" id="left-input" list="left-options" placeholder="z.B. Kartoffeln, Möhren" enterkeyhint="search">
+          <button type="submit">Suchen</button>
+        </div>
+        <datalist id="left-options"></datalist>
+        <div id="left-chips" class="left-chips"></div>
+        <p class="meta hidden" id="left-info"></p>
+      </form>
       <p id="filter-done" class="filter-done hidden" role="status"></p>
       <div id="cards" class="cards"></div>
       <button id="more" class="secondary hidden">Mehr anzeigen</button>
@@ -225,17 +226,18 @@
     </div>
   </div>
 
-  <script src="aisles.js?v=20270102a"></script>
-  <script src="prices.js?v=20270102a"></script>
-  <script src="allergens.js?v=20270102a"></script>
-  <script src="vegetarisch.js?v=20270102a"></script>
-  <script src="library.js?v=20270102a"></script>
-  <script src="zutaten.js?v=20270102a"></script>
-  <script src="reste.js?v=20270102a"></script>
-  <script src="vorrat.js?v=20270102a"></script>
-  <script src="angebote.js?v=20270102a"></script>
-  <script src="app.js?v=20270102a"></script>
-  <script src="sync.js?v=20270102a"></script>
+  <script src="aisles.js?v=20270102b"></script>
+  <script src="prices.js?v=20270102b"></script>
+  <script src="allergens.js?v=20270102b"></script>
+  <script src="vegetarisch.js?v=20270102b"></script>
+  <script src="library.js?v=20270102b"></script>
+  <script src="zutaten.js?v=20270102b"></script>
+  <script src="reste.js?v=20270102b"></script>
+  <script src="vorrat.js?v=20270102b"></script>
+  <script src="angebote.js?v=20270102b"></script>
+  <script src="picker.js?v=20270102b"></script>
+  <script src="app.js?v=20270102b"></script>
+  <script src="sync.js?v=20270102b"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

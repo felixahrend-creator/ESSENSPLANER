@@ -225,7 +225,7 @@ function editDialog(id) {
         <label>Zeit in Minuten<input type="number" id="ed-time" min="0" max="600" step="5" value="${v(r.time)}"></label>
       </div>
       <fieldset>
-        <legend>Nährwerte <select id="ed-per"><option value="1">pro Portion</option><option value="all">für das ganze Rezept</option></select></legend>
+        <legend>Nährwerte <select id="ed-per" data-title="Nährwerte"><option value="1">pro Portion</option><option value="all">für das ganze Rezept</option></select></legend>
         <div class="form-row">
           <label>kcal<input type="number" id="ed-kcal" min="0" step="10" value="${v(r.kcal)}"></label>
           <label>Eiweiß g<input type="number" id="ed-p" min="0" step="1" value="${v(r.p)}"></label>
