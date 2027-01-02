@@ -536,7 +536,7 @@ function closeModal() { hideModal(); syncModalHistory(); }
 let leavingModal = false; // history.back() läuft asynchron und ist noch unterwegs
 function syncModalHistory() {
   if (leavingModal) return; // popstate gleicht danach ab
-  const open = Picker.isOpen() || !$("#modal").classList.contains("hidden");
+  const open = Picker.isOpen() || menuOpen() || !$("#modal").classList.contains("hidden");
   const entry = !!(history.state && history.state.modal);
   if (open && !entry) history.pushState({ modal: true }, "");
   else if (!open && entry) { leavingModal = true; history.back(); }
@@ -546,6 +546,7 @@ function bindBackButton() {
   window.addEventListener("popstate", () => {
     if (leavingModal) leavingModal = false;
     else if (!(history.state && history.state.modal)) {
+      if (menuOpen()) { setMenu(false); return; }
       if (Picker.isOpen()) { Picker.close(); return; } // nur die Auswahl schließen, das Rezept darunter bleibt offen
       hideModal();
     }
@@ -1320,7 +1321,38 @@ function savedTab() {
 function showTab(name) {
   $all("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   $all(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + name));
+  $("#section-name").textContent = $(`nav [data-tab="${name}"]`).textContent;
   document.body.className = document.body.className.replace(/\btab-\S+/g, "").trim() + " tab-" + name; // Seitenfarbe je Bereich
+}
+
+// Menü (Handy): klappt von links auf. Auf dem Laptop steht es als Zeile oben und bleibt immer sichtbar.
+function menuOpen() { return document.body.classList.contains("menu-open"); }
+function setMenu(open) {
+  if (open === menuOpen()) return;
+  document.body.classList.toggle("menu-open", open);
+  $("#menu-btn").setAttribute("aria-expanded", open);
+  const to = open ? $("nav button.active") : $("#menu-btn");
+  if (to) to.focus({ preventScroll: true });
+  syncModalHistory();
+}
+function bindMenu() {
+  $("#menu-btn").addEventListener("click", () => setMenu(true));
+  $("#menu-scrim").addEventListener("click", () => setMenu(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+  // nach links wischen schließt
+  let x = null, y = 0;
+  const start = e => { x = e.touches[0].clientX; y = e.touches[0].clientY; };
+  const end = e => {
+    const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+    if (x != null && dx < -50 && Math.abs(dx) > Math.abs(dy)) setMenu(false);
+    x = null;
+  };
+  [$("#menu"), $("#menu-scrim")].forEach(el => {
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchend", end);
+  });
+  // Fenster wird breit gezogen oder Gerät gedreht: dort gibt es kein Klappmenü
+  window.addEventListener("resize", () => { if (!isPhone()) setMenu(false); });
 }
 
 const tabScroll = {};
@@ -1346,8 +1378,8 @@ function refreshAll() {
 }
 
 function bindGlobal() {
-  bindBackButton();
-  $all("nav button").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  bindBackButton(); bindMenu();
+  $all("nav button").forEach(b => b.addEventListener("click", () => { switchTab(b.dataset.tab); setMenu(false); }));
   $("#modal-close").addEventListener("click", closeModal);
   $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
